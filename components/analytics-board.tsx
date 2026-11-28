@@ -4,6 +4,7 @@ import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, AlertTriangle, BellRing, Bot, Clock, FileText, MessageCircle, RefreshCw, TrendingDown, TrendingUp, Trophy, UserCheck, Users, Wallet } from 'lucide-react'
 import { fieldLabel } from '@/lib/fields'
+import { canonicalUrgency } from '@/components/intake/pricing'
 
 type Data = {
   totals: Record<string, number>
@@ -179,7 +180,7 @@ export function AnalyticsBoard({ onNavigate }: { onNavigate?: (tab: string) => v
           )}
           <AnimatedHeading as="h4" className="mt-5 text-xs font-semibold text-slate-400">Urgency mix</AnimatedHeading>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {data.urgency.map((u) => <span key={u.urgency} className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">{u.urgency} {Math.round((u.n / urgencyTotal) * 100)}%</span>)}
+            {data.urgency.map((u) => <span key={u.urgency} className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">{canonicalUrgency(u.urgency)} {Math.round((u.n / urgencyTotal) * 100)}%</span>)}
           </div>
         </div>
 
@@ -203,9 +204,9 @@ export function AnalyticsBoard({ onNavigate }: { onNavigate?: (tab: string) => v
           <div className="mt-4 grid grid-cols-2 gap-3 text-center">
             {[
               ['Conversations', c.conversations],
-              ['Active (7d)', c.active7],
-              ['Messages (7d)', c.messages7],
-              ['First reply', c.firstResponseMinutes === null ? '—' : `${c.firstResponseMinutes} min`],
+              ['Active (last 7 days)', c.active7],
+              ['Messages (last 7 days)', c.messages7],
+              ['First reply', c.firstResponseMinutes === null ? '—' : `${c.firstResponseMinutes} minutes`],
             ].map(([l, v]) => <div key={l as string} className="rounded-xl bg-white/5 p-3"><p className="text-lg font-bold">{v as string}</p><p className="text-[11px] text-slate-500">{l}</p></div>)}
           </div>
           <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-400"><Bot className="size-3.5" /> {c.bot_replies30} auto-replies sent in 30 days</p>

@@ -41,7 +41,7 @@ export function NexusHud() {
           <a href="/chat" className="portal-focus mt-3 flex items-center justify-center gap-2 rounded-xl border border-cyan-300/30 bg-cyan-300/10 px-3 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-300/20">
             <MessageCircle className="size-3.5" /> Open live chat
           </a>
-          <p className="mt-3 text-[10px] text-slate-600">Press ⌘K / Ctrl+K anywhere for commands.</p>
+          <p className="mt-3 text-[10px] text-slate-600">Press Command K or Control K anywhere for commands.</p>
         </div>
       )}
 

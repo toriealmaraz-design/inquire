@@ -7,6 +7,7 @@ import { ADMIN_ROLES, CHAT_ROLES, getStaffUser, isAdmin, isLead } from '@/lib/au
 import { briefTitle, fieldLabel } from '@/lib/fields'
 import { OVERRIDE_RATE, netMargin, roundGhs, subAgentOverride } from '@/lib/commission'
 import { missingQaChecks, parseQaChecklist } from '@/components/admin/qa-checklist-keys'
+import { canonicalUrgency } from '@/components/intake/pricing'
 import { sendPush } from '@/lib/push'
 
 export const runtime = 'nodejs'
@@ -238,7 +239,7 @@ export async function POST(request: Request) {
       await Promise.all([
         sendPush(
           { userIds: admins.map((a) => a.id) },
-          { title: `New brief: ${briefTitle({ title: clean(body.title, 120), briefDetails: clean(body.briefDetails, 1600), serviceType })}`, body: `${created.ticketId} · ${fieldLabel(category)} · ${clean(body.scope, 50)} · ${clean(body.urgency, 50)}`, url: '/dashboard', tag: `brief-${created.id}` }
+          { title: `New brief: ${briefTitle({ title: clean(body.title, 120), briefDetails: clean(body.briefDetails, 1600), serviceType })}`, body: `${created.ticketId} · ${fieldLabel(category)} · ${clean(body.scope, 50)} · ${canonicalUrgency(clean(body.urgency, 50))}`, url: '/dashboard', tag: `brief-${created.id}` }
         ),
         referredBy
           ? sendPush({ userIds: [referredBy] }, { title: 'A client used your link', body: `Brief ${created.ticketId} was submitted. You earn commission when it's paid.`, url: '/agent/dashboard' })

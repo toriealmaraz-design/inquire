@@ -168,7 +168,7 @@ export function ChatbotWidget() {
                 <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm leading-relaxed ${l.from === 'me' ? 'rounded-br-md bg-[#0c5f4a] text-white' : 'rounded-bl-md bg-[#0f2847] text-slate-100'}`}>
                   {l.text}
                   {l.handoff !== undefined && (
-                    <a href={`/chat?msg=${encodeURIComponent(l.handoff)}`} className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-300">
+                    <a href={`/chat?message=${encodeURIComponent(l.handoff)}`} className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-300">
                       <MessageCircle className="size-3.5" /> Continue in Live Chat
                     </a>
                   )}
@@ -212,7 +212,7 @@ export function ChatbotWidget() {
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={staff ? 'Ask how to do something…' : 'Ask a question or type your ticket no.…'}
+                placeholder={staff ? 'Ask how to do something…' : 'Ask a question or type your ticket number…'}
                 aria-label="Ask Nexa"
                 maxLength={300}
                 className="h-10 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-500/50"

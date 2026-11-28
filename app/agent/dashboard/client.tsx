@@ -20,6 +20,7 @@ import { VerifiedNetwork } from '@/components/agent/verified-network'
 import { CommissionBreakdown } from '@/components/agent/commission-breakdown'
 import { CampaignCards } from '@/components/agent/campaign-cards'
 import type { CommissionStage } from '@/lib/commission'
+import { urgencyLabel } from '@/components/intake/trust-terms'
 
 type User = {
   id?: string
@@ -334,7 +335,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
                     <span className={`rounded-full px-2 py-0.5 text-[11px] ${item.paidAt ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>{item.paidAt ? 'Paid' : item.status || 'Pending'}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    {[item.assignedToMe ? 'Assigned to you' : null, item.referredByMe ? 'Your referral' : null, item.scope, item.urgency].filter(Boolean).join(' · ')}
+                    {[item.assignedToMe ? 'Assigned to you' : null, item.referredByMe ? 'Your referral' : null, item.scope, item.urgency ? urgencyLabel(item.urgency) : null].filter(Boolean).join(' · ')}
                   </p>
                   {item.briefDetails && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">{item.briefDetails}</p>}
                   <div className="mt-3 flex flex-wrap gap-4 border-t border-white/10 pt-3 text-xs">

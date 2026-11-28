@@ -23,7 +23,7 @@ const lanes: Lane[] = [
     tagline: 'Stronger arguments, cleaner evidence, clearer writing.',
     icon: GraduationCap,
     turnaround: '3–5 days',
-    from: 'GHS 8 / page',
+    from: 'GHS 8 per page',
     bestFor: ['Methodology reviews', 'Proofreading & formatting', 'Study guides'],
   },
   {
@@ -32,7 +32,7 @@ const lanes: Lane[] = [
     tagline: 'Decks and documents that make the work land.',
     icon: Palette,
     turnaround: '2–4 days',
-    from: 'GHS 12 / slide',
+    from: 'GHS 12 per slide',
     bestFor: ['Slide design', 'Report layout', 'Brand assets'],
   },
   {
@@ -41,7 +41,7 @@ const lanes: Lane[] = [
     tagline: 'Unblock the build, understand the data, ship the fix.',
     icon: Terminal,
     turnaround: '24–72 hours',
-    from: 'GHS 30 / hour',
+    from: 'GHS 30 per hour',
     bestFor: ['Code debugging', 'Architecture review', 'Data walkthroughs'],
   },
 ]

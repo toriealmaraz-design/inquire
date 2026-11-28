@@ -58,6 +58,12 @@ All items are intended to run on the existing React/Next.js + Supabase/Postgres 
 - **Agent:** a verified campus badge ranks Scout, Connector and Campus Lead from paid referrals only. A commission breakdown card traces Quoted, In Progress, Delivered and Cleared, then Paid Out, showing exact GHS amounts and margin-funded two-tier overrides. Separate client and sub-agent campaign cards use the dedicated campaign palette. Payout history shows MoMo references and settlement dates recorded by an administrator.
 - **Verification:** `tsc --noEmit` and `next build` pass. Headless-browser checks show zero JavaScript exceptions on the landing page, all four intake steps, ticket lookup, chat, sign-in and both dashboards. Storage, validation and authorization API checks pass in fallback mode. Database-backed reads remain blocked by the invalid password until the connection string is updated.
 
+## Full-word audit (28 Nov 2026)
+
+- Visible abbreviations and clipped labels were written out across navigation, onboarding, notifications, analytics, pricing and staff documentation: `FAQ` became "Frequently asked questions", `e.g.` became "for example", `ticket no.` became "ticket number", `min`/`h ago` became "minute(s)"/"hour(s) ago", and `UI/UX`, `CVs`, `ML`, `HND`, `SHS` and `PhD` were expanded in full. Slash pricing such as `GHS 8 / page` now reads "GHS 8 per page".
+- Urgency keys are now written-out labels with backward-compatible aliases for older stored values, so existing quotes keep their multiplier and dashboards display full words. The chatbot handoff query string is now `?message=` instead of `?msg=`.
+- `tsc --noEmit` and `next build` pass. Database-backed flows remain unverified because `DATABASE_URL` still fails with `28P01` until a fresh session-pooler connection string is supplied.
+
 ## Refined scope (26 Nov 2026, second pass)
 
 - **Sub-agent network:** `?upline=CODE` invite links, self-referential `parent_agent_id`, depth cap 2, anti-loop checks, anonymized roster, `15%` of platform net margin as override (never from specialist/direct-agent cuts), released only after `DELIVERED` + paid + client sign-off.

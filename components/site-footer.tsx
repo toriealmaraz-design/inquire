@@ -6,7 +6,7 @@ const nav = [
   { href: '/workflow', label: 'How it works' },
   { href: '/track', label: 'Track order' },
   { href: '/about', label: 'About' },
-  { href: '/faq', label: 'FAQ' },
+  { href: '/faq', label: 'Frequently asked questions' },
   { href: '/feedback', label: 'Feedback' },
   { href: '/chat', label: 'Live chat' },
 ]

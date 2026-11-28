@@ -1,6 +1,6 @@
 import { PageShell } from '@/components/page-shell'
 
-export const metadata = { title: 'FAQ | Gemini Nexus' }
+export const metadata = { title: 'Frequently Asked Questions | Gemini Nexus' }
 
 const faqs = [
   { q: 'How do I request work?', a: 'Open the intake portal, choose a service track, describe your brief and scope, attach any files, and submit. The brief is completed one step at a time across separate pages, and you will receive a ticket number to track it.' },

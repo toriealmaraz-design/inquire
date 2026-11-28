@@ -26,7 +26,7 @@ const COMMANDS: Command[] = [
   { id: 'track', label: 'Track a ticket', hint: 'Check your brief status', href: '/track', icon: Search, keywords: 'ticket track order status delivery' },
   { id: 'chat', label: 'Live chat with an agent', hint: 'Talk to the team', href: '/chat', icon: MessageCircle, keywords: 'chat agent support human help person' },
   { id: 'workflow', label: 'How it works', hint: 'The path from brief to delivery', href: '/workflow', icon: Route, keywords: 'workflow process steps how it works' },
-  { id: 'faq', label: 'Frequently asked questions', hint: 'Answers before you ask', href: '/faq', icon: CircleHelp, keywords: 'faq questions help answer payment deposit' },
+  { id: 'faq', label: 'Frequently asked questions', hint: 'Answers before you ask', href: '/faq', icon: CircleHelp, keywords: 'faq frequently asked questions help answer payment deposit' },
   { id: 'signin', label: 'Staff sign in', hint: 'Agent and admin console', href: '/auth/signin', icon: KeyRound, keywords: 'staff agent admin login sign in console' },
 ]
 

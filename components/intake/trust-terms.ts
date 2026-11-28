@@ -19,7 +19,7 @@ const urgencyKey = (value: string | null | undefined) => (value || '').toLowerCa
 /** Written-out urgency label for a client-facing scope card. */
 export function urgencyLabel(value: string | null | undefined): string {
   const key = urgencyKey(value)
-  if (key.includes('early bird')) return 'Early booking, more than 72 hours'
+  if (key.includes('early booking') || key.includes('early bird')) return 'Early booking, more than 72 hours'
   if (key.includes('emergency')) return 'Emergency, under 6 hours'
   if (key.includes('24 hour')) return 'Priority, 24 hours'
   if (key.includes('48 hour')) return '48 hours'
@@ -29,7 +29,7 @@ export function urgencyLabel(value: string | null | undefined): string {
 /** A realistic window from specialist confirmation; never an instant promise. */
 export function completionWindow(value: string | null | undefined): string {
   const key = urgencyKey(value)
-  if (key.includes('early bird')) return '72–120 hours'
+  if (key.includes('early booking') || key.includes('early bird')) return '72–120 hours'
   if (key.includes('emergency')) return '4–6 hours'
   if (key.includes('24 hour')) return '18–24 hours'
   if (key.includes('48 hour')) return '36–48 hours'

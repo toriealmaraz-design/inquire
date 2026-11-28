@@ -17,15 +17,15 @@ const FIELD_CARDS = [
 ]
 
 const SKILLS: Record<string, string[]> = {
-  academic: ['Essays', 'Research proposals', 'Literature reviews', 'Thesis / dissertation chapters', 'Case studies', 'Lab & technical reports', 'Data analysis (SPSS/Stata/R)', 'Qualitative analysis (NVivo)', 'Editing & proofreading', 'Referencing & formatting', 'Business plans', 'CVs & personal statements'],
-  media: ['Presentation slides', 'Infographics', 'Academic posters', 'Logos & branding', 'Social media graphics', 'Flyers & brochures', 'Video editing', 'Photo editing', 'UI / UX design', 'Illustration'],
-  systems: ['Websites', 'Web apps', 'Mobile apps', 'Python', 'Java', 'C / C++', 'JavaScript / TypeScript', 'PHP', 'SQL & databases', 'Networking / Packet Tracer', 'Debugging & fixes', 'Excel models & dashboards', 'Data science / ML', 'IT support'],
+  academic: ['Essays', 'Research proposals', 'Literature reviews', 'Thesis and dissertation chapters', 'Case studies', 'Laboratory and technical reports', 'Data analysis with SPSS, Stata, and R', 'Qualitative analysis with NVivo', 'Editing and proofreading', 'Referencing and formatting', 'Business plans', 'Curriculum vitae and personal statements'],
+  media: ['Presentation slides', 'Infographics', 'Academic posters', 'Logos and branding', 'Social media graphics', 'Flyers and brochures', 'Video editing', 'Photo editing', 'Interface and user experience design', 'Illustration'],
+  systems: ['Websites', 'Web applications', 'Mobile applications', 'Python', 'Java', 'C and C++', 'JavaScript and TypeScript', 'PHP', 'SQL and databases', 'Networking with Packet Tracer', 'Debugging and fixes', 'Excel models and dashboards', 'Data science and machine learning', 'Information technology support'],
 }
-const TOOLS = ['Microsoft Word', 'Excel', 'PowerPoint', 'Google Docs', 'SPSS', 'Stata', 'R', 'NVivo', 'Mendeley / Zotero', 'Canva', 'Photoshop', 'Illustrator', 'Figma', 'Premiere / CapCut', 'VS Code', 'Git / GitHub', 'MySQL / Postgres', 'WordPress', 'Cisco Packet Tracer']
-const LEVELS = ['SHS', 'Diploma / HND', 'Undergraduate', 'Masters', 'PhD']
+const TOOLS = ['Microsoft Word', 'Excel', 'PowerPoint', 'Google Docs', 'SPSS', 'Stata', 'R', 'NVivo', 'Mendeley and Zotero', 'Canva', 'Photoshop', 'Illustrator', 'Figma', 'Premiere and CapCut', 'Visual Studio Code', 'Git and GitHub', 'MySQL and PostgreSQL', 'WordPress', 'Cisco Packet Tracer']
+const LEVELS = ['Senior high school', 'Diploma or Higher National Diploma', 'Undergraduate', "Master's degree", 'Doctorate']
 const CITATIONS = ['APA', 'MLA', 'Harvard', 'Chicago', 'IEEE', 'Vancouver', 'OSCOLA']
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const EDUCATION = ['SHS', 'Diploma / HND', "Bachelor's degree", "Master's degree", 'PhD', 'Other']
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const EDUCATION = ['Senior high school', 'Diploma or Higher National Diploma', "Bachelor's degree", "Master's degree", 'Doctorate', 'Other']
 const NETWORKS = ['MTN', 'Telecel', 'AirtelTigo']
 
 const STEPS = ['About you', 'Your fields', 'Skills', 'Experience', 'Availability', 'Payout & agreement']
@@ -189,13 +189,13 @@ export function OnboardingClient({ name, initial, editing }: { name: string; ini
           {step === 0 && (
             <div className="flex flex-col gap-5">
               <div className="grid gap-4 sm:grid-cols-2">
-                <div><Label>Phone / WhatsApp</Label><input className={input} value={p.phone} onChange={(e) => set('phone', e.target.value)} placeholder="024 000 0000" inputMode="tel" /></div>
-                <div><Label hint="optional">City / town</Label><input className={input} value={p.city} onChange={(e) => set('city', e.target.value)} placeholder="Accra" /></div>
+                <div><Label>Phone or WhatsApp</Label><input className={input} value={p.phone} onChange={(e) => set('phone', e.target.value)} placeholder="024 000 0000" inputMode="tel" /></div>
+                <div><Label hint="optional">City or town</Label><input className={input} value={p.city} onChange={(e) => set('city', e.target.value)} placeholder="Accra" /></div>
               </div>
               <div><Label>Highest education</Label><Chips options={EDUCATION} value={p.education ? [p.education] : []} onChange={(v) => set('education', v.at(-1) || '')} /></div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div><Label hint="optional">School / university</Label><input className={input} value={p.institution} onChange={(e) => set('institution', e.target.value)} placeholder="University of Ghana" /></div>
-                <div><Label hint="optional">Programme / major</Label><input className={input} value={p.programme} onChange={(e) => set('programme', e.target.value)} placeholder="BSc Computer Science" /></div>
+                <div><Label hint="optional">School or university</Label><input className={input} value={p.institution} onChange={(e) => set('institution', e.target.value)} placeholder="University of Ghana" /></div>
+                <div><Label hint="optional">Programme or major</Label><input className={input} value={p.programme} onChange={(e) => set('programme', e.target.value)} placeholder="Bachelor of Science in Computer Science" /></div>
               </div>
             </div>
           )}

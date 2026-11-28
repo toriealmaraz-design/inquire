@@ -73,7 +73,7 @@ export function buildBriefPacket(brief: PacketBrief) {
   if (brief.briefDetails && brief.title) {
     lines.push(`- Technical and academic specifications: ${stripPersonalContact(brief.briefDetails)}`)
   }
-  lines.push('', '## Upload links (R2 / Supabase)')
+  lines.push('', '## Upload links (R2 or Supabase)')
   const links = uploadLinks(brief.fileUrls)
   lines.push(...(links.length ? links.map((link) => `- ${link}`) : ['- None attached']))
   lines.push('', SPECIALIST_FOOTER)

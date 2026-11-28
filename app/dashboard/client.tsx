@@ -25,6 +25,7 @@ import { MarginSimulator } from '@/components/admin/margin-simulator'
 import { WeeklySnapshot } from '@/components/admin/weekly-snapshot'
 import { MomoBatch } from '@/components/admin/momo-batch'
 import { extractDeadline, formatDeadline } from '@/components/admin/deadline'
+import { urgencyLabel } from '@/components/intake/trust-terms'
 import { contactKey } from '@/lib/phone'
 import { isFileLink } from '@/lib/storage-link'
 import { BriefEditor } from '@/components/brief-editor'
@@ -782,7 +783,7 @@ export function DashboardClient({ user }: { user: User }) {
                         </span>
                       </div>
                       <p className="mt-1 text-[11px] text-slate-500">
-                        {[s.scope, s.urgency, s.createdAt ? fmtTime(s.createdAt) : null].filter(Boolean).join(' · ')}
+                        {[s.scope, s.urgency ? urgencyLabel(s.urgency) : null, s.createdAt ? fmtTime(s.createdAt) : null].filter(Boolean).join(' · ')}
                       </p>
                       {editing === s.id && (
                         <BriefEditor brief={s} onClose={() => setEditing(null)} onSaved={(d) => setIntake((rows) => rows.map((r) => (r.id === s.id ? { ...r, ...(d as Partial<IntakeRow>) } : r)))} />

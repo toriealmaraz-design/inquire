@@ -50,7 +50,7 @@ export function HelpClient({ role, status, name }: { role: string | null; status
         <div className="flex flex-col gap-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the manual (e.g. assign, commission, notifications)…" aria-label="Search the manual" className="h-12 w-full rounded-2xl border border-white/10 bg-white/5 pl-11 pr-4 text-sm outline-none placeholder:text-slate-500 focus:border-cyan-500/50" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the manual (for example, assign, commission, notifications)…" aria-label="Search the manual" className="h-12 w-full rounded-2xl border border-white/10 bg-white/5 pl-11 pr-4 text-sm outline-none placeholder:text-slate-500 focus:border-cyan-500/50" />
           </div>
 
           {!q && (
