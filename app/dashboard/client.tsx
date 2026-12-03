@@ -199,6 +199,7 @@ export function DashboardClient({ user }: { user: User }) {
 
 
   useEffect(() => {
+    if (tab !== 'Chats' && tab !== 'Submissions') return
     loadChatData()
     // Batch bursts of realtime events into one refetch.
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -218,7 +219,7 @@ export function DashboardClient({ user }: { user: User }) {
       clearTimeout(timer)
       supabase.removeChannel(channel)
     }
-  }, [supabase, loadChatData])
+  }, [supabase, loadChatData, tab])
 
   const handleSignOut = async () => {
     const supabase = createClient()
@@ -239,6 +240,10 @@ export function DashboardClient({ user }: { user: User }) {
     : ['Overview', 'Chats']
 
   useEffect(() => {
+    if (tab === 'Overview') {
+      setLoading(false)
+      return
+    }
     const fetchData = async () => {
       try {
         // Load everything in parallel instead of one request after another
@@ -258,7 +263,7 @@ export function DashboardClient({ user }: { user: User }) {
       }
     }
     fetchData()
-  }, [isSuperAdmin])
+  }, [isSuperAdmin, tab])
 
   const updateUser = async (id: number, updates: Partial<DBUser>) => {
     const res = await fetch('/api/admin/users', {
@@ -273,8 +278,9 @@ export function DashboardClient({ user }: { user: User }) {
   }
 
   useEffect(() => {
+    if (tab !== 'Submissions') return
     fetch('/api/staff').then((r) => (r.ok ? r.json() : [])).then((rows) => setStaff(Array.isArray(rows) ? rows : [])).catch(() => {})
-  }, [])
+  }, [tab])
 
   const updateBrief = async (id: number, payload: Record<string, unknown>) => {
     setPayingId(id)
@@ -379,6 +385,21 @@ export function DashboardClient({ user }: { user: User }) {
 
   const pendingCount = users.filter(u => u.status === 'pending').length
   const activeCount = users.filter(u => u.status === 'active').length
+
+  if (tab === 'Overview') {
+    return <AnalyticsBoard
+      userName={user.name}
+      userRole={user.role}
+      onSignOut={handleSignOut}
+      onNavigate={(destination) => {
+        if (destination === 'User Management' && !isSuperAdmin) {
+          setTab('Leaderboard')
+          return
+        }
+        if (nav.includes(destination)) setTab(destination)
+      }}
+    />
+  }
 
   return (
     <main className="min-h-screen bg-[#06121d] text-slate-100">
@@ -515,9 +536,6 @@ export function DashboardClient({ user }: { user: User }) {
           <div className="mt-6"><PushPrompt showTest /></div>
         <RoleWatcher role={user.role} status={user.status} field={user.field} />
         {(isSuperAdmin || isSubAdmin) && <SupportPresence userId={String(user.id ?? user.email)} />}
-
-          {/* Overview Tab: analytics */}
-          {tab === 'Overview' && <AnalyticsBoard onNavigate={(t) => nav.includes(t) && setTab(t)} />}
 
           {/* User Management Tab (Super Admin only) */}
           {tab === 'User Management' && isSuperAdmin && (

@@ -1,9 +1,14 @@
 import { Analytics } from '@vercel/analytics/next'
+import { IBM_Plex_Mono, IBM_Plex_Sans, Space_Grotesk } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { ChatbotWidget } from '@/components/chatbot-widget'
 import { BrandingProvider } from '@/components/branding'
 import { getBranding } from '@/lib/branding'
+
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' })
+const ibmPlexSans = IBM_Plex_Sans({ subsets: ['latin'], variable: '--font-ibm-plex-sans' })
+const ibmPlexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-ibm-plex-mono' })
 
 const staticIcons: Metadata['icons'] = {
   icon: [
@@ -19,7 +24,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Gemini Nexus | Academic & Technical Solutions',
     description: 'Precision academic reports, software development, web systems, and technical research solutions.',
-    generator: 'v0.app',
     manifest: '/manifest.webmanifest',
     // Use the uploaded favicon when the super admin has set one; otherwise the built-in icons.
     icons: faviconUrl ? { icon: faviconUrl, apple: faviconUrl } : staticIcons,
@@ -31,10 +35,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  themeColor: '#060B14',
 }
 
 export default async function RootLayout({
@@ -44,7 +45,7 @@ export default async function RootLayout({
 }>) {
   const { logoUrl } = await getBranding()
   return (
-    <html lang="en">
+    <html lang="en" className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} bg-ops-bg`}>
       <body className="antialiased">
         <BrandingProvider logoUrl={logoUrl}>
           {children}

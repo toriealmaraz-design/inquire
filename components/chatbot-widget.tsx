@@ -11,8 +11,8 @@ type Reply = { id: number; question: string; keywords: string; reply: string }
 type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean }
 
 const HISTORY_KEY = 'nexa_bot_history'
-// Nexa is available everywhere except the sign-in flow and the live-chat page itself.
-const HIDDEN_ON = ['/auth', '/chat']
+// Nexa stays off the admin dashboard so it cannot cover the mobile navigation.
+const HIDDEN_ON = ['/auth', '/chat', '/dashboard']
 
 const GREETINGS = /^(hi|hello|hey|good (morning|afternoon|evening)|yo|hiya)\b/i
 const THANKS = /\b(thanks|thank you|thx|ok(ay)?|cool|great)\b/i
