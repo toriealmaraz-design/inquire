@@ -1,5 +1,7 @@
 'use client'
 import { AnimatedHeading } from '@/components/visual/animated-heading'
+import { DashboardShell } from '@/components/dashboard/shell'
+import { StatCard } from '@/components/dashboard/stat-card'
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -35,6 +37,7 @@ import { superDelete } from '@/lib/admin-delete'
 import { briefTitle } from '@/lib/fields'
 import {
   BarChart3,
+  Star,
   Check,
   LogOut,
   MessageCircle,
@@ -434,139 +437,58 @@ export function DashboardClient({ user }: { user: User }) {
 
   const pendingCount = users.filter(u => u.status === 'pending').length
   const activeCount = users.filter(u => u.status === 'active').length
+  const openBriefs = intake.filter((s) => !/delivered|complete|paid/i.test(s.status || '')).length
+  const deliveredBriefs = intake.length - openBriefs
+  const unpaidBriefs = intake.filter((s) => !s.paidAt).length
+
+  const firstName = user.name?.trim().split(/\s+/)[0]
+  const pageSubtitles: Record<string, string> = {
+    Overview: 'A live view of briefs, assignments, payouts, and the health of the delivery desk.',
+    'User Management': 'Approve, promote, and manage staff accounts and campus agents.',
+    Submissions: 'Review incoming briefs, price them, assign specialists, and track delivery.',
+    Chats: 'Reply to client conversations and keep every brief moving.',
+    Complaints: 'Review escalations and resolve client or agent issues.',
+    Feedback: 'Moderate testimonials before they appear on the public site.',
+    Leaderboard: 'See which agents and specialists are driving completed work.',
+    Announcements: 'Publish updates to agents, specialists, and administrators.',
+    Settings: 'Control commission, contact handles, storage, and the chat assistant.',
+  }
+  const navItems = nav.map((label) => {
+    const icon = label === 'Overview' ? BarChart3
+      : label === 'User Management' ? Users
+      : label === 'Submissions' ? FileText
+      : label === 'Chats' ? MessageCircle
+      : label === 'Settings' ? Settings2
+      : label === 'Announcements' ? Megaphone
+      : label === 'Leaderboard' ? Trophy
+      : label === 'Complaints' ? MessageSquareWarning
+      : Star
+    return { label, icon, badge: label === 'User Management' ? pendingCount : undefined }
+  })
 
   return (
-    <main className="min-h-screen bg-[#06121d] text-slate-100">
-      <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
-        <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
-        <div className="absolute right-0 top-0 size-[34rem] rounded-full bg-indigo-500/15 blur-[140px]" />
-      </div>
-
-      <div className="mx-auto flex max-w-7xl gap-6 px-5 py-8 lg:px-8">
-        {/* Sidebar */}
-        <aside className={`${glass} hidden w-60 shrink-0 rounded-3xl p-4 lg:block`}>
-          <div className="mb-8 flex items-center gap-3 px-3">
-            {user.image ? (
-              <img src={user.image} alt="" className="size-10 rounded-full" />
-            ) : (
-              <div className="size-10 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold">
-                {user.name?.[0] || 'U'}
-              </div>
-            )}
-            <div className="min-w-0">
-              <p className="text-sm font-bold truncate" title={user.name || ''}>{user.name}</p>
-              <p className="text-[10px] text-cyan-300 uppercase tracking-wider">
-                {user.role?.replace(/_/g, ' ')}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            {nav.map(item => (
-              <button
-                key={item}
-                onClick={() => setTab(item)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${
-                  tab === item
-                    ? 'bg-cyan-300/15 text-cyan-200'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                {item === 'Overview' && <BarChart3 className="size-4" />}
-                {item === 'User Management' && <Users className="size-4" />}
-                {item === 'Submissions' && <FileText className="size-4" />}
-                {item === 'Chats' && <MessageCircle className="size-4" />}
-                {item === 'Settings' && <Settings2 className="size-4" />}
-                {item === 'Announcements' && <Megaphone className="size-4" />}
-                {item === 'Leaderboard' && <Trophy className="size-4" />}
-                {item === 'Complaints' && <MessageSquareWarning className="size-4" />}
-                {item}
-                {item === 'User Management' && pendingCount > 0 && (
-                  <span className="ml-auto rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300">
-                    {pendingCount}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-8 pt-4 border-t border-white/10">
-            <div className="px-3 mb-3">
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Quick Actions</p>
-            </div>
-            <a
-              href="/agent/chat"
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
-            >
-              <MessageCircle className="size-4" /> Chat Console
-            </a>
-            <a
-              href="/"
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
-            >
-              <Zap className="size-4" /> View Site
-            </a>
-          </div>
-
-          <button
-            onClick={handleSignOut}
-            className="mt-6 flex items-center gap-2 px-3 text-xs text-slate-500 hover:text-white"
-          >
-            <LogOut className="size-3" /> Sign out
-          </button>
-        </aside>
-
-        {/* Main content */}
-        <div className="min-w-0 flex-1">
-          {/* Mobile header */}
-          <div className="lg:hidden mb-6 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              {user.image ? (
-                <img src={user.image} alt="" className="size-8 rounded-full" />
-              ) : (
-                <div className="size-8 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm">
-                  {user.name?.[0] || 'U'}
-                </div>
-              )}
-              <span className="text-sm font-bold">{user.name}</span>
-            </div>
-            <button onClick={handleSignOut} className="text-slate-400 hover:text-white">
-              <LogOut className="size-5" />
-            </button>
-          </div>
-
-          {/* Mobile nav */}
-          <div className="lg:hidden mb-6 flex gap-2 overflow-x-auto pb-2">
-            {nav.map(item => (
-              <button
-                key={item}
-                onClick={() => setTab(item)}
-                className={`shrink-0 px-4 py-2 rounded-xl text-sm font-medium ${
-                  tab === item
-                    ? 'bg-cyan-500 text-white'
-                    : 'bg-white/5 text-slate-400'
-                }`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.18em] text-cyan-300">
-                {isSuperAdmin ? 'Super Admin' : isSubAdmin ? 'Admin' : 'Dashboard'}
-              </p>
-              <AnimatedHeading as="h1" className="mt-2 text-3xl font-bold tracking-tight">{tab}</AnimatedHeading>
-            </div>
-            <div className="flex items-center gap-2">
-              <a href="/help" className="flex h-11 items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.075] px-4 text-xs font-semibold text-slate-300 backdrop-blur-2xl hover:text-white">
-                <BookOpen className="size-4" /> Help
-              </a>
-              <NotificationBell />
-            </div>
-          </div>
-
+    <DashboardShell
+      product={isSuperAdmin ? 'Admin console' : 'Staff console'}
+      roleLabel={isSuperAdmin ? 'Super Admin' : isSubAdmin ? 'Admin' : 'Dashboard'}
+      title={tab === 'Overview' && firstName ? `Welcome back, ${firstName}` : tab}
+      subtitle={pageSubtitles[tab] || 'Manage your workspace.'}
+      nav={navItems}
+      active={tab}
+      onSelect={setTab}
+      user={user}
+      onSignOut={handleSignOut}
+      topbarExtra={<NotificationBell />}
+      actions={
+        <>
+          <a href="/intake" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-4 text-xs font-bold text-[#060B14] transition hover:bg-[#F8FAFC]">
+            New brief
+          </a>
+          <a href="/help" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+            <BookOpen className="size-3.5" /> Help
+          </a>
+        </>
+      }
+    >
           <div className="mt-6"><PushPrompt showTest /></div>
         <RoleWatcher role={user.role} status={user.status} field={user.field} />
         {(isSuperAdmin || isSubAdmin) && <SupportPresence userId={String(user.id ?? user.email)} />}
@@ -574,8 +496,18 @@ export function DashboardClient({ user }: { user: User }) {
           {/* Overview Tab: command center */}
           {tab === 'Overview' && (
             <>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard label="Open briefs" value={openBriefs} hint="Awaiting quote, assignment, or delivery" icon={FileText} tone="cyan" pill="queue" />
+                <StatCard label="Delivered" value={deliveredBriefs} hint="Signed off and cleared" icon={Check} tone="emerald" pill="done" />
+                <StatCard label="Client chats" value={conversations.length} hint="Conversations in the live console" icon={MessageCircle} tone="violet" pill="inbox" />
+                {isSuperAdmin ? (
+                  <StatCard label="Pending approvals" value={pendingCount} hint={`${activeCount} active staff accounts`} icon={Users} tone="amber" pill="review" />
+                ) : (
+                  <StatCard label="Unpaid briefs" value={unpaidBriefs} hint="Quotes not yet marked paid" icon={AlertTriangle} tone="amber" pill="billing" />
+                )}
+              </div>
               {(isSuperAdmin || isSubAdmin) && (
-                <div className="mt-8 grid gap-5 xl:grid-cols-2">
+                <div className="mt-5 grid gap-5 xl:grid-cols-2">
                   <WeeklySnapshot briefs={intake} commissionPercent={commissionPercent} />
                   <MarginSimulator commissionPercent={commissionPercent} />
                 </div>
@@ -1140,8 +1072,6 @@ export function DashboardClient({ user }: { user: User }) {
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </main>
+    </DashboardShell>
   )
 }

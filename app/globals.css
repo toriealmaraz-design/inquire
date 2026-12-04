@@ -158,6 +158,9 @@
     @apply border-border outline-ring/50;
   }
   html {
+    scroll-padding-top: 76px;
+  }
+  html {
     background: #060b14;
     color-scheme: dark;
   }

@@ -4,7 +4,7 @@ import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { LogOut, FileText, Clock3, Zap, Copy, Check, Wallet, BookOpen, Network } from 'lucide-react'
+import { ArrowUpRight, BarChart3, FileText, Clock3, Copy, Check, Wallet, Network, Gift } from 'lucide-react'
 import { PushPrompt } from '@/components/push-prompt'
 import { NotificationBell } from '@/components/notification-bell'
 import { Announcements } from '@/components/announcements'
@@ -21,6 +21,8 @@ import { CommissionBreakdown } from '@/components/agent/commission-breakdown'
 import { CampaignCards } from '@/components/agent/campaign-cards'
 import type { CommissionStage } from '@/lib/commission'
 import { urgencyLabel } from '@/components/intake/trust-terms'
+import { DashboardShell } from '@/components/dashboard/shell'
+import { StatCard } from '@/components/dashboard/stat-card'
 
 type User = {
   id?: string
@@ -83,6 +85,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
   const [copied, setCopied] = useState(false)
   const [uplineCopied, setUplineCopied] = useState(false)
   const [origin, setOrigin] = useState('')
+  const [activeSection, setActiveSection] = useState('Overview')
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -160,75 +163,56 @@ export function AgentDashboardClient({ user }: { user: User }) {
     }
   }, [supabase, load])
 
+  const firstName = user.name?.trim().split(/\s+/)[0]
+  const sectionIds: Record<string, string> = {
+    Overview: 'agent-overview',
+    Referrals: 'agent-referrals',
+    Network: 'agent-network',
+    Assignments: 'agent-assignments',
+    Payouts: 'agent-payouts',
+  }
+  const handleNav = (label: string) => {
+    setActiveSection(label)
+    document.getElementById(sectionIds[label] ?? 'agent-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <main className="min-h-screen bg-[#06121d] text-slate-100">
-      <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
-        <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
-        <div className="absolute right-0 top-0 size-[34rem] rounded-full bg-indigo-500/15 blur-[140px]" />
-      </div>
+    <DashboardShell
+      product="Agent console"
+      roleLabel="Agent workspace"
+      title={firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
+      subtitle="Your assignments, referral earnings, and payout status in one place. Every figure here is tied to your verified agent account."
+      nav={[
+        { label: 'Overview', icon: BarChart3, hint: 'Earnings and streak' },
+        { label: 'Referrals', icon: Gift, hint: 'Share links and campaigns' },
+        { label: 'Network', icon: Network, hint: 'Sub-agents and overrides' },
+        { label: 'Assignments', icon: FileText, hint: 'Work assigned by admins' },
+        { label: 'Payouts', icon: Wallet, hint: 'Payment history' },
+      ]}
+      active={activeSection}
+      onSelect={handleNav}
+      user={user}
+      onSignOut={handleSignOut}
+      topbarExtra={<NotificationBell />}
+      actions={
+        <>
+          <a href="/onboarding" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+            Edit skills profile <ArrowUpRight className="size-3.5" />
+          </a>
+          <a href="/complaints" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[.07] px-4 text-xs font-semibold text-amber-200 transition hover:bg-amber-300/15">
+            Lodge a complaint
+          </a>
+        </>
+      }
+    >
+      <RoleWatcher role={user.role} field={user.field} />
+      <div className="mt-5"><PushPrompt showTest /></div>
 
-      <div className="relative mx-auto max-w-4xl px-5 py-8 lg:px-8">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {user.image ? (
-              <img src={user.image} alt="" className="size-11 rounded-full" />
-            ) : (
-              <div className="size-11 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-bold text-white">
-                {user.name?.[0] || 'A'}
-              </div>
-            )}
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold" title={user.name || ''}>{user.name}</p>
-              <p className="text-[10px] uppercase tracking-wider text-cyan-300">{user.role?.replace(/_/g, ' ')}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <a href="/help" aria-label="Help" className="flex h-11 items-center gap-2 rounded-2xl px-3 text-xs text-slate-400 hover:text-white">
-              <BookOpen className="size-4" /> <span className="hidden sm:inline">Help</span>
-            </a>
-            <NotificationBell />
-            <button onClick={handleSignOut} aria-label="Sign out" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-xs text-slate-400 hover:text-white">
-              <LogOut className="size-4" /> <span className="hidden sm:inline">Sign out</span>
-            </button>
-          </div>
-        </div>
-
-        <RoleWatcher role={user.role} field={user.field} />
-        <div className="mt-6"><PushPrompt showTest /></div>
-
-        <AnimatedHeading as="h1" className="mt-2 text-3xl font-bold tracking-tight">Agent Portal</AnimatedHeading>
-        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-          <a href="/onboarding" className="text-cyan-300 hover:underline">Edit my skills profile →</a>
-          <a href="/complaints" className="text-amber-300 hover:underline">Lodge a complaint →</a>
-        </div>
-        <p className="mt-1 text-sm text-slate-400">Your assignments, referral link and commission.</p>
-
-        {/* Earnings & streak counters */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className={`${glass} rounded-2xl p-5`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500">Assignments</span>
-              <FileText className="size-4 text-violet-400" />
-            </div>
-            <p className="mt-4 text-2xl font-bold">{earnings?.assignedCount ?? 0}</p>
-          </div>
-          <div className={`${glass} rounded-2xl p-5`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500">Pending Clearance</span>
-              <Clock3 className="size-4 text-amber-300" />
-            </div>
-            <p className="mt-4 text-2xl font-bold">GHS {(earnings?.pendingEarnings ?? 0).toFixed(2)}</p>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">In-progress tickets, not yet cleared</p>
-          </div>
-          <div className={`${glass} rounded-2xl p-5`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500">Available for MoMo Withdrawal</span>
-              <Wallet className="size-4 text-emerald-300" />
-            </div>
-            <p className="mt-4 text-2xl font-bold">GHS {(earnings?.totalEarned ?? 0).toFixed(2)}</p>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">Cleared paid referrals and assignments</p>
-          </div>
+      <section id="agent-overview" className="scroll-mt-24">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Assignments" value={earnings?.assignedCount ?? 0} hint="Jobs an admin routed to you" icon={FileText} tone="violet" pill="workload" />
+          <StatCard label="Pending clearance" value={`GHS ${(earnings?.pendingEarnings ?? 0).toFixed(2)}`} hint="In-progress tickets, not yet cleared" icon={Clock3} tone="amber" pill="in flight" />
+          <StatCard label="Available for MoMo withdrawal" value={`GHS ${(earnings?.totalEarned ?? 0).toFixed(2)}`} hint="Cleared paid referrals and assignments" icon={Wallet} tone="emerald" pill="cleared" />
           <AgentStreak payouts={payoutData?.payouts ?? null} />
         </div>
 
@@ -245,10 +229,20 @@ export function AgentDashboardClient({ user }: { user: User }) {
           loading={earningsLoading || payoutsLoading || (!roster && !rosterError)}
           error={earningsError}
         />
+      </section>
 
-        {/* Referral link + commission */}
-        <div className={`${glass} mt-6 rounded-3xl p-5 sm:p-6`}>
-          <AnimatedHeading as="h2" className="flex items-center gap-2 font-bold"><Wallet className="size-4 text-emerald-300" /> Your referral link</AnimatedHeading>
+      <section id="agent-referrals" className="scroll-mt-24">
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Growth</p>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Referral hub</h2>
+            <p className="mt-1 text-xs text-[#94A3B8]">Share your link, track referred briefs, and see the commission each job carries.</p>
+          </div>
+          <span className="rounded-full border border-[#1B2A40] bg-white/[.03] px-3 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#94A3B8]">{earnings ? `${earnings.commissionPercent}% commission` : 'Commission loading'}</span>
+        </div>
+
+        <div className={`${glass} mt-4 rounded-3xl p-5 sm:p-6`}>
+          <AnimatedHeading as="h3" className="flex items-center gap-2 font-bold"><Wallet className="size-4 text-emerald-300" /> Your referral link</AnimatedHeading>
           <p className="mt-1 text-xs text-slate-500">
             Share this link. When a client submits a brief through it and the job is paid, you earn {earnings ? `${earnings.commissionPercent}%` : 'a commission'} of the job price.
           </p>
@@ -274,7 +268,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
                 </button>
               </div>
               <QrPosterButton link={referralLink} code={earnings.referralCode} name={user.name || ''} />
-              <div className="mt-4 grid grid-cols-3 gap-3">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[
                   ['Briefs referred', String(earnings.referred)],
                   ['Paid jobs', String(earnings.paidCount)],
@@ -291,9 +285,22 @@ export function AgentDashboardClient({ user }: { user: User }) {
           )}
         </div>
 
-        {/* Sub-agent invite + anonymized roster */}
-        <div className={`${glass} mt-6 rounded-3xl p-5 sm:p-6`}>
-          <AnimatedHeading as="h2" className="flex items-center gap-2 font-bold"><Network className="size-4 text-violet-300" /> Invite sub-agents</AnimatedHeading>
+        <div className="mt-4">
+          <CampaignCards clientLink={referralLink} subAgentLink={inviteLink} />
+        </div>
+      </section>
+
+      <section id="agent-network" className="scroll-mt-24">
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Team</p>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Your network</h2>
+            <p className="mt-1 text-xs text-[#94A3B8]">Invite sub-agents and watch overrides accrue from platform margin only.</p>
+          </div>
+        </div>
+
+        <div className={`${glass} mt-4 rounded-3xl p-5 sm:p-6`}>
+          <AnimatedHeading as="h3" className="flex items-center gap-2 font-bold"><Network className="size-4 text-violet-300" /> Invite sub-agents</AnimatedHeading>
           <p className="mt-1 text-xs text-slate-500">Share this link. The network stops at two levels, and your overrides come only from Gemini Nexus margin — never from a sub-agent&apos;s pay or the specialist&apos;s fee.</p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <input
@@ -313,15 +320,20 @@ export function AgentDashboardClient({ user }: { user: User }) {
         </div>
 
         <SubagentRoster roster={roster} error={rosterError} />
+      </section>
 
-        <div className="mt-6">
-          <CampaignCards clientLink={referralLink} subAgentLink={inviteLink} />
+      <section id="agent-assignments" className="scroll-mt-24">
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Delivery</p>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Assignments</h2>
+            <p className="mt-1 text-xs text-[#94A3B8]">Work routed to you by admins, with the job price and your commission.</p>
+          </div>
         </div>
 
-        {/* Assignments (from admins) */}
-        <div className={`${glass} mt-6 rounded-3xl p-5 sm:p-6`}>
-          <AnimatedHeading as="h2" className="font-bold">My assignments</AnimatedHeading>
-          <p className="mt-1 text-xs text-slate-500">Jobs an admin gave you, with the price and your commission. Commission is earned when the job is marked paid.</p>
+        <div className={`${glass} mt-4 rounded-3xl p-5 sm:p-6`}>
+          <AnimatedHeading as="h3" className="font-bold">My assignments</AnimatedHeading>
+          <p className="mt-1 text-xs text-slate-500">Commission is earned when the job is marked paid.</p>
           {!earnings ? (
             <p className="mt-4 text-sm text-slate-500">Loading…</p>
           ) : earnings.items.filter((i) => i.assignedToMe || i.referredByMe).length === 0 ? (
@@ -355,12 +367,22 @@ export function AgentDashboardClient({ user }: { user: User }) {
           error={earningsError}
         />
 
-        <details className={`${glass} mt-6 rounded-2xl p-5 text-sm text-slate-300`}>
+        <details className={`${glass} mt-4 rounded-2xl p-5 text-sm text-slate-300`}>
           <summary className="cursor-pointer font-bold text-cyan-200">How your commission is calculated</summary>
           <p className="mt-3 text-xs leading-6 text-slate-400">
             When a classmate submits a brief through your referral link and pays for the finished job, the direct commission shown on that ticket is yours. A ticket is only Paid Out after payment is recorded; Delivered &amp; Cleared means delivery was confirmed and the commission is ready for payout. If you invited a sub-agent, an upline override can be earned from that job, but only out of the Gemini Nexus platform margin. It never comes out of the specialist&apos;s pay or the referring agent&apos;s direct commission.
           </p>
         </details>
+      </section>
+
+      <section id="agent-payouts" className="scroll-mt-24">
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Money</p>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Payouts and standing</h2>
+            <p className="mt-1 text-xs text-[#94A3B8]">Withdrawal history, the agent leaderboard, and announcements.</p>
+          </div>
+        </div>
 
         <PayoutHistory
           payouts={payoutData?.payouts ?? null}
@@ -368,14 +390,10 @@ export function AgentDashboardClient({ user }: { user: User }) {
           agentName={user.name || ''}
         />
 
-        <div className="mt-6"><Leaderboard compact /></div>
+        <div className="mt-4"><Leaderboard compact /></div>
 
-        <div className="mt-6"><Announcements role={user.role} field={user.field} limit={5} /></div>
-
-        <a href="/" className="mt-6 inline-flex items-center gap-2 text-xs text-slate-500 hover:text-white">
-          <Zap className="size-4" /> View Site
-        </a>
-      </div>
-    </main>
+        <div className="mt-4"><Announcements role={user.role} field={user.field} limit={5} /></div>
+      </section>
+    </DashboardShell>
   )
 }

@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { faviconUrl } = await getBranding()
   return {
     title: 'Gemini Nexus | Academic & Technical Solutions',
-    description: 'Precision academic reports, software development, web systems, and technical research solutions.',
+    description: 'Guidance-only academic and technical support in Ghana. Get a specialist, clear quote, and tracked ticket.',
     generator: 'v0.app',
     manifest: '/manifest.webmanifest',
     // Use the uploaded favicon when the super admin has set one; otherwise the built-in icons.
