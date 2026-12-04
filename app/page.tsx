@@ -1,224 +1,273 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import {
-  ArrowRight,
-  KeyRound,
-  LockKeyhole,
-  Menu,
-  MessageCircle,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  X,
-  Zap,
-  Pencil,
-} from 'lucide-react'
-import { SiteFooter } from '@/components/site-footer'
+import { useState } from 'react'
+import { Menu, X } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
-import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { QuickQuote } from '@/components/visual/quick-quote'
-import { TestimonialStrip } from '@/components/testimonial-strip'
-import { ServiceConstellation } from '@/components/service-constellation'
-import { Reveal } from '@/components/visual/reveal'
-import { Magnetic } from '@/components/visual/magnetic'
-import { ConfidentialityBanner } from '@/components/intake/confidentiality-banner'
+import { SiteFooter } from '@/components/site-footer'
 
-const reasons = [
-  { title: 'Direct specialist routing', copy: 'Your brief goes straight to the person who knows the work — no call centre, no guessing.', icon: Zap },
-  { title: 'Confidential by default', copy: 'Client identities stay hidden from delivery teams. Only admins see your contact details.', icon: LockKeyhole },
-  { title: 'Original, tailored work', copy: 'Consultation, coaching and guidance built around your brief, never a recycled template.', icon: Pencil },
-  { title: 'Progress updates included', copy: 'Follow every stage from received to delivered, with a human available in Live Chat.', icon: MessageCircle },
+const lanes = [
+  {
+    name: 'Research and learning',
+    covers: 'Literature reviews, proposals, data analysis, study guidance',
+    price: 'GHS 8/page',
+    turnaround: '24–72 hours',
+    href: '/intake?track=academic',
+  },
+  {
+    name: 'Presentations and visuals',
+    covers: 'Slide decks, infographics, layout and formatting',
+    price: 'GHS 12/slide',
+    turnaround: '24–48 hours',
+    href: '/intake?track=media',
+  },
+  {
+    name: 'Software and technical consulting',
+    covers: 'Debugging, code reviews, databases, system setup guidance',
+    price: 'GHS 30/hour',
+    turnaround: 'Same day to 72 hours',
+    href: '/intake?track=systems',
+  },
 ]
 
-const REF_KEY = 'inquire_ref'
-const UPLINE_KEY = 'inquire_upline'
-const REF_DAYS = 30
+const steps = [
+  {
+    number: '1',
+    title: 'Submit a brief',
+    detail: 'Tell us the subject, deadline and what you need help with. It takes about three minutes.',
+  },
+  {
+    number: '2',
+    title: 'Get a quote',
+    detail: 'A specialist reviews your brief and confirms a GHS quote before any payment.',
+  },
+  {
+    number: '3',
+    title: 'Track delivery',
+    detail: 'Follow progress with your ticket ID until the work is ready for review.',
+  },
+]
 
-// Remember which agent's link brought the client here (30 days)
-function rememberReferral() {
-  const ref = new URLSearchParams(window.location.search).get('ref')
-  if (!ref || !/^[A-Za-z0-9]{4,20}$/.test(ref)) return
-  const code = ref.toUpperCase()
-  localStorage.setItem(REF_KEY, JSON.stringify({ code, at: Date.now() }))
-  document.cookie = `${REF_KEY}=${encodeURIComponent(code)}; Max-Age=${REF_DAYS * 86_400}; Path=/; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
-}
-
-// Sub-agent invites use /?upline=CODE. Keep the code until the agent signs up;
-// onboarding applies it after the profile is saved.
-function rememberUpline() {
-  const code = new URLSearchParams(window.location.search).get('upline')
-  if (!code || !/^[A-Za-z0-9]{4,20}$/.test(code)) return
-  const upper = code.toUpperCase()
-  localStorage.setItem(UPLINE_KEY, JSON.stringify({ code: upper, at: Date.now() }))
-  document.cookie = `${UPLINE_KEY}=${encodeURIComponent(upper)}; Max-Age=${REF_DAYS * 86_400}; Path=/; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
-}
-
-export default function Page() {
-  const [mobileNav, setMobileNav] = useState(false)
-
-  useEffect(() => {
-    rememberReferral()
-    rememberUpline()
-  }, [])
+export default function HomePage() {
+  const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <main className="portal-page min-h-screen overflow-x-hidden text-[#F8FAFC] selection:bg-[#00F0FF] selection:text-[#060B14]">
-      <header className="sticky top-0 z-30 border-b border-[rgba(0,240,255,0.14)] bg-[#060B14]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 lg:px-8">
-          <a href="/" className="flex items-center gap-3 text-left">
-            <span className="flex size-9 items-center justify-center rounded-full border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 shadow-[0_0_22px_rgba(0,240,255,0.25)]">
-              <BrandLogo width={26} height={26} className="size-6 rounded-full object-cover" />
+    <div className="min-h-screen bg-[#060B14] text-[#E6EDF7]" style={{ fontFamily: 'var(--font-ibm-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif' }}>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-[#22D3EE] focus:px-4 focus:py-3 focus:text-[14px] focus:font-semibold focus:text-[#060B14] focus:outline-none"
+      >
+        Skip to content
+      </a>
+
+      <header className="border-b border-[#1B2A40] bg-[#060B14]">
+        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-4 lg:px-8">
+          <a href="/" className="flex items-center gap-3 rounded-[6px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]" aria-label="Gemini Nexus home">
+            <span className="flex size-9 items-center justify-center rounded-[6px] border border-[#1B2A40] bg-[#0E1726]">
+              <BrandLogo width={24} height={24} className="size-6 rounded-[4px] object-cover" />
             </span>
             <span>
-              <strong className="block text-sm font-bold tracking-tight text-[#F8FAFC]">Gemini Nexus</strong>
-              <small className="block text-[9px] font-semibold uppercase tracking-[.22em] text-[#94A3B8]">Digital operations network</small>
+              <span className="block text-[14px] font-semibold tracking-[-0.01em] text-[#E6EDF7]" style={{ fontFamily: 'var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif' }}>Gemini Nexus</span>
+              <span className="block text-[12px] text-[#93A4BC]">Academic and technical support</span>
             </span>
           </a>
-          <span className="hidden items-center gap-2 rounded-full border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/[.06] px-3 py-1.5 text-[11px] font-semibold text-[#94A3B8] lg:flex">
-            <span className="size-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.9)]" />
-            Ghana operational · custom GHS quotes
-          </span>
-          <nav className="hidden items-center gap-6 text-sm text-[#94A3B8] md:flex">
-            <a href="/workflow" className="transition hover:text-[#00F0FF]">How it works</a>
-            <a href="/about" className="transition hover:text-[#00F0FF]">About</a>
-            <a href="/faq" className="transition hover:text-[#00F0FF]">Frequently asked questions</a>
-            <a href="/chat" className="transition hover:text-[#00F0FF]">Agent chat</a>
-            <a href="/intake" className="portal-focus rounded-full bg-[#00F0FF] px-3 py-1.5 text-xs font-bold text-[#060B14] transition hover:bg-[#F8FAFC]">Start a brief</a>
-            <a href="/track" className="portal-focus rounded-full border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 px-3 py-1.5 text-xs font-bold text-[#F8FAFC] transition hover:bg-[#00F0FF]/20">Ticket lookup</a>
-            <a href="/auth/signin" aria-label="Staff sign in" title="Staff sign in" className="portal-focus rounded-full border border-white/10 p-2 text-[#94A3B8] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]"><KeyRound className="size-4" /></a>
+
+          <nav aria-label="Primary" className="hidden items-center gap-5 text-[14px] text-[#93A4BC] md:flex">
+            <a href="/intake" className="rounded-[4px] transition-colors hover:text-[#E6EDF7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">Start a brief</a>
+            <a href="/track" className="rounded-[4px] transition-colors hover:text-[#E6EDF7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">Track a ticket</a>
+            <a href="/chat" className="rounded-[4px] transition-colors hover:text-[#E6EDF7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">Chat</a>
+            <a href="/faq" className="rounded-[4px] transition-colors hover:text-[#E6EDF7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">Questions</a>
+            <a href="/auth/signin" className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[#1B2A40] px-4 text-[14px] font-semibold text-[#E6EDF7] transition-colors hover:border-[#22D3EE] hover:text-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">Staff sign in</a>
           </nav>
-          <button aria-label={mobileNav ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)} className="portal-focus rounded-xl border border-[rgba(0,240,255,0.14)] p-2 text-[#F8FAFC] md:hidden">
-            {mobileNav ? <X className="size-4" /> : <Menu className="size-4" />}
+
+          <button
+            type="button"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[6px] border border-[#1B2A40] text-[#E6EDF7] transition-colors hover:border-[#22D3EE] md:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]"
+          >
+            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
-        {mobileNav && (
-          <nav className="flex flex-col gap-1 border-t border-[rgba(0,240,255,0.14)] px-5 py-3 text-sm text-[#F8FAFC] md:hidden">
-            <a href="/intake" className="rounded-lg px-2 py-2 hover:bg-white/5">Start a brief</a>
-            <a href="/track" className="rounded-lg px-2 py-2 hover:bg-white/5">Ticket lookup</a>
-            <a href="/chat" className="rounded-lg px-2 py-2 hover:bg-white/5">Agent chat</a>
-            <a href="/workflow" className="rounded-lg px-2 py-2 hover:bg-white/5">How it works</a>
-            <a href="/about" className="rounded-lg px-2 py-2 hover:bg-white/5">About</a>
-            <a href="/faq" className="rounded-lg px-2 py-2 hover:bg-white/5">Frequently asked questions</a>
-            <a href="/auth/signin" className="rounded-lg px-2 py-2 hover:bg-white/5">Staff sign in</a>
-          </nav>
-        )}
-      </header>
 
-      <section className="relative mx-auto max-w-7xl overflow-visible px-5 pb-10 pt-12 lg:px-8 lg:pt-16">
-        <video className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-20 mix-blend-lighten" src="/assets/material-hills.mp4" autoPlay muted loop playsInline preload="none" aria-hidden="true" />
-        <div className="portal-aurora -left-10 top-8 h-56 w-56" />
-        <div className="portal-aurora right-[8%] top-24 h-72 w-72 [animation-delay:1.8s]" />
-        <div className="portal-grid" aria-hidden="true" />
-        <div className="relative grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:items-end">
-          <div className="hero-glow">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(0,240,255,0.2)] bg-[#00F0FF]/10 px-3 py-1.5 text-xs font-bold text-[#00F0FF] shadow-[0_0_24px_rgba(0,240,255,0.12)]">
-              <span className="relative flex size-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00F0FF] opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-[#00F0FF]" /></span>
-              Ghana operational · custom GHS quotes
-            </span>
-            <h1 className="hero-title mt-6 text-[clamp(2.2rem,8.8vw,4.8rem)] font-bold tracking-[-.055em]">
-              <AnimatedHeading as="span" variant="words" className="hero-sentence" style={{ flexWrap: 'nowrap', columnGap: '0.25em', justifyContent: 'flex-start' }}>Serious work.</AnimatedHeading>{' '}
-              <AnimatedHeading as="span" variant="words" className="hero-sentence" style={{ flexWrap: 'nowrap', columnGap: '0.25em', justifyContent: 'flex-start' }}>Right specialist.</AnimatedHeading>
-            </h1>
-            <p className="mt-7 max-w-2xl text-base leading-7 text-[#94A3B8] sm:text-lg">One secure intake line for research coaching, visual media, and technical consulting. Work with a specialist to solve problems, strengthen your skills, and improve your own deliverables.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Magnetic><a href="/intake" data-cursor-label="START" className="portal-focus portal-sheen cta-pulse inline-flex items-center gap-2 rounded-xl bg-[#00F0FF] px-6 py-3.5 text-sm font-bold text-[#060B14] shadow-[0_0_32px_rgba(0,240,255,0.3)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F8FAFC]">Start a brief <ArrowRight className="size-4" /></a></Magnetic>
-              <Magnetic><a href="/track" className="portal-focus portal-sheen inline-flex items-center gap-2 rounded-xl border border-[rgba(0,240,255,0.18)] bg-white/[.04] px-6 py-3.5 text-sm font-bold text-[#F8FAFC] backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#00F0FF]/45 hover:bg-[#00F0FF]/[.07]"><Search className="size-4" /> Track a ticket</a></Magnetic>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-2 text-[11px] font-semibold text-[#94A3B8]">
-              {['No deposit before quote', 'Confidential intake', 'Live human support'].map((item) => (
-                <span key={item} className="inline-flex items-center gap-2 rounded-full border border-[rgba(0,240,255,0.12)] bg-[#060B14]/45 px-3 py-1.5 backdrop-blur-sm">
-                  <span className="size-1 rounded-full bg-[#00F0FF]" />{item}
-                </span>
+        {menuOpen && (
+          <nav id="mobile-nav" aria-label="Mobile" className="border-t border-[#1B2A40] px-5 py-3 md:hidden">
+            <div className="flex flex-col">
+              {[
+                { href: '/intake', label: 'Start a brief' },
+                { href: '/track', label: 'Track a ticket' },
+                { href: '/chat', label: 'Chat' },
+                { href: '/faq', label: 'Questions' },
+                { href: '/auth/signin', label: 'Staff sign in' },
+              ].map((item) => (
+                <a key={item.href} href={item.href} className="flex min-h-[44px] items-center rounded-[6px] px-2 text-[14px] text-[#E6EDF7] hover:bg-[#0E1726] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">
+                  {item.label}
+                </a>
               ))}
             </div>
-          </div>
+          </nav>
+        )}
+        <div className="h-px w-full bg-[#22D3EE]/35" aria-hidden="true" />
+      </header>
 
-          <Reveal delay={120} className="relative">
-            <div className="portal-glass portal-sheen float-soft relative overflow-hidden rounded-[2rem] p-6 sm:p-7">
-              <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-[#00F0FF]/10 blur-3xl" aria-hidden="true" />
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#00F0FF]">Operations console</p>
-                  <p className="mt-2 text-sm text-[#94A3B8]">From rough idea to specialist action.</p>
-                </div>
-                <span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-emerald-200">Live</span>
+      <main id="main">
+        <section className="mx-auto max-w-[1200px] px-5 pb-12 pt-10 lg:px-8 lg:pb-16 lg:pt-16">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:items-start lg:gap-12">
+            <div className="max-w-[60ch]">
+              <p className="text-[14px] font-semibold text-[#22D3EE]" style={{ fontFamily: 'var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif' }}>Gemini Nexus, Ghana</p>
+              <h1
+                className="mt-4 text-[40px] font-semibold tracking-[-0.03em] text-[#E6EDF7] sm:text-[56px]"
+                style={{ lineHeight: 1.05, fontFamily: 'var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif' }}
+              >
+                Serious work. Right specialist.
+              </h1>
+              <p className="mt-6 text-[16px] leading-[1.6] text-[#93A4BC]">
+                Get a specialist, a clear GHS quote, and a tracked ticket for research, presentations, or technical work. Custom GHS quotes are confirmed before any payment.
+              </p>
+              <p className="mt-4 text-[14px] leading-[1.6] text-[#93A4BC]">
+                We provide structuring, debugging, formatting and study guidance — not finished work to submit as your own.
+              </p>
+
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a
+                  href="/intake"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-[#22D3EE] px-5 py-3 text-[14px] font-semibold text-[#060B14] transition-colors hover:bg-[#67E8F9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]"
+                >
+                  Start a brief
+                </a>
+                <a
+                  href="/track"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-[#1B2A40] bg-transparent px-5 py-3 text-[14px] font-semibold text-[#E6EDF7] transition-colors hover:border-[#22D3EE] hover:text-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]"
+                >
+                  Track a ticket
+                </a>
               </div>
-              <div className="mt-6 space-y-3">
-                {[
-                  { label: 'Brief received', value: 'Secure intake', tone: 'text-[#00F0FF]' },
-                  { label: 'Specialist routing', value: 'Matched by track', tone: 'text-[#F8FAFC]' },
-                  { label: 'Quote confirmation', value: 'Before any payment', tone: 'text-emerald-200' },
-                ].map((row, index) => (
-                  <div key={row.label} className="metric-card flex items-center justify-between gap-4 rounded-2xl border border-[rgba(0,240,255,0.12)] bg-[#060B14]/55 px-4 py-4">
-                    <div className="flex items-center gap-3">
-                      <span className="flex size-8 items-center justify-center rounded-xl bg-[#00F0FF]/10 text-xs font-bold text-[#00F0FF]">0{index + 1}</span>
-                      <span className="text-sm text-[#94A3B8]">{row.label}</span>
+
+              <div className="mt-8 space-y-3 border-t border-[#1B2A40] pt-6 text-[14px] leading-[1.6] text-[#93A4BC]">
+                <p>
+                  <span className="font-semibold text-[#E6EDF7]">Sample quote:</span> 4,000-word literature review, 5 days: <span className="font-mono text-[#E6EDF7]" style={{ fontFamily: 'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace' }}>GHS 160</span>.
+                </p>
+                <p>
+                  Questions before you start? <a href="https://wa.me/233206478727" className="rounded-[2px] text-[#22D3EE] underline decoration-[#22D3EE]/40 underline-offset-4 transition-colors hover:decoration-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">Message us on WhatsApp</a>.
+                </p>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <QuickQuote />
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="lanes-heading" className="border-t border-[#1B2A40]">
+          <div className="mx-auto max-w-[1200px] px-5 py-12 lg:px-8 lg:py-16">
+            <div className="max-w-[60ch]">
+              <h2 id="lanes-heading" className="text-[32px] font-semibold tracking-[-0.02em] text-[#E6EDF7]" style={{ lineHeight: 1.2, fontFamily: 'var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif' }}>Services and pricing</h2>
+              <p className="mt-3 text-[16px] leading-[1.6] text-[#93A4BC]">Choose the lane that fits your work. Every brief is reviewed by a specialist before you pay.</p>
+            </div>
+
+            <div className="mt-8 overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[#1B2A40] text-[12px] font-semibold text-[#93A4BC]">
+                    <th scope="col" className="py-3 pr-4 font-semibold">Service</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">What it covers</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">Starting price</th>
+                    <th scope="col" className="py-3 font-semibold">Typical turnaround</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[14px]">
+                  {lanes.map((lane) => (
+                    <tr key={lane.name} className="border-b border-[#1B2A40] align-top">
+                      <th scope="row" className="py-4 pr-4 font-semibold text-[#E6EDF7]">
+                        <a href={lane.href} className="rounded-[2px] underline decoration-transparent underline-offset-4 transition-colors hover:text-[#22D3EE] hover:decoration-[#22D3EE]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">
+                          {lane.name}
+                        </a>
+                      </th>
+                      <td className="py-4 pr-4 leading-[1.6] text-[#93A4BC]">{lane.covers}</td>
+                      <td className="py-4 pr-4 font-mono text-[#E6EDF7]" style={{ fontFamily: 'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace' }}>{lane.price}</td>
+                      <td className="py-4 leading-[1.6] text-[#93A4BC]">{lane.turnaround}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-4 text-[12px] leading-[1.6] text-[#93A4BC]">Prices are starting rates. Your confirmed quote depends on scope, deadline and complexity.</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="process-heading" className="border-t border-[#1B2A40]">
+          <div className="mx-auto max-w-[1200px] px-5 py-12 lg:px-8 lg:py-16">
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
+              <div className="max-w-[60ch]">
+                <h2 id="process-heading" className="text-[32px] font-semibold tracking-[-0.02em] text-[#E6EDF7]" style={{ lineHeight: 1.2, fontFamily: 'var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif' }}>How it works</h2>
+                <p className="mt-3 text-[16px] leading-[1.6] text-[#93A4BC]">Three steps, with a real person reviewing your brief before any payment is requested.</p>
+
+                <div className="mt-8 border border-[#1B2A40] bg-[#0E1726]">
+                  <div className="border-b border-[#1B2A40] px-5 py-4">
+                    <p className="text-[12px] font-semibold text-[#93A4BC]">Example ticket</p>
+                    <p className="mt-2 text-[20px] font-semibold text-[#E6EDF7]" style={{ fontFamily: 'var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif', lineHeight: 1.2 }}>Ticket GN-4821</p>
+                  </div>
+                  <dl className="divide-y divide-[#1B2A40] text-[14px]">
+                    <div className="flex items-center justify-between gap-4 px-5 py-3">
+                      <dt className="text-[#93A4BC]">Service</dt>
+                      <dd className="text-[#E6EDF7]">Literature review guidance</dd>
                     </div>
-                    <span className={`text-sm font-semibold ${row.tone}`}>{row.value}</span>
+                    <div className="flex items-center justify-between gap-4 px-5 py-3">
+                      <dt className="text-[#93A4BC]">Quote</dt>
+                      <dd className="font-mono text-[#E6EDF7]" style={{ fontFamily: 'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace' }}>GHS 160</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-4 px-5 py-3">
+                      <dt className="text-[#93A4BC]">Turnaround</dt>
+                      <dd className="text-[#E6EDF7]">5 days</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-4 px-5 py-3">
+                      <dt className="text-[#93A4BC]">Status</dt>
+                      <dd className="text-[#22D3EE]">Specialist assigned</dd>
+                    </div>
+                  </dl>
+                  <div className="border-t border-[#1B2A40] px-5 py-4">
+                    <a href="/track" className="inline-flex min-h-[44px] items-center rounded-[6px] text-[14px] font-semibold text-[#22D3EE] underline decoration-[#22D3EE]/40 underline-offset-4 transition-colors hover:decoration-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">
+                      Track a ticket
+                    </a>
                   </div>
-                ))}
+                </div>
               </div>
-              <div className="mt-6 grid grid-cols-3 gap-3 border-t border-[rgba(0,240,255,0.12)] pt-5">
-                {[['3', 'focused steps'], ['3', 'specialist lanes'], ['0', 'deposit to start']].map(([value, label]) => (
-                  <div key={label} className="text-center">
-                    <p className="text-xl font-bold tracking-tight text-[#F8FAFC]">{value}</p>
-                    <p className="mt-1 text-[10px] uppercase tracking-[.12em] text-[#94A3B8]">{label}</p>
-                  </div>
+
+              <ol className="m-0 list-none space-y-0 border-t border-[#1B2A40] p-0">
+                {steps.map((step) => (
+                  <li key={step.number} className="grid grid-cols-[40px_minmax(0,1fr)] gap-4 border-b border-[#1B2A40] py-5">
+                    <div className="flex size-10 items-center justify-center border border-[#1B2A40] bg-[#0E1726] font-mono text-[14px] text-[#22D3EE]" style={{ fontFamily: 'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace' }}>
+                      {step.number}
+                    </div>
+                    <div>
+                      <h3 className="text-[20px] font-semibold text-[#E6EDF7]" style={{ lineHeight: 1.2, fontFamily: 'var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif' }}>{step.title}</h3>
+                      <p className="mt-2 max-w-[60ch] text-[14px] leading-[1.6] text-[#93A4BC]">{step.detail}</p>
+                    </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 pb-12 lg:px-8">
-        <ConfidentialityBanner />
-      </section>
-
-      <section aria-labelledby="why-nexus" className="mx-auto max-w-7xl px-5 pb-16 lg:px-8">
-        <Reveal>
-          <AnimatedHeading as="h2" id="why-nexus" className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">Why teams use Nexus</AnimatedHeading>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#94A3B8]">A faster route from a rough idea to the right expert — with the safeguards academic and technical work needs.</p>
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {reasons.map(({ title, copy, icon: Icon }, index) => (
-              <Reveal key={title} delay={index * 70}>
-                <article className="portal-glass portal-sheen group h-full rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#00F0FF]/35">
-                  <span className="flex size-10 items-center justify-center rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 text-[#00F0FF] transition duration-300 group-hover:scale-105 group-hover:bg-[#00F0FF]/15 group-hover:shadow-[0_0_24px_rgba(0,240,255,0.18)]"><Icon className="size-5" /></span>
-                  <h3 className="mt-4 text-sm font-bold text-[#F8FAFC]">{title}</h3>
-                  <p className="mt-2 text-xs leading-5 text-[#94A3B8]">{copy}</p>
-                </article>
-              </Reveal>
-            ))}
           </div>
-          <Reveal delay={120}>
-            <div className="portal-glass portal-sheen mt-4 flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4">
-              <span className="flex size-9 items-center justify-center rounded-xl border border-emerald-300/20 bg-emerald-300/10"><ShieldCheck className="size-5 shrink-0 text-emerald-300" /></span>
-              <p className="text-xs leading-5 text-[#94A3B8]"><strong className="text-[#F8FAFC]">Private intake.</strong> Client identities stay hidden from delivery teams. Only our admins see your contact details and files.</p>
-            </div>
-          </Reveal>
-        </Reveal>
-      </section>
+        </section>
 
-      <ServiceConstellation />
-      <QuickQuote />
-      <TestimonialStrip />
-
-      <section className="mx-auto max-w-7xl px-5 pb-24 lg:px-8">
-        <Reveal>
-          <div className="portal-glass portal-sheen relative flex flex-col items-start justify-between gap-5 overflow-hidden rounded-3xl p-7 sm:flex-row sm:items-center">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#00F0FF]/10 blur-3xl" aria-hidden="true" />
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.18em] text-[#00F0FF]">Three focused steps</p>
-              <AnimatedHeading as="h2" className="mt-2 text-xl font-bold text-[#F8FAFC]">Scope, brief, dispatch — each on its own page.</AnimatedHeading>
-              <p className="mt-2 text-sm text-[#94A3B8]">Your progress is saved as you go. Nothing goes to payment before a specialist confirms the quote.</p>
+        <section aria-labelledby="start-heading" className="border-t border-[#1B2A40]">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-5 py-12 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-16">
+            <div className="max-w-[60ch]">
+              <h2 id="start-heading" className="text-[32px] font-semibold tracking-[-0.02em] text-[#E6EDF7]" style={{ lineHeight: 1.2, fontFamily: 'var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif' }}>Ready when you are</h2>
+              <p className="mt-3 text-[16px] leading-[1.6] text-[#93A4BC]">Send your brief and get a confirmed GHS quote from a specialist. No deposit before the quote.</p>
             </div>
-            <Magnetic><a href="/intake" data-cursor-label="START" className="portal-focus cta-pulse inline-flex items-center gap-2 rounded-xl bg-[#00F0FF] px-6 py-3 text-sm font-bold text-[#060B14] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F8FAFC]">Open intake <ArrowRight className="size-4" /></a></Magnetic>
+            <div className="flex flex-wrap gap-3">
+              <a href="/intake" className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-[#22D3EE] px-5 py-3 text-[14px] font-semibold text-[#060B14] transition-colors hover:bg-[#67E8F9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">Start a brief</a>
+              <a href="https://wa.me/233206478727" className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-[#1B2A40] px-5 py-3 text-[14px] font-semibold text-[#E6EDF7] transition-colors hover:border-[#22D3EE] hover:text-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]">Message us on WhatsApp</a>
+            </div>
           </div>
-        </Reveal>
-      </section>
+        </section>
+      </main>
 
       <SiteFooter />
-    </main>
+    </div>
   )
 }

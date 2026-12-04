@@ -47,7 +47,15 @@ export default async function RootLayout({
   const { logoUrl } = await getBranding()
   return (
     <html lang="en">
-      <body className="antialiased">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;600&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="antialiased bg-[#060B14] text-[#E6EDF7]" style={{ fontFamily: 'var(--font-ibm-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif' }}>
         <BrandingProvider logoUrl={logoUrl}>
           <SoffitBackground />
           <div className="relative z-10 min-h-screen">{children}</div>
