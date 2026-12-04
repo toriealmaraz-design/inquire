@@ -24,9 +24,10 @@ export function QuickScopePresets({ activeId, onSelect }: { activeId: string; on
           const Icon = icons[preset.id] ?? Code2
           const selected = preset.id === activeId
           return (
-            <button key={preset.id} type="button" onClick={() => onSelect(preset)} aria-pressed={selected} className={`portal-glass portal-glass-hover rounded-2xl p-3.5 text-left transition ${selected ? 'border-[#00F0FF]/70 ring-1 ring-[#00F0FF]/40' : ''}`}>
+            <button key={preset.id} type="button" onClick={() => onSelect(preset)} aria-pressed={selected} className={`portal-glass portal-sheen group relative overflow-hidden rounded-2xl p-3.5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-[#00F0FF]/40 ${selected ? 'border-[#00F0FF]/70 bg-[#00F0FF]/[.07] ring-1 ring-[#00F0FF]/40' : ''}`}>
+              <span className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[#00F0FF]/50 to-transparent opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
               <span className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-lg border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 text-[#00F0FF]"><Icon className="size-4" /></span>
+                <span className={`flex size-8 items-center justify-center rounded-lg border text-[#00F0FF] transition ${selected ? 'border-[#00F0FF]/50 bg-[#00F0FF]/20' : 'border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 group-hover:bg-[#00F0FF]/15'}`}><Icon className="size-4" /></span>
                 <strong className="text-[13px] font-bold leading-tight text-[#F8FAFC]">{preset.label}</strong>
               </span>
               <span className="mt-2 block text-[11px] leading-4 text-[#94A3B8]">{preset.hint}</span>

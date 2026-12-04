@@ -20,7 +20,8 @@ export function QuickQuote() {
 
   return (
     <section id="quick-estimate" aria-labelledby="quick-quote-title" className="mx-auto max-w-7xl scroll-mt-24 px-5 pb-16 lg:px-8">
-      <div className="portal-glass rounded-[2rem] p-6 sm:p-9">
+      <div className="portal-glass portal-sheen relative overflow-hidden rounded-[2rem] p-6 sm:p-9">
+        <div className="pointer-events-none absolute -right-16 top-0 h-48 w-48 rounded-full bg-[#00F0FF]/10 blur-3xl" aria-hidden="true" />
         <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
           <div>
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-[#00F0FF]"><Sparkles className="size-3.5" /> Know the range before you begin</p>

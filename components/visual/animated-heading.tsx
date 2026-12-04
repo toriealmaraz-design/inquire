@@ -47,10 +47,10 @@ export function AnimatedHeading({ as, className = "", children, variant = "lette
         {...props}
         tag={as}
         mode="once"
-        wordOut={{ opacity: 0, y: 14 }}
-        wordIn={{ opacity: 1, y: 0 }}
-        wordConfig={{ tension: 210, friction: 24 }}
-        wordStagger={110}
+        wordOut={{ opacity: 0, y: 18, scale: 0.97 }}
+        wordIn={{ opacity: 1, y: 0, scale: 1 }}
+        wordConfig={{ tension: 240, friction: 22 }}
+        wordStagger={95}
         className={headingClassName}
       >
         {children}

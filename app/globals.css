@@ -307,19 +307,46 @@
 
 /* ── Motion layer: command menu, route veil, scroll reveals ─────────────── */
 @keyframes command-in {
-  from { opacity: 0; transform: translateY(-12px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(-12px) scale(0.98); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
 @keyframes veil-sweep {
-  0% { transform: scaleY(1); opacity: 0.5; }
+  0% { transform: scaleY(1); opacity: 0.72; }
   100% { transform: scaleY(0); opacity: 0; }
+}
+
+@keyframes aurora-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .72; }
+  50% { transform: translate3d(2%, -2%, 0) scale(1.04); opacity: 1; }
+}
+
+@keyframes float-soft {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+
+@keyframes shimmer-line {
+  0% { transform: translateX(-120%); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateX(220%); opacity: 0; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,240,255,0.0), 0 0 24px rgba(0,240,255,0.12); }
+  50% { box-shadow: 0 0 0 6px rgba(0,240,255,0.04), 0 0 34px rgba(0,240,255,0.24); }
+}
+
+@keyframes grid-fade {
+  from { opacity: 0; transform: perspective(900px) rotateX(18deg) translateY(18px); }
+  to { opacity: 1; transform: perspective(900px) rotateX(18deg) translateY(0); }
 }
 
 .nexus-command-panel {
   background-image:
-    radial-gradient(90% 60% at 100% 0%, rgba(0, 240, 255, 0.08), transparent 70%),
+    radial-gradient(90% 60% at 100% 0%, rgba(0, 240, 255, 0.12), transparent 70%),
     linear-gradient(180deg, rgba(10, 15, 28, 0.98), rgba(6, 11, 20, 0.98));
+  animation: command-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .page-veil {
@@ -328,17 +355,82 @@
   z-index: 80;
   pointer-events: none;
   transform-origin: top;
-  background: linear-gradient(180deg, rgba(0, 240, 255, 0.18), rgba(6, 11, 20, 0.72) 42%, rgba(0, 240, 255, 0.04));
-  animation: veil-sweep 620ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  background:
+    linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.12), transparent),
+    linear-gradient(180deg, rgba(0, 240, 255, 0.2), rgba(6, 11, 20, 0.72) 42%, rgba(0, 240, 255, 0.04));
+  animation: veil-sweep 700ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
 }
 
 .reveal {
-  transition: opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1), transform 800ms cubic-bezier(0.16, 1, 0.3, 1), filter 800ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
 }
 
 .reveal-pending {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(24px) scale(0.985);
+  filter: blur(4px);
+}
+
+.portal-aurora {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(10px);
+  background: radial-gradient(circle at 30% 30%, rgba(0,240,255,0.28), rgba(43,123,232,0.08) 45%, transparent 72%);
+  animation: aurora-drift 12s ease-in-out infinite;
+}
+
+.portal-grid {
+  position: absolute;
+  inset: auto -10% -18% -10%;
+  height: 320px;
+  background-image:
+    linear-gradient(rgba(0,240,255,0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,240,255,0.09) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 85% at 50% 100%, #000 30%, transparent 100%);
+  transform: perspective(900px) rotateX(58deg);
+  transform-origin: bottom;
+  opacity: .45;
+  pointer-events: none;
+}
+
+.portal-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.portal-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% -30%;
+  width: 28%;
+  background: linear-gradient(90deg, transparent, rgba(248,250,252,0.12), transparent);
+  transform: skewX(-18deg) translateX(-120%);
+  pointer-events: none;
+}
+.portal-sheen:hover::after {
+  animation: shimmer-line 900ms ease;
+}
+
+.metric-card {
+  position: relative;
+  overflow: hidden;
+}
+.metric-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 16px; right: 16px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,240,255,0.75), transparent);
+  opacity: .65;
+}
+
+.cta-pulse {
+  animation: pulse-glow 3.2s ease-in-out infinite;
+}
+
+.float-soft {
+  animation: float-soft 7s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -353,11 +445,17 @@
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
+    filter: none !important;
   }
-  .page-veil {
-    display: none;
+  .page-veil,
+  .portal-aurora,
+  .portal-sheen::after,
+  .cta-pulse,
+  .float-soft,
+  .portal-grid {
+    animation: none !important;
   }
-  .animate-pulse,
+  .portal-sheen:hover::after { display: none; }
   .nexus-command-panel {
     animation: none !important;
   }
