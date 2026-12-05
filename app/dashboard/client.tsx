@@ -182,6 +182,8 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
   }, [])
   const [users, setUsers] = useState<DBUser[]>([])
   const [loading, setLoading] = useState(true)
+  const [intakeError, setIntakeError] = useState(false)
+  const [intakeUpdatedAt, setIntakeUpdatedAt] = useState<Date | null>(null)
   const [settingsLoading, setSettingsLoading] = useState(false)
   const [settingsSaved, setSettingsSaved] = useState(false)
   const [conversations, setConversations] = useState<Convo[]>([])
@@ -315,18 +317,21 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
         const [usersData, settingsData, intakeData, flaggedData] = await Promise.all([
           isSuperAdmin ? fetch('/api/admin/users').then((r) => r.json()).catch(() => []) : Promise.resolve([]),
           isSuperAdmin ? fetch('/api/settings?scope=admin').then((r) => r.json()).catch(() => ({})) : Promise.resolve({}),
-          fetch('/api/submissions').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+          fetch('/api/submissions').then((r) => { if (!r.ok) throw new Error('Briefs request failed'); return r.json() }).catch(() => { setIntakeError(true); return [] }),
           isSuperAdmin ? fetch('/api/admin/flagged').then((r) => (r.ok ? r.json() : { flags: [] })).catch(() => ({ flags: [] })) : Promise.resolve({ flags: [] }),
         ])
         setUsers(Array.isArray(usersData) ? usersData : [])
+        setIntakeError(false)
         setIntake(Array.isArray(intakeData) ? intakeData : [])
         setFlagged(Array.isArray(flaggedData?.flags) ? flaggedData.flags : [])
         if (settingsData.commissionPercent !== undefined) setCommissionPercent(String(settingsData.commissionPercent))
         if (isSuperAdmin) setHandles({ whatsapp: settingsData.whatsapp || '', telegram: settingsData.telegram || '', instagram: settingsData.instagram || '', snapchat: settingsData.snapchat || '', email: settingsData.email || '' })
       } catch (error) {
         console.error('Error fetching data:', error)
+        setIntakeError(true)
       } finally {
         setLoading(false)
+        setIntakeUpdatedAt(new Date())
       }
     }
     fetchData()
@@ -563,7 +568,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
               </div>
               {(isSuperAdmin || isSubAdmin) && (
                 <div className="mt-5 grid gap-5 xl:grid-cols-2">
-                  <WeeklySnapshot briefs={intake} commissionPercent={commissionPercent} />
+                  <WeeklySnapshot briefs={intake} commissionPercent={commissionPercent} loading={loading} error={intakeError} lastUpdated={intakeUpdatedAt} onRetry={() => window.location.reload()} />
                   <MarginSimulator commissionPercent={commissionPercent} />
                 </div>
               )}
