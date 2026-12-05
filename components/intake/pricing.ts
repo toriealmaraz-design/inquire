@@ -73,16 +73,34 @@ const levelMultipliers: Record<string, number> = {
   Doctoral: 1.4,
 }
 
+/**
+ * Editable pricing loaded from Settings (see lib/quote.ts). When supplied,
+ * rates/levels/deadlines/audit fee/volume cap come from the saved config so
+ * the public estimate always matches admin quotes; otherwise the static
+ * defaults below are used.
+ */
+export type PublicPricingConfig = {
+  categories?: QuoteCategory[]
+  levels?: Record<string, number>
+  deadlines?: { value: string; multiplier: number }[]
+  citationAudit?: number
+  maxVolume?: number
+}
+
 /** Single source of truth for the estimate shown on the landing page and in intake. */
-export function quoteFor(input: Partial<QuoteSelection> & { category: string }): QuoteSelection {
-  const category = quoteCategories.find((item) => item.title === input.category) ?? quoteCategories[0]
-  const academicLevel = input.academicLevel ?? 'Undergraduate'
-  const volume = Math.min(20, Math.max(1, Math.round(input.volume ?? 6)))
+export function quoteFor(input: Partial<QuoteSelection> & { category: string; pricingConfig?: PublicPricingConfig }): QuoteSelection {
+  const cfg = input.pricingConfig
+  const categories = cfg?.categories?.length ? cfg.categories : quoteCategories
+  const category = categories.find((item) => item.title === input.category) ?? categories[0]
+  let academicLevel = input.academicLevel ?? 'Undergraduate'
+  if (cfg?.levels && cfg.levels[academicLevel] === undefined) academicLevel = 'Undergraduate'
+  const maxVolume = cfg?.maxVolume && Number.isFinite(cfg.maxVolume) && cfg.maxVolume > 0 ? cfg.maxVolume : 20
+  const volume = Math.min(maxVolume, Math.max(1, Math.round(input.volume ?? 6)))
   const urgency = canonicalUrgency(input.urgency ?? 'Standard') || 'Standard'
   const citationAudit = Boolean(input.citationAudit)
-  const level = levelMultipliers[academicLevel] ?? 1
-  const multiplier = deadlineFor(urgency).multiplier
-  const audit = citationAudit ? 15 : 0
+  const level = cfg?.levels?.[academicLevel] ?? levelMultipliers[academicLevel] ?? 1
+  const multiplier = cfg?.deadlines?.find((item) => item.value === urgency)?.multiplier ?? deadlineFor(urgency).multiplier
+  const audit = citationAudit ? (cfg?.citationAudit !== undefined && Number.isFinite(cfg.citationAudit) ? cfg.citationAudit : 15) : 0
 
   return {
     category: category.title,

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, Clock3, Sparkles } from 'lucide-react'
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { deadlineFor, deadlineOptions, quoteFor } from '@/components/intake/pricing'
+import { usePricingConfig } from '@/components/intake/use-pricing-config'
 import { quickScopePresets } from '@/components/intake/quick-scope'
 import { completionWindow } from '@/components/intake/trust-terms'
 import { homeServices, type HomeService } from '@/components/home-services'
@@ -18,7 +19,8 @@ export function QuickQuote() {
 
   const deadline = deadlineFor(urgency)
   const turnaround = completionWindow(urgency)
-  const estimate = useMemo(() => quoteFor({ ...preset, volume, urgency }), [preset, volume, urgency])
+  const pricingConfig = usePricingConfig()
+  const estimate = useMemo(() => quoteFor({ ...preset, volume, urgency, pricingConfig }), [preset, volume, urgency, pricingConfig])
 
   return (
     <section id="quick-estimate" aria-labelledby="quick-quote-title" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-14 lg:px-8 lg:py-20">

@@ -1,4 +1,4 @@
-import { defaultQuote, quoteFor, type QuoteSelection } from './pricing'
+import { defaultQuote, quoteFor, type PublicPricingConfig, type QuoteSelection } from './pricing'
 
 /** The four client-facing quick scopes. Every field is editable again in the estimator below. */
 export type QuickScopePreset = {
@@ -44,6 +44,6 @@ export function activeQuickScope(quote?: QuoteSelection): string {
   )?.id ?? ''
 }
 
-export function quoteForPreset(preset: QuickScopePreset): QuoteSelection {
-  return quoteFor({ ...defaultQuote, ...preset })
+export function quoteForPreset(preset: QuickScopePreset, pricingConfig?: PublicPricingConfig): QuoteSelection {
+  return quoteFor({ ...defaultQuote, ...preset, pricingConfig })
 }

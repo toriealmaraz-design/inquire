@@ -460,3 +460,231 @@ create table if not exists public.saved_filters (
   created_at timestamptz not null default now()
 );
 create index if not exists saved_filters_user_idx on public.saved_filters(user_id, scope);
+
+-- ---------------------------------------------------------------------------
+-- 13. Row Level Security. Idempotent — safe to re-run.
+--
+-- The Next.js server connects as postgres and BYPASSES RLS, so server APIs
+-- keep working unchanged. These policies govern direct browser/PostgREST
+-- access (public chat, dashboard realtime, portal reads):
+--   * anon: public chat rows only, approved testimonials, enabled chatbot
+--     replies. (Chat has no login identity yet, so anon chat access stays
+--     permissive — tighten when chat moves behind server APIs.)
+--   * authenticated staff (super_admin/admin/leads/field_specialist):
+--     dashboard tables; specialists only rows tied to their own tickets.
+--   * secrets tables (audit_logs, auth_rate_limits, chatbot_misses,
+--     staff_accounts): RLS on, no policies — server-only.
+-- Storage bucket policies are intentionally NOT changed here (public chat
+-- uploads depend on the current uploads-bucket setup); review separately.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.current_app_user_id()
+returns integer language sql stable security definer set search_path = public as $$
+  select id from public.users where auth_id = auth.uid()::text limit 1
+$$;
+
+create or replace function public.is_staff()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists(
+    select 1 from public.users
+    where auth_id = auth.uid()::text and status = 'active'
+      and role in ('super_admin', 'admin', 'academic_lead', 'it_graphics_lead', 'field_specialist')
+  )
+$$;
+
+create or replace function public.is_admin_plus()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists(
+    select 1 from public.users
+    where auth_id = auth.uid()::text and status = 'active'
+      and role in ('super_admin', 'admin', 'academic_lead', 'it_graphics_lead')
+  )
+$$;
+
+create or replace function public.is_owner()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists(
+    select 1 from public.users
+    where auth_id = auth.uid()::text and status = 'active' and role = 'super_admin'
+  )
+$$;
+
+alter table public.users enable row level security;
+alter table public.settings enable row level security;
+alter table public.conversations enable row level security;
+alter table public.messages enable row level security;
+alter table public.uploads enable row level security;
+alter table public.submissions enable row level security;
+alter table public.announcements enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.staff_accounts enable row level security;
+alter table public.chatbot_replies enable row level security;
+alter table public.chatbot_misses enable row level security;
+alter table public.notifications enable row level security;
+alter table public.complaints enable row level security;
+alter table public.testimonials enable row level security;
+alter table public.flagged_contacts enable row level security;
+alter table public.audit_logs enable row level security;
+alter table public.auth_rate_limits enable row level security;
+alter table public.ticket_notes enable row level security;
+alter table public.ticket_events enable row level security;
+alter table public.payments enable row level security;
+alter table public.saved_filters enable row level security;
+
+revoke all on public.audit_logs, public.auth_rate_limits, public.chatbot_misses, public.staff_accounts from anon, authenticated;
+grant select on public.users, public.settings to authenticated;
+grant select, insert, update on public.conversations, public.messages to anon;
+grant select, insert, update, delete on public.conversations, public.messages, public.uploads to authenticated;
+grant select, insert on public.uploads to anon;
+grant select, delete on public.submissions to authenticated;
+grant select on public.announcements to authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+grant select on public.chatbot_replies to anon, authenticated;
+grant select, update on public.notifications to authenticated;
+grant select, insert, update on public.complaints to authenticated;
+grant select on public.testimonials to anon, authenticated;
+grant select, insert, delete on public.flagged_contacts to authenticated;
+grant select on public.ticket_notes, public.ticket_events, public.payments to authenticated;
+grant select, insert, update, delete on public.saved_filters to authenticated;
+
+-- users: own row, plus staff can read the directory. Writes stay server-side.
+drop policy if exists users_select_own on public.users;
+create policy users_select_own on public.users for select to authenticated
+  using (auth_id = auth.uid()::text);
+drop policy if exists users_select_staff on public.users;
+create policy users_select_staff on public.users for select to authenticated
+  using (public.is_staff());
+
+-- settings: staff only (row holds bot token / private keys).
+drop policy if exists settings_select_staff on public.settings;
+create policy settings_select_staff on public.settings for select to authenticated
+  using (public.is_staff());
+
+-- conversations/messages: public chat (anon) + signed-in portal users.
+drop policy if exists conversations_anon_all on public.conversations;
+create policy conversations_anon_all on public.conversations for all to anon
+  using (true) with check (true);
+drop policy if exists conversations_auth_all on public.conversations;
+create policy conversations_auth_all on public.conversations for all to authenticated
+  using (true) with check (true);
+drop policy if exists messages_anon_all on public.messages;
+create policy messages_anon_all on public.messages for all to anon
+  using (true) with check (true);
+drop policy if exists messages_auth_all on public.messages;
+create policy messages_auth_all on public.messages for all to authenticated
+  using (true) with check (true);
+
+-- uploads rows: chat attachments (anon insert/read), portal users full rows.
+drop policy if exists uploads_anon_read_insert on public.uploads;
+create policy uploads_anon_read_insert on public.uploads for select to anon using (true);
+drop policy if exists uploads_anon_insert on public.uploads;
+create policy uploads_anon_insert on public.uploads for insert to anon with check (true);
+drop policy if exists uploads_auth_all on public.uploads;
+create policy uploads_auth_all on public.uploads for all to authenticated
+  using (true) with check (true);
+
+-- submissions (tickets): admins/leads see all, specialists only their own.
+-- Reads/writes normally go through server APIs (postgres bypasses RLS);
+-- the browser delete path (super admin) is covered by the owner policy.
+drop policy if exists submissions_select_staff on public.submissions;
+create policy submissions_select_staff on public.submissions for select to authenticated
+  using (
+    public.is_admin_plus()
+    or (public.is_staff() and assigned_to = public.current_app_user_id())
+  );
+drop policy if exists submissions_delete_owner on public.submissions;
+create policy submissions_delete_owner on public.submissions for delete to authenticated
+  using (public.is_owner());
+
+-- announcements: any signed-in portal user reads; writes via server API.
+drop policy if exists announcements_select_auth on public.announcements;
+create policy announcements_select_auth on public.announcements for select to authenticated
+  using (true);
+
+-- push subscriptions: own devices only.
+drop policy if exists push_select_own on public.push_subscriptions;
+create policy push_select_own on public.push_subscriptions for select to authenticated
+  using (user_id = public.current_app_user_id());
+drop policy if exists push_insert_own on public.push_subscriptions;
+create policy push_insert_own on public.push_subscriptions for insert to authenticated
+  with check (user_id = public.current_app_user_id());
+drop policy if exists push_update_own on public.push_subscriptions;
+create policy push_update_own on public.push_subscriptions for update to authenticated
+  using (user_id = public.current_app_user_id()) with check (user_id = public.current_app_user_id());
+drop policy if exists push_delete_own on public.push_subscriptions;
+create policy push_delete_own on public.push_subscriptions for delete to authenticated
+  using (user_id = public.current_app_user_id());
+
+-- chatbot replies: public reads enabled replies; staff read all.
+drop policy if exists chatbot_replies_select_public on public.chatbot_replies;
+create policy chatbot_replies_select_public on public.chatbot_replies for select to anon
+  using (enabled = true);
+drop policy if exists chatbot_replies_select_staff on public.chatbot_replies;
+create policy chatbot_replies_select_staff on public.chatbot_replies for select to authenticated
+  using (public.is_staff());
+
+-- notifications: own rows; read/mark-read only (creation is server-side).
+drop policy if exists notifications_select_own on public.notifications;
+create policy notifications_select_own on public.notifications for select to authenticated
+  using (user_id = public.current_app_user_id());
+drop policy if exists notifications_update_own on public.notifications;
+create policy notifications_update_own on public.notifications for update to authenticated
+  using (user_id = public.current_app_user_id()) with check (user_id = public.current_app_user_id());
+
+-- complaints: own complaints; admins/leads see and update all.
+drop policy if exists complaints_select on public.complaints;
+create policy complaints_select on public.complaints for select to authenticated
+  using (public.is_admin_plus() or user_id = public.current_app_user_id());
+drop policy if exists complaints_insert on public.complaints;
+create policy complaints_insert on public.complaints for insert to authenticated
+  with check (user_id is null or user_id = public.current_app_user_id());
+drop policy if exists complaints_update on public.complaints;
+create policy complaints_update on public.complaints for update to authenticated
+  using (public.is_admin_plus()) with check (public.is_admin_plus());
+
+-- testimonials: public reads approved only; staff read all; writes via API.
+drop policy if exists testimonials_select_public on public.testimonials;
+create policy testimonials_select_public on public.testimonials for select to anon
+  using (status = 'approved');
+drop policy if exists testimonials_select_staff on public.testimonials;
+create policy testimonials_select_staff on public.testimonials for select to authenticated
+  using (public.is_staff());
+
+-- flagged contacts: admins/leads manage (also covered by server API).
+drop policy if exists flagged_all_admin on public.flagged_contacts;
+create policy flagged_all_admin on public.flagged_contacts for all to authenticated
+  using (public.is_admin_plus()) with check (public.is_admin_plus());
+
+-- ticket notes: admins/leads read (internal notes are admin-only in the API).
+drop policy if exists ticket_notes_select_admin on public.ticket_notes;
+create policy ticket_notes_select_admin on public.ticket_notes for select to authenticated
+  using (public.is_admin_plus());
+
+-- ticket events: admins/leads all; specialists only their own tickets' events.
+drop policy if exists ticket_events_select on public.ticket_events;
+create policy ticket_events_select on public.ticket_events for select to authenticated
+  using (
+    public.is_admin_plus()
+    or exists (
+      select 1 from public.submissions s
+      where s.id = ticket_events.submission_id and s.assigned_to = public.current_app_user_id()
+    )
+  );
+
+-- payments: admins/leads read only via browser; writes via server API.
+drop policy if exists payments_select_admin on public.payments;
+create policy payments_select_admin on public.payments for select to authenticated
+  using (public.is_admin_plus());
+
+-- saved filters: own rows only.
+drop policy if exists saved_filters_own_all on public.saved_filters;
+create policy saved_filters_own_all on public.saved_filters for all to authenticated
+  using (user_id = public.current_app_user_id()) with check (user_id = public.current_app_user_id());
+
+-- staff_accounts, chatbot_misses, audit_logs, auth_rate_limits:
+-- RLS enabled above with NO policies and grants revoked = server-only.
+
+-- Verify after running:
+--   select tablename, rowsecurity from pg_tables
+--   where schemaname = 'public' order by tablename;
+-- Every table above should show rowsecurity = true.

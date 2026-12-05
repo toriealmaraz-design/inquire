@@ -3,6 +3,7 @@ import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { Check, Clock3, FileText, Plus } from 'lucide-react'
 import { academicLevels, deadlineFor, deadlineOptions, defaultQuote, quoteCategories, quoteFor, type QuoteSelection } from '@/components/intake/pricing'
+import { usePricingConfig } from '@/components/intake/use-pricing-config'
 import { ScopeBoundary } from '@/components/intake/scope-boundary'
 import { completionWindow, QA_BUFFER_LABEL } from '@/components/intake/trust-terms'
 
@@ -22,10 +23,12 @@ export function QuoteEstimator({
   initial?: QuoteSelection
   deliverables?: string[]
 }) {
-  const selection = quoteFor({ ...defaultQuote, ...initial, urgency })
-  const categoryId = quoteCategories.find((item) => item.title === selection.category)?.id ?? quoteCategories[0].id
-  const selected = quoteCategories.find((item) => item.id === categoryId) ?? quoteCategories[0]
-  const patch = (changes: Partial<QuoteSelection>) => onChange(quoteFor({ ...selection, ...changes }))
+  const pricingConfig = usePricingConfig()
+  const categories = pricingConfig?.categories?.length ? pricingConfig.categories : quoteCategories
+  const selection = quoteFor({ ...defaultQuote, ...initial, urgency, pricingConfig })
+  const categoryId = categories.find((item) => item.title === selection.category)?.id ?? categories[0].id
+  const selected = categories.find((item) => item.id === categoryId) ?? categories[0]
+  const patch = (changes: Partial<QuoteSelection>) => onChange(quoteFor({ ...selection, ...changes, pricingConfig }))
   const window = completionWindow(selection.urgency)
   const scopeItems = [
     selection.category,
@@ -47,10 +50,10 @@ export function QuoteEstimator({
 
       <label htmlFor="consultation-category" className="mt-5 block text-xs font-semibold text-[#94A3B8]">Consultation category</label>
       <select id="consultation-category" value={categoryId} onChange={(event) => {
-        const next = quoteCategories.find((item) => item.id === event.target.value)
+        const next = categories.find((item) => item.id === event.target.value)
         if (next) patch({ category: next.title })
       }} className="mt-2 h-11 w-full rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/70 px-3 text-sm text-[#F8FAFC] outline-none focus:border-[#00F0FF]/60">
-        {quoteCategories.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+        {categories.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
       </select>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">

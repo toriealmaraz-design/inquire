@@ -1,11 +1,12 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { uploadStorageFile } from '@/lib/client-upload'
 import { readClientProfile, saveClientProfile } from '@/lib/client-profile'
 import { defaultQuote, quoteFor, type QuoteSelection, type ScopeTrack } from '@/components/intake/pricing'
 import { quoteForPreset, type QuickScopePreset } from '@/components/intake/quick-scope'
+import { usePricingConfig } from '@/components/intake/use-pricing-config'
 
 export type Track = ScopeTrack
 
@@ -94,6 +95,8 @@ function rememberReferral() {
 }
 
 export function IntakeProvider({ children }: { children: ReactNode }) {
+  const pricingConfig = usePricingConfig()
+  const pricingReady = useRef(false)
   const [hydrated, setHydrated] = useState(false)
   const [draft, setDraft] = useState<Draft>(defaults)
   const [files, setFiles] = useState<File[]>([])
@@ -108,7 +111,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
       const raw = sessionStorage.getItem(STORAGE_KEY)
       if (raw) {
         const saved = JSON.parse(raw) as Partial<Draft>
-        setDraft({ ...defaults, ...saved, quote: quoteFor({ ...defaultQuote, ...saved.quote }) })
+        setDraft({ ...defaults, ...saved, quote: quoteFor({ ...defaultQuote, ...saved.quote, pricingConfig }) })
       }
     } catch {}
     // Repeat clients keep their details in this browser only.
@@ -140,12 +143,19 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     const preset = categoryPresets[params.get('cat') || '']
     if (preset) {
       setDraft((current) => {
-        const quote = quoteFor({ ...current.quote, ...preset })
+        const quote = quoteFor({ ...current.quote, ...preset, pricingConfig })
         return { ...current, track: quote.track, quote, urgency: quote.urgency }
       })
     }
     setHydrated(true)
   }, [])
+
+  // Once editable pricing loads, reprice the current selection with it.
+  useEffect(() => {
+    if (!pricingConfig || pricingReady.current) return
+    pricingReady.current = true
+    setDraft((current) => ({ ...current, quote: quoteFor({ ...current.quote, pricingConfig }) }))
+  }, [pricingConfig])
 
   useEffect(() => {
     if (!hydrated) return
@@ -164,7 +174,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
 
   // Quick scopes only prefill — every field remains editable in the estimator and steps below.
   const applyQuickScope = useCallback((preset: QuickScopePreset) => {
-    const quote = quoteForPreset(preset)
+    const quote = quoteForPreset(preset, pricingConfig)
     setDraft((current) => ({ ...current, quote, track: quote.track, urgency: quote.urgency }))
   }, [])
 
