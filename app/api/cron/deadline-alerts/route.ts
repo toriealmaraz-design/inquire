@@ -26,10 +26,12 @@ type AlertRow = {
 type Level = '24h' | '6h'
 
 /**
- * Hourly deadline sweep (see vercel.json). The dashboard always shows the same
- * warnings; this cron only adds the optional email/WhatsApp copy. Each ticket
- * receives at most one alert per level per day (deduped via the audit log), so
- * reruns and manual invocations cannot spam the team.
+ * Daily deadline sweep (see vercel.json — Vercel Hobby allows at most one
+ * cron run per day per job). The dashboard always shows the same warnings;
+ * this cron only adds the optional email/WhatsApp copy. Each ticket receives
+ * at most one alert per level per day (deduped via the audit log), so reruns
+ * and manual invocations cannot spam the team. On the daily schedule the
+ * 24h/6h levels simply become that morning's digest groups.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET
