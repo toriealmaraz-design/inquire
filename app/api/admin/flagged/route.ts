@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { flaggedContacts } from '@/lib/db/schema'
-import { getStaffUser, isAdmin } from '@/lib/auth'
+import { guard as capabilityGuard } from '@/lib/authz-server'
 import { contactKey } from '@/lib/phone'
 
 export const runtime = 'nodejs'
@@ -11,8 +11,8 @@ export const dynamic = 'force-dynamic'
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 
 async function guard() {
-  const user = await getStaffUser()
-  return user && isAdmin(user.role) ? user : null
+  const result = await capabilityGuard('manage_tickets')
+  return result.ok ? result.user : null
 }
 
 // Admin-only list. Before the setup SQL is re-run the table may not exist —

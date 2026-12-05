@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { submissions, users } from '@/lib/db/schema'
-import { getStaffUser, isAdmin } from '@/lib/auth'
+import { guard } from '@/lib/authz-server'
 import { agentDisplayLabel, momoFromProfile, roundGhs } from '@/lib/commission'
 
 export const runtime = 'nodejs'
@@ -12,10 +12,9 @@ export const dynamic = 'force-dynamic'
 // No client details leave this endpoint — just payee, pseudonymous sub-agent,
 // MoMo number and amount.
 export async function GET() {
-  const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) {
-    return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
-  }
+  const allowed = await guard('record_payments')
+  if (!allowed.ok) return allowed.response
+  const user = allowed.user
 
   try {
     const rows = await db
@@ -70,10 +69,9 @@ const badRequest = (error: string) => NextResponse.json({ error }, { status: 400
 
 /** Admin-only reference log: records accounting metadata, never credentials. */
 export async function PATCH(request: Request) {
-  const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) {
-    return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
-  }
+  const allowed = await guard('record_payments')
+  if (!allowed.ok) return allowed.response
+  const user = allowed.user
   let body: unknown
   try {
     body = await request.json()

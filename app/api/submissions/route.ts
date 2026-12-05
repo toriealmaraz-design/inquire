@@ -3,7 +3,9 @@ import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/lib/db'
 import { settings, submissions, users } from '@/lib/db/schema'
-import { ADMIN_ROLES, CHAT_ROLES, getStaffUser, isAdmin, isLead } from '@/lib/auth'
+import { ADMIN_ROLES, CHAT_ROLES, getStaffUser, isAdmin } from '@/lib/auth'
+import { can, principalOf } from '@/lib/authz'
+import { audit } from '@/lib/audit'
 import { briefTitle, fieldLabel } from '@/lib/fields'
 import { OVERRIDE_RATE, netMargin, roundGhs, subAgentOverride } from '@/lib/commission'
 import { missingQaChecks, parseQaChecklist } from '@/components/admin/qa-checklist-keys'
@@ -160,9 +162,11 @@ export async function GET() {
         quoteNetMarginGhs: submissions.quoteNetMarginGhs,
         payoutReference: submissions.payoutReference,
         settlementDate: submissions.settlementDate,
+        dueAt: submissions.dueAt,
         createdAt: submissions.createdAt,
       })
       .from(submissions)
+      .where(principalOf(user.role) === 'specialist' ? eq(submissions.assignedTo, user.id) : undefined)
       .leftJoin(referrer, eq(submissions.referredBy, referrer.id))
       .leftJoin(assignee, eq(submissions.assignedTo, assignee.id))
       .orderBy(desc(submissions.createdAt))
@@ -264,8 +268,8 @@ export async function POST(request: Request) {
 // Commission = price x the % in Settings, for the assigned agent and (separately) the referrer.
 export async function PATCH(request: Request) {
   const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) {
-    return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+  if (!user || principalOf(user.role) === 'none') {
+    return NextResponse.json({ error: 'Staff access required.' }, { status: 403 })
   }
 
   const body = await request.json().catch(() => null)
@@ -275,6 +279,18 @@ export async function PATCH(request: Request) {
   try {
     const [existing] = await db.select().from(submissions).where(eq(submissions.id, id)).limit(1)
     if (!existing) return NextResponse.json({ error: 'Brief not found.' }, { status: 404 })
+
+    // Specialists can update the quality-assurance checklist on their own
+    // assigned tickets — nothing else, and never another specialist's ticket.
+    if (principalOf(user.role) === 'specialist') {
+      if (existing.assignedTo !== user.id) {
+        return NextResponse.json({ error: 'This ticket is not assigned to you.' }, { status: 403 })
+      }
+      if (body?.action !== 'qualityAssurance') {
+        return NextResponse.json({ error: 'Specialists can only update assigned-ticket quality checks.' }, { status: 403 })
+      }
+    }
+
     if (body?.action === 'rename') {
       const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 120) : ''
       if (!title) return NextResponse.json({ error: 'Enter a title.' }, { status: 400 })
@@ -353,6 +369,7 @@ export async function PATCH(request: Request) {
       }
       if (!Object.keys(set).length) return NextResponse.json({ error: 'Nothing to change.' }, { status: 400 })
       const [updated] = await db.update(submissions).set(set).where(eq(submissions.id, id)).returning()
+      await audit({ actor: user, action: 'ticket.edit', entity: 'submission', entityId: id, detail: { keys: Object.keys(set) }, request })
       return NextResponse.json(updated)
     }
 
@@ -378,6 +395,7 @@ export async function PATCH(request: Request) {
         set.qaSignedOffAt = null
       }
       const [updated] = await db.update(submissions).set(set).where(eq(submissions.id, id)).returning()
+      await audit({ actor: user, action: 'ticket.quality_assurance', entity: 'submission', entityId: id, detail: { signedOff: body.signOff === true, handoff: body.handoffNote !== undefined }, request })
       return NextResponse.json(updated)
     }
 
@@ -388,6 +406,7 @@ export async function PATCH(request: Request) {
       const missing = deliveryErrors(existing.qaChecklist, existing.qaSignedOffAt)
       if (missing.length) return NextResponse.json({ error: deliveryErrorMessage(missing) }, { status: 400 })
       const [updated] = await db.update(submissions).set({ status: 'Delivered' }).where(eq(submissions.id, id)).returning()
+      await audit({ actor: user, action: 'ticket.deliver', entity: 'submission', entityId: id, request })
       return NextResponse.json(updated)
     }
 
@@ -401,6 +420,7 @@ export async function PATCH(request: Request) {
         .where(and(eq(submissions.id, id), sql`${submissions.revisionCount} < 2`, isNull(submissions.clientSignoffAt)))
         .returning()
       if (!updated) return NextResponse.json({ error: 'The two-revision limit has been reached.' }, { status: 409 })
+      await audit({ actor: user, action: 'ticket.revision', entity: 'submission', entityId: id, request })
       return NextResponse.json(updated)
     }
 
@@ -423,6 +443,7 @@ export async function PATCH(request: Request) {
         .where(and(eq(submissions.id, id), eq(submissions.commissionStatus, 'PENDING'), isNotNull(submissions.paidAt)))
         .returning()
       if (!updated) return NextResponse.json({ error: 'Commission is not pending clearance.' }, { status: 409 })
+      await audit({ actor: user, action: 'ticket.client_signoff', entity: 'submission', entityId: id, request })
       return NextResponse.json(updated)
     }
 
@@ -473,13 +494,14 @@ export async function PATCH(request: Request) {
         { userIds: [agent.id] },
         { title: `New assignment: ${briefTitle(existing)}`, body: `${existing.ticketId} · price GHS ${price.toFixed(2)} · your commission GHS ${commission.toFixed(2)}`, url: '/agent/dashboard' }
       ).catch((e) => console.error('Assign push failed:', e))
+      await audit({ actor: user, action: 'ticket.assign', entity: 'submission', entityId: id, detail: { assignedTo: agent.id, price }, request })
 
       return NextResponse.json({ ...updated, assigneeName: agent.name })
     }
 
     if (body?.action === 'paid') {
-      if (!isLead(user.role)) {
-        return NextResponse.json({ error: 'Only leads and the super admin can mark jobs paid.' }, { status: 403 })
+      if (!can(user.role, 'record_payments')) {
+        return NextResponse.json({ error: 'Only an owner or admin can mark jobs paid.' }, { status: 403 })
       }
       if (!existing.assignedTo || !existing.priceGhs) {
         return NextResponse.json({ error: 'Assign the job to an agent with a price first.' }, { status: 400 })
@@ -510,6 +532,7 @@ export async function PATCH(request: Request) {
         { userIds: notify },
         { title: `Commission earned on ${existing.ticketId}`, body: `GHS ${Number(existing.commissionGhs).toFixed(2)} is now in your earnings.`, url: '/agent/dashboard' }
       ).catch((e) => console.error('Paid push failed:', e))
+      await audit({ actor: user, action: 'ticket.paid', entity: 'submission', entityId: id, detail: { priceGhs: existing.priceGhs }, request })
 
       return NextResponse.json(updated)
     }

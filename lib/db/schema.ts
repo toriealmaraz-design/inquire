@@ -39,6 +39,9 @@ export const settings = pgTable('settings', {
   vapidPrivateKey: text('vapid_private_key'),
   logoUrl: text('logo_url'),
   faviconUrl: text('favicon_url'),
+  // Editable pricing and notification rules (see lib/quote.ts and lib/alerts.ts).
+  pricingConfig: jsonb('pricing_config'),
+  notificationConfig: jsonb('notification_config'),
   updatedAt: timestamp('updated_at').defaultNow(),
 })
 
@@ -74,6 +77,8 @@ export const uploads = pgTable('uploads', {
   fileSize: integer('file_size'),
   uploadedBy: varchar('uploaded_by', { length: 20 }).notNull(), // 'client' or 'agent'
   userId: integer('user_id').references(() => users.id),
+  // Attachments on a ticket (admin drawer). Chat uploads leave this null.
+  submissionId: integer('submission_id').references((): AnyPgColumn => submissions.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 })
 
@@ -112,6 +117,16 @@ export const submissions = pgTable('submissions', {
   // Written by the admin payout-batch API when a MoMo batch is exported.
   payoutReference: varchar('payout_reference', { length: 120 }),
   settlementDate: timestamp('settlement_date'),
+  // Deadline the delivery desk committed to (set on assignment).
+  dueAt: timestamp('due_at'),
+  // Quote builder snapshot, stored so the admin total matches what the client saw.
+  quoteLane: varchar('quote_lane', { length: 100 }),
+  quoteHours: numeric('quote_hours', { precision: 6, scale: 2 }),
+  quotePages: numeric('quote_pages', { precision: 6, scale: 2 }),
+  quoteDeadline: varchar('quote_deadline', { length: 80 }),
+  quoteBreakdown: jsonb('quote_breakdown'),
+  quoteSentAt: timestamp('quote_sent_at'),
+  paymentMethod: varchar('payment_method', { length: 40 }),
   createdAt: timestamp('created_at').defaultNow(),
 })
 
@@ -223,3 +238,83 @@ export const flaggedContacts = pgTable('flagged_contacts', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 export type FlaggedContact = typeof flaggedContacts.$inferSelect
+
+// ---------------------------------------------------------------------------
+// Admin operations: audit trail, login throttling, ticket timeline, payments.
+// ---------------------------------------------------------------------------
+
+// Every sensitive staff action: who, what, when, IP.
+export const auditLogs = pgTable('audit_logs', {
+  id: serial('id').primaryKey(),
+  actorId: integer('actor_id').references(() => users.id, { onDelete: 'set null' }),
+  actorEmail: varchar('actor_email', { length: 255 }),
+  actorRole: varchar('actor_role', { length: 50 }),
+  action: varchar('action', { length: 80 }).notNull(),
+  entity: varchar('entity', { length: 60 }),
+  entityId: varchar('entity_id', { length: 80 }),
+  detail: jsonb('detail'),
+  ip: varchar('ip', { length: 80 }),
+  userAgent: varchar('user_agent', { length: 300 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Durable sliding-window counters for sign-in and export rate limits.
+export const authRateLimits = pgTable('auth_rate_limits', {
+  key: varchar('key', { length: 200 }).primaryKey(),
+  attempts: integer('attempts').notNull().default(0),
+  windowStart: timestamp('window_start', { withTimezone: true }).notNull().defaultNow(),
+  blockedUntil: timestamp('blocked_until', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Internal notes on a ticket (never shown to the client).
+export const ticketNotes = pgTable('ticket_notes', {
+  id: serial('id').primaryKey(),
+  submissionId: integer('submission_id').notNull().references(() => submissions.id, { onDelete: 'cascade' }),
+  authorId: integer('author_id').references(() => users.id, { onDelete: 'set null' }),
+  body: text('body').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Immutable change timeline for a ticket.
+export const ticketEvents = pgTable('ticket_events', {
+  id: serial('id').primaryKey(),
+  submissionId: integer('submission_id').notNull().references(() => submissions.id, { onDelete: 'cascade' }),
+  actorId: integer('actor_id').references(() => users.id, { onDelete: 'set null' }),
+  actorName: varchar('actor_name', { length: 255 }),
+  type: varchar('type', { length: 40 }).notNull(),
+  fromValue: varchar('from_value', { length: 255 }),
+  toValue: varchar('to_value', { length: 255 }),
+  detail: text('detail'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Money actually recorded against a ticket (GHS, with method).
+export const payments = pgTable('payments', {
+  id: serial('id').primaryKey(),
+  submissionId: integer('submission_id').notNull().references(() => submissions.id, { onDelete: 'cascade' }),
+  amountGhs: numeric('amount_ghs', { precision: 10, scale: 2 }).notNull(),
+  method: varchar('method', { length: 40 }).notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('paid'),
+  reference: varchar('reference', { length: 120 }),
+  note: text('note'),
+  recordedBy: integer('recorded_by').references(() => users.id, { onDelete: 'set null' }),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Per-user saved ticket filters.
+export const savedFilters = pgTable('saved_filters', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 80 }).notNull(),
+  scope: varchar('scope', { length: 40 }).notNull().default('tickets'),
+  query: jsonb('query').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type AuditLog = typeof auditLogs.$inferSelect
+export type TicketNote = typeof ticketNotes.$inferSelect
+export type TicketEvent = typeof ticketEvents.$inferSelect
+export type Payment = typeof payments.$inferSelect
+export type SavedFilter = typeof savedFilters.$inferSelect

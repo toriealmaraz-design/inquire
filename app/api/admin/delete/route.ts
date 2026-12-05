@@ -3,6 +3,7 @@ import { inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { announcements, complaints, conversations, messages, pushSubscriptions, submissions, uploads, users } from '@/lib/db/schema'
 import { getStaffUser } from '@/lib/auth'
+import { audit } from '@/lib/audit'
 
 export const runtime = 'nodejs'
 
@@ -63,5 +64,6 @@ export async function POST(request: Request) {
     console.error('Delete failed:', error)
     return NextResponse.json({ error: 'Could not delete.' }, { status: 500 })
   }
+  await audit({ actor: me, action: 'data.delete', entity: type, entityId: ids.join(','), detail: { ids, files: files.length }, request })
   return NextResponse.json({ ok: true, deleted: ids.length, files })
 }

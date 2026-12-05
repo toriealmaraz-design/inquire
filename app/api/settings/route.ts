@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { settings } from '@/lib/db/schema'
-import { getStaffUser, isAdmin, requireSuperAdmin } from '@/lib/auth'
+import { requireSuperAdmin } from '@/lib/auth'
+import { guard } from '@/lib/authz-server'
 
 export const runtime = 'nodejs'
 
@@ -25,8 +26,8 @@ export async function GET(request: Request) {
     const [row] = await db.select({ ...contactColumns, commissionPercent: settings.commissionPercent }).from(settings).where(eq(settings.id, 1)).limit(1)
     return NextResponse.json({ ...row, commissionPercent: Number(row?.commissionPercent ?? 10) })
   }
-  const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+  const allowed = await guard('manage_settings')
+  if (!allowed.ok) return allowed.response
   const [row] = await db.select(contactColumns).from(settings).where(eq(settings.id, 1)).limit(1)
   return NextResponse.json(row ?? {})
 }

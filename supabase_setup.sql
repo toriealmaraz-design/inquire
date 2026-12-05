@@ -374,3 +374,89 @@ insert into public.settings (id) values (1) on conflict (id) do nothing;
 -- Done. The first user to sign in with the Google account matching
 -- SUPER_ADMIN_EMAIL is promoted to super_admin automatically by the app.
 -- ============================================================================
+
+-- ---------------------------------------------------------------------------
+-- 12. Admin operations: audit log, rate limits, ticket timeline, payments,
+--     saved filters, quote/deadline columns. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+alter table public.settings add column if not exists pricing_config jsonb;
+alter table public.settings add column if not exists notification_config jsonb;
+alter table public.submissions add column if not exists due_at timestamp;
+alter table public.submissions add column if not exists quote_lane varchar(100);
+alter table public.submissions add column if not exists quote_hours numeric(6,2);
+alter table public.submissions add column if not exists quote_pages numeric(6,2);
+alter table public.submissions add column if not exists quote_deadline varchar(80);
+alter table public.submissions add column if not exists quote_breakdown jsonb;
+alter table public.submissions add column if not exists quote_sent_at timestamp;
+alter table public.submissions add column if not exists payment_method varchar(40);
+alter table public.uploads add column if not exists submission_id integer references public.submissions(id) on delete cascade;
+
+create table if not exists public.audit_logs (
+  id serial primary key,
+  actor_id integer references public.users(id) on delete set null,
+  actor_email varchar(255),
+  actor_role varchar(50),
+  action varchar(80) not null,
+  entity varchar(60),
+  entity_id varchar(80),
+  detail jsonb,
+  ip varchar(80),
+  user_agent varchar(300),
+  created_at timestamptz not null default now()
+);
+create index if not exists audit_logs_created_idx on public.audit_logs(created_at desc);
+create index if not exists audit_logs_actor_idx on public.audit_logs(actor_id);
+
+create table if not exists public.auth_rate_limits (
+  key varchar(200) primary key,
+  attempts integer not null default 0,
+  window_start timestamptz not null default now(),
+  blocked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.ticket_notes (
+  id serial primary key,
+  submission_id integer not null references public.submissions(id) on delete cascade,
+  author_id integer references public.users(id) on delete set null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists ticket_notes_submission_idx on public.ticket_notes(submission_id);
+
+create table if not exists public.ticket_events (
+  id serial primary key,
+  submission_id integer not null references public.submissions(id) on delete cascade,
+  actor_id integer references public.users(id) on delete set null,
+  actor_name varchar(255),
+  type varchar(40) not null,
+  from_value varchar(255),
+  to_value varchar(255),
+  detail text,
+  created_at timestamptz not null default now()
+);
+create index if not exists ticket_events_submission_idx on public.ticket_events(submission_id, created_at desc);
+
+create table if not exists public.payments (
+  id serial primary key,
+  submission_id integer not null references public.submissions(id) on delete cascade,
+  amount_ghs numeric(10,2) not null,
+  method varchar(40) not null,
+  status varchar(20) not null default 'paid',
+  reference varchar(120),
+  note text,
+  recorded_by integer references public.users(id) on delete set null,
+  paid_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists payments_submission_idx on public.payments(submission_id);
+
+create table if not exists public.saved_filters (
+  id serial primary key,
+  user_id integer not null references public.users(id) on delete cascade,
+  name varchar(80) not null,
+  scope varchar(40) not null default 'tickets',
+  query jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists saved_filters_user_idx on public.saved_filters(user_id, scope);

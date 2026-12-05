@@ -1,0 +1,172 @@
+import { NextResponse } from 'next/server'
+import { and, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
+import { db } from '@/lib/db'
+import { submissions, ticketEvents, users } from '@/lib/db/schema'
+import { guard } from '@/lib/authz-server'
+import { can } from '@/lib/authz'
+import { audit } from '@/lib/audit'
+import { dueDateFrom } from '@/lib/deadlines'
+import { isTicketStatus } from '@/lib/ticket-status'
+
+export const runtime = 'nodejs'
+
+const assignee = alias(users, 'assignee')
+
+export async function GET(request: Request) {
+  const allowed = await guard('view_all_tickets')
+  if (!allowed.ok) return allowed.response
+  const { user, principal } = allowed
+
+  const params = new URL(request.url).searchParams
+  const q = (params.get('q') || '').trim().slice(0, 120)
+  const status = (params.get('status') || '').trim().slice(0, 40)
+  const lane = (params.get('lane') || '').trim().slice(0, 60)
+  const specialist = Number(params.get('specialist') || 0)
+  const deadlineFrom = params.get('deadlineFrom')
+  const deadlineTo = params.get('deadlineTo')
+  const limit = Math.min(200, Math.max(1, Number(params.get('limit') || 100)))
+  const offset = Math.max(0, Number(params.get('offset') || 0))
+
+  const conditions: SQL[] = []
+  if (principal === 'specialist') conditions.push(eq(submissions.assignedTo, user.id))
+  if (q) {
+    const needle = `%${q}%`
+    conditions.push(or(
+      ilike(submissions.ticketId, needle),
+      ilike(submissions.title, needle),
+      ilike(submissions.serviceType, needle),
+      ilike(submissions.clientContact, needle),
+      ilike(submissions.briefDetails, needle),
+    ) as SQL)
+  }
+  if (status) conditions.push(eq(submissions.status, status))
+  if (lane) conditions.push(eq(submissions.category, lane))
+  if (Number.isInteger(specialist) && specialist > 0) conditions.push(eq(submissions.assignedTo, specialist))
+  if (deadlineFrom) conditions.push(gte(submissions.dueAt, new Date(deadlineFrom)))
+  if (deadlineTo) conditions.push(lte(submissions.dueAt, new Date(`${deadlineTo}T23:59:59.999Z`)))
+
+  const where = conditions.length ? and(...conditions) : undefined
+
+  try {
+    const [rows, countResult, assignable] = await Promise.all([
+      db
+        .select({
+          id: submissions.id,
+          ticketId: submissions.ticketId,
+          category: submissions.category,
+          serviceType: submissions.serviceType,
+          title: submissions.title,
+          scope: submissions.scope,
+          urgency: submissions.urgency,
+          clientContact: submissions.clientContact,
+          briefDetails: submissions.briefDetails,
+          fileUrls: submissions.fileUrls,
+          status: submissions.status,
+          assignedTo: submissions.assignedTo,
+          assigneeName: assignee.name,
+          priceGhs: submissions.priceGhs,
+          paidAt: submissions.paidAt,
+          dueAt: submissions.dueAt,
+          createdAt: submissions.createdAt,
+          quoteLane: submissions.quoteLane,
+          quoteHours: submissions.quoteHours,
+          quotePages: submissions.quotePages,
+          quoteDeadline: submissions.quoteDeadline,
+          quoteBreakdown: submissions.quoteBreakdown,
+          quoteSentAt: submissions.quoteSentAt,
+          paymentMethod: submissions.paymentMethod,
+        })
+        .from(submissions)
+        .leftJoin(assignee, eq(submissions.assignedTo, assignee.id))
+        .where(where)
+        .orderBy(sql`${submissions.dueAt} asc nulls last`, desc(submissions.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db.select({ count: sql<number>`count(*)::int` }).from(submissions).where(where),
+      can(user.role, 'assign_tickets')
+        ? db
+            .select({ id: users.id, name: users.name, email: users.email, role: users.role })
+            .from(users)
+            .where(and(eq(users.status, 'active'), inArray(users.role, ['field_specialist', 'admin', 'academic_lead', 'it_graphics_lead', 'super_admin'])))
+            .orderBy(users.name)
+        : Promise.resolve([]),
+    ])
+
+    return NextResponse.json({ rows, total: Number(countResult[0]?.count ?? 0), assignable })
+  } catch (error) {
+    console.error('Ticket list failed:', error)
+    return NextResponse.json({ error: 'Could not load tickets.' }, { status: 500 })
+  }
+}
+
+export async function POST(request: Request) {
+  const allowed = await guard('manage_tickets')
+  if (!allowed.ok) return allowed.response
+  const { user } = allowed
+
+  const body = await request.json().catch(() => null)
+  const action = body?.action
+  const ids: number[] = Array.isArray(body?.ids)
+    ? body.ids.map(Number).filter((id: number) => Number.isInteger(id) && id > 0).slice(0, 200)
+    : []
+  if (!ids.length) return NextResponse.json({ error: 'Select at least one ticket.' }, { status: 400 })
+
+  try {
+    if (action === 'assign') {
+      const targetId = Number(body?.assignedTo)
+      if (!Number.isInteger(targetId) || targetId < 1) return NextResponse.json({ error: 'Choose a specialist.' }, { status: 400 })
+      const [target] = await db.select({ id: users.id, name: users.name, role: users.role }).from(users).where(and(eq(users.id, targetId), eq(users.status, 'active'))).limit(1)
+      if (!target) return NextResponse.json({ error: 'Specialist not found or inactive.' }, { status: 404 })
+
+      const tickets = await db.select({ id: submissions.id, urgency: submissions.urgency, assignedTo: submissions.assignedTo, dueAt: submissions.dueAt }).from(submissions).where(inArray(submissions.id, ids))
+      const now = new Date()
+      await db.transaction(async (tx) => {
+        for (const ticket of tickets) {
+          await tx.update(submissions).set({
+            assignedTo: target.id,
+            assignedAt: now,
+            dueAt: ticket.dueAt ?? dueDateFrom(ticket.urgency, now),
+            status: ticket.assignedTo ? undefined : 'Assigned',
+          }).where(eq(submissions.id, ticket.id))
+          await tx.insert(ticketEvents).values({
+            submissionId: ticket.id,
+            actorId: user.id,
+            actorName: user.name,
+            type: 'assigned',
+            fromValue: ticket.assignedTo ? String(ticket.assignedTo) : null,
+            toValue: target.name,
+          })
+        }
+      })
+      await audit({ actor: user, action: 'ticket.bulk_assign', entity: 'submission', entityId: ids.join(','), detail: { ids, assignedTo: target.id }, request })
+      return NextResponse.json({ ok: true, updated: tickets.length })
+    }
+
+    if (action === 'status') {
+      const status = body?.status
+      if (!isTicketStatus(status)) return NextResponse.json({ error: 'Choose a valid status.' }, { status: 400 })
+      const tickets = await db.select({ id: submissions.id, status: submissions.status }).from(submissions).where(inArray(submissions.id, ids))
+      await db.transaction(async (tx) => {
+        for (const ticket of tickets) {
+          await tx.update(submissions).set({ status }).where(eq(submissions.id, ticket.id))
+          await tx.insert(ticketEvents).values({
+            submissionId: ticket.id,
+            actorId: user.id,
+            actorName: user.name,
+            type: 'status',
+            fromValue: ticket.status,
+            toValue: status,
+          })
+        }
+      })
+      await audit({ actor: user, action: 'ticket.bulk_status', entity: 'submission', entityId: ids.join(','), detail: { ids, status }, request })
+      return NextResponse.json({ ok: true, updated: tickets.length })
+    }
+
+    return NextResponse.json({ error: 'Unknown bulk action.' }, { status: 400 })
+  } catch (error) {
+    console.error('Ticket bulk action failed:', error)
+    return NextResponse.json({ error: 'Could not update the selected tickets.' }, { status: 500 })
+  }
+}

@@ -26,6 +26,16 @@ import { FlaggedContacts, type Flag } from '@/components/admin/flagged-contacts'
 import { MarginSimulator } from '@/components/admin/margin-simulator'
 import { WeeklySnapshot } from '@/components/admin/weekly-snapshot'
 import { MomoBatch } from '@/components/admin/momo-batch'
+import { TicketsWorkspace } from '@/components/admin/tickets-workspace'
+import { ClientsPanel } from '@/components/admin/clients-panel'
+import { SpecialistsPanel } from '@/components/admin/specialists-panel'
+import { ReportsPanel } from '@/components/admin/reports-panel'
+import { ExportsPanel } from '@/components/admin/exports-panel'
+import { InboxesPanel } from '@/components/admin/inboxes-panel'
+import { AuditPanel } from '@/components/admin/audit-panel'
+import { SettingsPanel } from '@/components/admin/settings-panel'
+import { AlertsPanel } from '@/components/admin/alerts-panel'
+import type { DashboardPermissions } from '@/lib/authz'
 import { extractDeadline, formatDeadline } from '@/components/admin/deadline'
 import { urgencyLabel } from '@/components/intake/trust-terms'
 import { contactKey } from '@/lib/phone'
@@ -57,6 +67,9 @@ import {
   MessageSquareWarning,
   Percent,
   AlertTriangle,
+  UserCheck,
+  Inbox,
+  ScrollText,
 } from 'lucide-react'
 
 type User = {
@@ -161,7 +174,7 @@ function fmtSize(bytes: number | null) {
 
 const glass = 'border border-white/15 bg-white/[0.075] shadow-2xl shadow-black/20 backdrop-blur-2xl'
 
-export function DashboardClient({ user }: { user: User }) {
+export function DashboardClient({ user, permissions }: { user: User; permissions: DashboardPermissions }) {
   const [tab, setTab] = useState('Overview')
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab')
@@ -265,16 +278,35 @@ export function DashboardClient({ user }: { user: User }) {
     router.refresh()
   }
 
-  const isSuperAdmin = user.role === 'super_admin'
-  const isLeadUser = ['academic_lead', 'it_graphics_lead', 'field_specialist'].includes(user.role || '')
-  const isSubAdmin = isLeadUser || user.role === 'admin'
-  
-  // Navigation based on role
-  const nav = isSuperAdmin
-    ? ['Overview', 'User Management', 'Submissions', 'Chats', 'Complaints', 'Feedback', 'Leaderboard', 'Announcements', 'Settings']
-    : isSubAdmin
-    ? ['Overview', 'Submissions', 'Chats', 'Complaints', 'Feedback', 'Leaderboard', 'Announcements']
-    : ['Overview', 'Chats']
+  const principal = permissions.principal
+  const capabilities = permissions.capabilities
+  const hasCap = (capability: (typeof capabilities)[number]) => capabilities.includes(capability)
+  const isSuperAdmin = principal === 'owner'
+  const isSubAdmin = principal === 'admin'
+  const isSpecialist = principal === 'specialist'
+
+  // Navigation is capability-driven: specialists only ever see their own tickets.
+  const nav = isSpecialist
+    ? ['Overview', 'My tickets']
+    : [
+        'Overview',
+        'Tickets',
+        'Clients',
+        'Specialists',
+        'Reports',
+        'Exports',
+        'Inboxes',
+        'Audit log',
+        ...(isSuperAdmin ? ['User Management'] : []),
+        'Submissions',
+        'Chats',
+        'Complaints',
+        'Feedback',
+        'Leaderboard',
+        'Announcements',
+        ...(isSuperAdmin ? ['Settings'] : []),
+        'Pricing & alerts',
+      ]
 
   useEffect(() => {
     const fetchData = async () => {
@@ -452,24 +484,46 @@ export function DashboardClient({ user }: { user: User }) {
     Leaderboard: 'See which agents and specialists are driving completed work.',
     Announcements: 'Publish updates to agents, specialists, and administrators.',
     Settings: 'Control commission, contact handles, storage, and the chat assistant.',
+    Tickets: 'Search, filter, assign, quote, and record payments on every ticket.',
+    Clients: 'Anonymised client records with logged contact reveals and ticket history.',
+    Specialists: 'Workload, output, and on-time delivery for each specialist.',
+    Reports: 'Weekly revenue, conversion, and turnaround with CSV export.',
+    Exports: 'Server-generated CSV, JSON, and full ZIP archives with no secrets.',
+    Inboxes: 'Unread chats, testimonials, and complaints that need a reply.',
+    'Audit log': 'Who did what, when, and from which IP.',
+    'Pricing & alerts': 'Edit lane rates, deadline multipliers, and notification options.',
+    'My tickets': 'Tickets assigned to you. Update status and share handoff notes.',
   }
-  const navItems = nav.map((label) => {
-    const icon = label === 'Overview' ? BarChart3
-      : label === 'User Management' ? Users
-      : label === 'Submissions' ? FileText
-      : label === 'Chats' ? MessageCircle
-      : label === 'Settings' ? Settings2
-      : label === 'Announcements' ? Megaphone
-      : label === 'Leaderboard' ? Trophy
-      : label === 'Complaints' ? MessageSquareWarning
-      : Star
-    return { label, icon, badge: label === 'User Management' ? pendingCount : undefined }
-  })
+  const navIcons: Record<string, typeof BarChart3> = {
+    Overview: BarChart3,
+    Tickets: FileText,
+    'My tickets': FileText,
+    Clients: Users,
+    Specialists: UserCheck,
+    Reports: BarChart3,
+    Exports: Download,
+    Inboxes: Inbox,
+    'Audit log': ScrollText,
+    'User Management': Users,
+    Submissions: FileText,
+    Chats: MessageCircle,
+    Settings: Settings2,
+    Announcements: Megaphone,
+    Leaderboard: Trophy,
+    Complaints: MessageSquareWarning,
+    Feedback: Star,
+    'Pricing & alerts': Settings2,
+  }
+  const navItems = nav.map((label) => ({
+    label,
+    icon: navIcons[label] ?? Star,
+    badge: label === 'User Management' ? pendingCount : undefined,
+  }))
 
   return (
     <DashboardShell
-      product={isSuperAdmin ? 'Admin console' : 'Staff console'}
-      roleLabel={isSuperAdmin ? 'Super Admin' : isSubAdmin ? 'Admin' : 'Dashboard'}
+      product={isSpecialist ? 'Specialist console' : isSuperAdmin ? 'Admin console' : 'Staff console'}
+      roleLabel={permissions.roleLabel}
       title={tab === 'Overview' && firstName ? `Welcome back, ${firstName}` : tab}
       subtitle={pageSubtitles[tab] || 'Manage your workspace.'}
       nav={navItems}
@@ -493,9 +547,10 @@ export function DashboardClient({ user }: { user: User }) {
         <RoleWatcher role={user.role} status={user.status} field={user.field} />
         {(isSuperAdmin || isSubAdmin) && <SupportPresence userId={String(user.id ?? user.email)} />}
 
-          {/* Overview Tab: command center */}
-          {tab === 'Overview' && (
+          {/* Overview Tab: command center (staff roles) */}
+          {tab === 'Overview' && !isSpecialist && (
             <>
+              <AlertsPanel onOpenTicket={() => setTab('Tickets')} />
               <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard label="Open briefs" value={openBriefs} hint="Awaiting quote, assignment, or delivery" icon={FileText} tone="cyan" pill="queue" />
                 <StatCard label="Delivered" value={deliveredBriefs} hint="Signed off and cleared" icon={Check} tone="emerald" pill="done" />
@@ -533,6 +588,32 @@ export function DashboardClient({ user }: { user: User }) {
             </>
           )}
 
+          {/* Specialist overview: only their own assigned work. */}
+          {tab === 'Overview' && isSpecialist && (
+            <>
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                <StatCard label="Assigned tickets" value={intake.length} hint="Only tickets assigned to you" icon={FileText} tone="cyan" pill="mine" />
+                <StatCard label="Open" value={openBriefs} hint="Not yet delivered or paid" icon={AlertTriangle} tone="amber" pill="queue" />
+                <StatCard label="Delivered" value={deliveredBriefs} hint="Completed tickets" icon={Check} tone="emerald" pill="done" />
+              </div>
+              <AlertsPanel onOpenTicket={() => setTab('My tickets')} />
+              <div className="mt-5">
+                <TicketsWorkspace capabilities={capabilities} />
+              </div>
+            </>
+          )}
+
+          {/* New admin workspaces (capability-gated by navigation and server APIs). */}
+          {tab === 'Tickets' && !isSpecialist && <TicketsWorkspace capabilities={capabilities} />}
+          {tab === 'My tickets' && isSpecialist && <TicketsWorkspace capabilities={capabilities} />}
+          {tab === 'Clients' && hasCap('view_clients') && <ClientsPanel canReveal={hasCap('reveal_contacts')} />}
+          {tab === 'Specialists' && hasCap('view_specialists') && <SpecialistsPanel />}
+          {tab === 'Reports' && hasCap('view_reports') && <ReportsPanel />}
+          {tab === 'Exports' && hasCap('view_exports') && <ExportsPanel />}
+          {tab === 'Inboxes' && hasCap('view_clients') && <InboxesPanel onNavigate={(next) => nav.includes(next) && setTab(next)} />}
+          {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}
+          {tab === 'Pricing & alerts' && hasCap('manage_settings') && <SettingsPanel />}
+
           {/* User Management Tab (Super Admin only) */}
           {tab === 'User Management' && isSuperAdmin && (
             <UsersPanel
@@ -549,7 +630,7 @@ export function DashboardClient({ user }: { user: User }) {
           )}
 
           {/* Submissions Tab */}
-          {tab === 'Submissions' && (
+          {tab === 'Submissions' && !isSpecialist && (
             <div className="mt-8 flex flex-col gap-4">
               <div className={`${glass} rounded-3xl p-5 sm:p-6`}>
                 <div className="flex flex-wrap items-end justify-between gap-4">
@@ -837,7 +918,7 @@ export function DashboardClient({ user }: { user: User }) {
                                 Mark delivered
                               </button>
                             )}
-                            {s.assignedTo && (isSuperAdmin || isLeadUser) && (
+                            {s.assignedTo && (isSuperAdmin || isSubAdmin) && (
                               <button
                                 onClick={() => window.confirm(`Mark ${s.ticketId} as paid? Commission becomes earned and the job is locked.`) && updateBrief(s.id, { action: 'paid' })}
                                 disabled={payingId === s.id}
@@ -899,7 +980,7 @@ export function DashboardClient({ user }: { user: User }) {
           )}
 
           {/* Chats Tab */}
-          {tab === 'Chats' && (
+          {tab === 'Chats' && !isSpecialist && (
             <div className={`${glass} mt-8 rounded-3xl p-5 sm:p-6`}>
               <div className="flex items-center justify-between">
                 <div>
@@ -962,13 +1043,13 @@ export function DashboardClient({ user }: { user: User }) {
             </div>
           )}
 
-          {tab === 'Leaderboard' && <div className="mt-8"><Leaderboard /></div>}
+          {tab === 'Leaderboard' && !isSpecialist && <div className="mt-8"><Leaderboard /></div>}
 
           {tab === 'Feedback' && (isSuperAdmin || isSubAdmin) && (
             <div className="mt-8"><FeedbackManager /></div>
           )}
 
-          {tab === 'Complaints' && (
+          {tab === 'Complaints' && !isSpecialist && (
             <div className="mt-8 flex flex-col gap-5">
               {!isSuperAdmin && <ContactSuperAdmin />}
               <ComplaintsInbox isSuperAdmin={isSuperAdmin} />
@@ -977,7 +1058,7 @@ export function DashboardClient({ user }: { user: User }) {
           )}
 
           {/* Announcements Tab */}
-          {tab === 'Announcements' && (
+          {tab === 'Announcements' && !isSpecialist && (
             <div className="mt-8"><Announcements role={user.role} field={user.field} /></div>
           )}
 

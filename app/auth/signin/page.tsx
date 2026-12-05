@@ -42,7 +42,11 @@ function AuthContent() {
   
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(friendlyError(initialError, initialDetail))
+  const [error, setError] = useState(
+    searchParams.get('expired')
+      ? 'Your session expired after 30 minutes of inactivity. Sign in again to continue.'
+      : friendlyError(initialError, initialDetail),
+  )
   const [success, setSuccess] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [honeypot, setHoneypot] = useState('')
@@ -61,9 +65,38 @@ function AuthContent() {
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
 
+  // Application-level throttle: five attempts per IP/email in 15 minutes.
+  const allowAttempt = async () => {
+    try {
+      const response = await fetch('/api/auth/rate-limit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      if (response.ok) return true
+      const data = await response.json().catch(() => ({}))
+      setError(data.error || 'Too many sign-in attempts. Try again later.')
+      return false
+    } catch {
+      return true
+    }
+  }
+
+  const markSignedIn = () => {
+    fetch('/api/auth/rate-limit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, action: 'success' }),
+    }).catch(() => {})
+  }
+
   const signInWithGoogle = async () => {
     setLoading(true)
     setError('')
+    if (!(await allowAttempt())) {
+      setLoading(false)
+      return
+    }
 
     try {
       const supabase = createClient()
@@ -93,6 +126,10 @@ function AuthContent() {
     
     setLoading(true)
     setError('')
+    if (!(await allowAttempt())) {
+      setLoading(false)
+      return
+    }
     const supabase = createClient()
     
     const { error } = await supabase.auth.signInWithPassword({
@@ -109,6 +146,7 @@ function AuthContent() {
     setError(message)
     setLoading(false)
   } else {
+      markSignedIn()
     // Full reload so the server sees the new session cookie
       router.refresh()
       window.location.assign(redirectTo)

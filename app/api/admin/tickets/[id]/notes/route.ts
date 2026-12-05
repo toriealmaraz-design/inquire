@@ -1,0 +1,51 @@
+import { NextResponse } from 'next/server'
+import { desc, eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { submissions, ticketNotes, users } from '@/lib/db/schema'
+import { can } from '@/lib/authz'
+import { guard } from '@/lib/authz-server'
+import { audit } from '@/lib/audit'
+import { recordTicketEvent } from '@/lib/ticket-events'
+
+export const runtime = 'nodejs'
+
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const allowed = await guard('update_assigned_ticket')
+  if (!allowed.ok) return allowed.response
+  const { user, principal } = allowed
+  if (!can(user.role, 'manage_tickets')) return NextResponse.json({ error: 'Internal notes are admin-only.' }, { status: 403 })
+  const id = Number((await context.params).id)
+  if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid ticket.' }, { status: 400 })
+
+  const body = await request.json().catch(() => null)
+  const note = typeof body?.body === 'string' ? body.body.trim().slice(0, 4000) : ''
+  if (!note) return NextResponse.json({ error: 'Write a note first.' }, { status: 400 })
+
+  const [ticket] = await db.select({ id: submissions.id, assignedTo: submissions.assignedTo }).from(submissions).where(eq(submissions.id, id)).limit(1)
+  if (!ticket) return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 })
+  if (principal === 'specialist' && ticket.assignedTo !== user.id) {
+    return NextResponse.json({ error: 'This ticket is not assigned to you.' }, { status: 403 })
+  }
+
+  const [row] = await db.insert(ticketNotes).values({ submissionId: id, authorId: user.id, body: note }).returning()
+  await recordTicketEvent({ submissionId: id, actor: user, type: 'note', detail: note.slice(0, 200) })
+  await audit({ actor: user, action: 'ticket.note', entity: 'submission', entityId: id, request })
+
+  return NextResponse.json({ ok: true, note: { ...row, authorName: user.name } })
+}
+
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const allowed = await guard('view_all_tickets')
+  if (!allowed.ok) return allowed.response
+  if (allowed.principal === 'specialist') return NextResponse.json({ error: 'Internal notes are admin-only.' }, { status: 403 })
+  const id = Number((await context.params).id)
+  if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid ticket.' }, { status: 400 })
+
+  const rows = await db
+    .select({ id: ticketNotes.id, body: ticketNotes.body, createdAt: ticketNotes.createdAt, authorName: users.name })
+    .from(ticketNotes)
+    .leftJoin(users, eq(ticketNotes.authorId, users.id))
+    .where(eq(ticketNotes.submissionId, id))
+    .orderBy(desc(ticketNotes.createdAt))
+  return NextResponse.json(rows)
+}

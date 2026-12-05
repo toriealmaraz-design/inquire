@@ -1,0 +1,220 @@
+import { NextResponse } from 'next/server'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { payments, submissions, ticketEvents, ticketNotes, uploads, users } from '@/lib/db/schema'
+import { guard } from '@/lib/authz-server'
+import { can } from '@/lib/authz'
+import { audit } from '@/lib/audit'
+import { recordTicketEvent } from '@/lib/ticket-events'
+import { dueDateFrom } from '@/lib/deadlines'
+import { computeQuote, loadPricingConfig } from '@/lib/quote'
+import { isTicketStatus } from '@/lib/ticket-status'
+
+export const runtime = 'nodejs'
+
+async function loadTicket(id: number) {
+  const [row] = await db
+    .select({
+      id: submissions.id,
+      ticketId: submissions.ticketId,
+      category: submissions.category,
+      serviceType: submissions.serviceType,
+      title: submissions.title,
+      scope: submissions.scope,
+      urgency: submissions.urgency,
+      clientContact: submissions.clientContact,
+      briefDetails: submissions.briefDetails,
+      fileUrls: submissions.fileUrls,
+      status: submissions.status,
+      assignedTo: submissions.assignedTo,
+      assignedAt: submissions.assignedAt,
+      dueAt: submissions.dueAt,
+      priceGhs: submissions.priceGhs,
+      paidAt: submissions.paidAt,
+      paymentMethod: submissions.paymentMethod,
+      quoteLane: submissions.quoteLane,
+      quoteHours: submissions.quoteHours,
+      quotePages: submissions.quotePages,
+      quoteDeadline: submissions.quoteDeadline,
+      quoteBreakdown: submissions.quoteBreakdown,
+      quoteSentAt: submissions.quoteSentAt,
+      createdAt: submissions.createdAt,
+      handoffNote: submissions.handoffNote,
+      revisionCount: submissions.revisionCount,
+    })
+    .from(submissions)
+    .where(eq(submissions.id, id))
+    .limit(1)
+  return row ?? null
+}
+
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const allowed = await guard('view_all_tickets')
+  if (!allowed.ok) return allowed.response
+  const { user, principal } = allowed
+  const id = Number((await context.params).id)
+  if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid ticket.' }, { status: 400 })
+
+  try {
+    const ticket = await loadTicket(id)
+    if (!ticket) return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 })
+    if (principal === 'specialist' && ticket.assignedTo !== user.id) {
+      return NextResponse.json({ error: 'This ticket is not assigned to you.' }, { status: 403 })
+    }
+
+    const [notes, events, paymentRows, files, assignable] = await Promise.all([
+      principal === 'specialist'
+        ? Promise.resolve([])
+        : db
+            .select({ id: ticketNotes.id, body: ticketNotes.body, createdAt: ticketNotes.createdAt, authorName: users.name })
+            .from(ticketNotes)
+            .leftJoin(users, eq(ticketNotes.authorId, users.id))
+            .where(eq(ticketNotes.submissionId, id))
+            .orderBy(desc(ticketNotes.createdAt)),
+      db
+        .select({ id: ticketEvents.id, type: ticketEvents.type, fromValue: ticketEvents.fromValue, toValue: ticketEvents.toValue, detail: ticketEvents.detail, actorName: ticketEvents.actorName, createdAt: ticketEvents.createdAt })
+        .from(ticketEvents)
+        .where(eq(ticketEvents.submissionId, id))
+        .orderBy(asc(ticketEvents.createdAt)),
+      principal === 'specialist'
+        ? Promise.resolve([])
+        : db
+            .select({ id: payments.id, amountGhs: payments.amountGhs, method: payments.method, status: payments.status, reference: payments.reference, note: payments.note, paidAt: payments.paidAt, createdAt: payments.createdAt })
+            .from(payments)
+            .where(eq(payments.submissionId, id))
+            .orderBy(desc(payments.createdAt)),
+      db
+        .select({ id: uploads.id, fileName: uploads.fileName, fileUrl: uploads.fileUrl, fileType: uploads.fileType, fileSize: uploads.fileSize, createdAt: uploads.createdAt })
+        .from(uploads)
+        .where(eq(uploads.submissionId, id))
+        .orderBy(desc(uploads.createdAt)),
+      can(user.role, 'assign_tickets')
+        ? db
+            .select({ id: users.id, name: users.name, email: users.email, role: users.role })
+            .from(users)
+            .where(and(eq(users.status, 'active'), inArray(users.role, ['field_specialist', 'admin', 'academic_lead', 'it_graphics_lead', 'super_admin'])))
+            .orderBy(users.name)
+        : Promise.resolve([]),
+    ])
+
+    return NextResponse.json({ ticket, notes, events, payments: paymentRows, files, assignable })
+  } catch (error) {
+    console.error('Ticket detail failed:', error)
+    return NextResponse.json({ error: 'Could not load this ticket.' }, { status: 500 })
+  }
+}
+
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  const allowed = await guard('update_assigned_ticket')
+  if (!allowed.ok) return allowed.response
+  const { user, principal } = allowed
+  const id = Number((await context.params).id)
+  if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid ticket.' }, { status: 400 })
+
+  const body = await request.json().catch(() => null)
+  if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
+
+  try {
+    const ticket = await loadTicket(id)
+    if (!ticket) return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 })
+    if (principal === 'specialist' && ticket.assignedTo !== user.id) {
+      return NextResponse.json({ error: 'This ticket is not assigned to you.' }, { status: 403 })
+    }
+
+    const updates: Partial<typeof submissions.$inferInsert> = {}
+    const changes: string[] = []
+
+    if (body.status !== undefined) {
+      if (!isTicketStatus(body.status)) return NextResponse.json({ error: 'Choose a valid status.' }, { status: 400 })
+      if (principal === 'specialist' && /paid|cancel/i.test(body.status)) {
+        return NextResponse.json({ error: 'Only an admin can mark a ticket paid or cancelled.' }, { status: 403 })
+      }
+      if (body.status !== ticket.status) {
+        updates.status = body.status
+        changes.push('status')
+        await recordTicketEvent({ submissionId: id, actor: user, type: 'status', fromValue: ticket.status, toValue: body.status })
+      }
+    }
+
+    if (principal === 'specialist') {
+      // Specialists may only move their own assigned ticket through delivery states.
+      if (Object.keys(body).some((key) => !['status', 'handoffNote'].includes(key))) {
+        return NextResponse.json({ error: 'Specialists can only update the status of assigned tickets.' }, { status: 403 })
+      }
+    }
+
+    if (can(user.role, 'assign_tickets') && body.assignedTo !== undefined) {
+      const targetId = body.assignedTo === null || body.assignedTo === '' ? null : Number(body.assignedTo)
+      if (targetId !== null && (!Number.isInteger(targetId) || targetId < 1)) {
+        return NextResponse.json({ error: 'Choose a valid specialist.' }, { status: 400 })
+      }
+      if (targetId !== ticket.assignedTo) {
+        if (targetId) {
+          const [target] = await db.select({ id: users.id, name: users.name }).from(users).where(and(eq(users.id, targetId), eq(users.status, 'active'))).limit(1)
+          if (!target) return NextResponse.json({ error: 'Specialist not found or inactive.' }, { status: 404 })
+          updates.assignedTo = targetId
+          updates.assignedAt = new Date()
+          updates.dueAt = ticket.dueAt ?? dueDateFrom(ticket.urgency)
+          if (!ticket.status || /pending quote|quoted/i.test(ticket.status)) updates.status = 'Assigned'
+          await recordTicketEvent({ submissionId: id, actor: user, type: 'assigned', fromValue: ticket.assignedTo, toValue: target.name })
+        } else {
+          updates.assignedTo = null
+          updates.assignedAt = null
+          await recordTicketEvent({ submissionId: id, actor: user, type: 'unassigned', fromValue: ticket.assignedTo, toValue: null })
+        }
+        changes.push('assignment')
+      }
+    }
+
+    if (body.dueAt !== undefined && can(user.role, 'manage_tickets')) {
+      const due = body.dueAt ? new Date(body.dueAt) : null
+      if (due && Number.isNaN(due.getTime())) return NextResponse.json({ error: 'Invalid due date.' }, { status: 400 })
+      updates.dueAt = due
+      changes.push('deadline')
+      await recordTicketEvent({ submissionId: id, actor: user, type: 'deadline', toValue: due?.toISOString() ?? null })
+    }
+
+    if (body.quote !== undefined && can(user.role, 'manage_tickets')) {
+      const quote = body.quote || {}
+      const config = await loadPricingConfig()
+      const result = computeQuote(config, {
+        lane: String(quote.lane || ticket.serviceType),
+        hours: quote.hours ?? null,
+        pages: quote.pages ?? null,
+        deadline: quote.deadline ?? ticket.urgency,
+        academicLevel: quote.academicLevel,
+        citationAudit: quote.citationAudit,
+      })
+      updates.priceGhs = result.total.toFixed(2)
+      updates.quoteLane = result.lane
+      updates.quoteHours = result.unit === 'hours' ? result.volume.toFixed(2) : null
+      updates.quotePages = result.unit !== 'hours' ? result.volume.toFixed(2) : null
+      updates.quoteDeadline = result.deadline
+      updates.quoteBreakdown = { ...result.breakdown, low: result.low, high: result.high, total: result.total, computedAt: new Date().toISOString() }
+      updates.status = ticket.status && /pending quote/i.test(ticket.status) ? 'Quoted' : (updates.status ?? ticket.status)
+      changes.push('quote')
+      await recordTicketEvent({ submissionId: id, actor: user, type: 'quote', toValue: `GHS ${result.total}`, detail: `${result.lane}, ${result.volume} ${result.unit}, ${result.deadline}` })
+      if (body.markSent) {
+        updates.quoteSentAt = new Date()
+        await recordTicketEvent({ submissionId: id, actor: user, type: 'quote_sent', detail: `GHS ${result.total} sent to client` })
+        changes.push('quote_sent')
+      }
+    }
+
+    if (body.handoffNote !== undefined) {
+      updates.handoffNote = typeof body.handoffNote === 'string' ? body.handoffNote.trim().slice(0, 4000) : null
+      changes.push('handoff')
+      await recordTicketEvent({ submissionId: id, actor: user, type: 'handoff', detail: 'Handoff note updated' })
+    }
+
+    if (!changes.length) return NextResponse.json({ error: 'Nothing to update.' }, { status: 400 })
+
+    await db.update(submissions).set(updates).where(eq(submissions.id, id))
+    const updated = await loadTicket(id)
+    await audit({ actor: user, action: 'ticket.update', entity: 'submission', entityId: id, detail: { changes }, request })
+    return NextResponse.json({ ok: true, ticket: updated })
+  } catch (error) {
+    console.error('Ticket update failed:', error)
+    return NextResponse.json({ error: 'Could not update this ticket.' }, { status: 500 })
+  }
+}

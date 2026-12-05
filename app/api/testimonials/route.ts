@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { testimonials } from '@/lib/db/schema'
-import { getStaffUser, isAdmin } from '@/lib/auth'
+import { getStaffUser } from '@/lib/auth'
+import { can } from '@/lib/authz'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
   const wantAll = new URL(request.url).searchParams.get('all') === '1'
   if (wantAll) {
     const user = await getStaffUser()
-    if (!user || !isAdmin(user.role)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+    if (!user || !can(user.role, 'manage_tickets')) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
     const rows = await db.select().from(testimonials).orderBy(desc(testimonials.createdAt)).limit(300)
     return NextResponse.json(rows)
   }
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
 // Admin: moderate. { id, action: 'approve' | 'hide' | 'delete' }
 export async function PATCH(request: Request) {
   const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+  if (!user || !can(user.role, 'manage_tickets')) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
   const body = await request.json().catch(() => null)
   const id = Number(body?.id)
   const action = clean(body?.action, 20)

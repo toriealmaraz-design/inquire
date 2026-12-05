@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { eq, asc } from 'drizzle-orm'
-import { requireSuperAdmin } from '@/lib/auth'
+import { guard } from '@/lib/authz-server'
+import { can } from '@/lib/authz'
+import { audit } from '@/lib/audit'
 import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
 import { isField, fieldLabel } from '@/lib/fields'
@@ -19,9 +21,8 @@ const ROLE_LABEL: Record<string, string> = {
 export const runtime = 'nodejs'
 
 export async function GET() {
-  if (!await requireSuperAdmin()) {
-    return NextResponse.json({ error: 'Super admin access required.' }, { status: 403 })
-  }
+  const allowed = await guard('manage_users')
+  if (!allowed.ok) return allowed.response
 
   const rows = await db
     .select({
@@ -43,9 +44,9 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  if (!await requireSuperAdmin()) {
-    return NextResponse.json({ error: 'Super admin access required.' }, { status: 403 })
-  }
+  const allowed = await guard('manage_users')
+  if (!allowed.ok) return allowed.response
+  const me = allowed.user
 
   const body = await request.json().catch(() => null)
   const id = Number(body?.id)
@@ -58,6 +59,12 @@ export async function PATCH(request: Request) {
 
   const [before] = await db.select({ status: users.status, role: users.role, field: users.field, email: users.email, name: users.name }).from(users).where(eq(users.id, id)).limit(1)
   if (!before) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
+
+  // Only the owner can grant ownership or touch the owner account.
+  const owner = can(me.role, 'export_users')
+  if (!owner && (before.role === 'super_admin' || body?.role === 'super_admin')) {
+    return NextResponse.json({ error: 'Only the owner can change an owner account.' }, { status: 403 })
+  }
 
   // pending -> active (approve) | rejected (reject); active -> disabled (removed / sacked)
   if (typeof body?.status === 'string' && ['pending', 'active', 'disabled', 'rejected'].includes(body.status)) {
@@ -92,6 +99,8 @@ export async function PATCH(request: Request) {
     })
 
   if (!updated) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
+
+  await audit({ actor: me, action: 'user.update', entity: 'user', entityId: id, detail: { before, after: { role: updated.role, status: updated.status, field: updated.field } }, request })
 
   // Tell the user about changes to their own account (in-app bell + push).
   try {

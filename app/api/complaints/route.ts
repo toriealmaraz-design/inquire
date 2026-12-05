@@ -3,7 +3,8 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/lib/db'
 import { complaints, users } from '@/lib/db/schema'
-import { ADMIN_ROLES, getStaffUser, isAdmin } from '@/lib/auth'
+import { ADMIN_ROLES, getStaffUser } from '@/lib/auth'
+import { can } from '@/lib/authz'
 import { sendPush } from '@/lib/push'
 import { COMPLAINT_CATEGORIES } from '@/lib/fields'
 
@@ -20,7 +21,7 @@ const str = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0
 export async function GET(request: Request) {
   const user = await getStaffUser()
   if (!user) return NextResponse.json({ error: 'Staff sign-in required.' }, { status: 403 })
-  const mine = new URL(request.url).searchParams.get('mine') === '1' || !isAdmin(user.role)
+  const mine = new URL(request.url).searchParams.get('mine') === '1' || !can(user.role, 'view_clients')
   const rows = await db
     .select({
       id: complaints.id, category: complaints.category, subject: complaints.subject, body: complaints.body,
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
 // Admins: update status / reply. The person who lodged it is notified.
 export async function PATCH(request: Request) {
   const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+  if (!user || !can(user.role, 'manage_tickets')) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
   const b = await request.json().catch(() => null)
   const id = Number(b?.id)
   if (!Number.isInteger(id)) return NextResponse.json({ error: 'Invalid complaint.' }, { status: 400 })

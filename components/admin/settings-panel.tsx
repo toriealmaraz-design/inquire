@@ -1,0 +1,164 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Bell, Check, Loader2, RotateCcw, Save, Wallet } from 'lucide-react'
+import { ErrorState, LoadingState, input, label, panel, primaryButton, secondaryButton } from '@/components/admin/ui'
+import type { PricingConfig } from '@/lib/quote'
+import type { NotificationConfig } from '@/lib/notifications'
+
+export function SettingsPanel() {
+  const [pricing, setPricing] = useState<PricingConfig | null>(null)
+  const [defaults, setDefaults] = useState<{ pricingConfig: PricingConfig; notificationConfig: NotificationConfig } | null>(null)
+  const [notifications, setNotifications] = useState<NotificationConfig | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  const load = () => {
+    setLoading(true)
+    setError('')
+    fetch('/api/admin/settings')
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data.error || 'Could not load settings.')
+        setPricing(data.pricingConfig)
+        setNotifications(data.notificationConfig)
+        setDefaults(data.defaults)
+      })
+      .catch((caught) => setError(caught instanceof Error ? caught.message : 'Could not load settings.'))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(load, [])
+
+  const save = async () => {
+    if (!pricing || !notifications) return
+    setBusy(true)
+    setNotice('')
+    try {
+      const response = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pricingConfig: pricing, notificationConfig: notifications }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not save settings.')
+      setPricing(data.pricingConfig)
+      setNotifications(data.notificationConfig)
+      setNotice('Settings saved. New quotes and alerts use these values immediately.')
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : 'Could not save settings.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const updateCategory = (index: number, key: 'lowRate' | 'highRate', value: string) => {
+    if (!pricing) return
+    const next = structuredClone(pricing)
+    next.categories[index][key] = Number(value)
+    setPricing(next)
+  }
+
+  const updateDeadline = (index: number, value: string) => {
+    if (!pricing) return
+    const next = structuredClone(pricing)
+    next.deadlines[index].multiplier = Number(value)
+    setPricing(next)
+  }
+
+  const updateLevel = (level: string, value: string) => {
+    if (!pricing) return
+    setPricing({ ...pricing, levels: { ...pricing.levels, [level]: Number(value) } })
+  }
+
+  return (
+    <div className="mt-6 flex flex-col gap-4">
+      <section className={`${panel} p-5`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-white">Pricing and notifications</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">Change rates, deadline multipliers, and alert options without touching code. The quote builder and public estimator read the same values.</p>
+          </div>
+          <div className="flex gap-2">
+            {defaults && <button type="button" onClick={() => setPricing(defaults.pricingConfig)} className={secondaryButton}><RotateCcw className="size-4" /> Reset pricing</button>}
+            <button type="button" onClick={save} disabled={busy || !pricing || !notifications} className={primaryButton}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save settings</button>
+          </div>
+        </div>
+        {notice && <p role="status" className="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-xs text-cyan-100">{notice}</p>}
+      </section>
+
+      {loading ? <LoadingState label="Loading settings…" /> : error ? <ErrorState message={error} onRetry={load} /> : pricing && notifications ? (
+        <>
+          <section className={`${panel} p-5`}>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-white"><Wallet className="size-4 text-cyan-300" /> Lane rates</h3>
+            <p className="mt-1 text-xs text-slate-400">GHS per unit. The total is rate × volume × level × deadline multiplier, rounded like the public estimator.</p>
+            <div className="mt-4 max-w-full overflow-x-auto">
+              <table className="w-full min-w-[620px] border-collapse text-left text-sm">
+                <caption className="sr-only">Editable pricing rates per lane</caption>
+                <thead><tr className="border-b border-white/10 text-[10px] uppercase tracking-[.12em] text-slate-500"><th scope="col" className="py-2 pr-4">Lane</th><th scope="col" className="py-2 pr-4">Unit</th><th scope="col" className="py-2 pr-4">Low rate</th><th scope="col" className="py-2 pr-4">High rate</th></tr></thead>
+                <tbody>
+                  {pricing.categories.map((category, index) => (
+                    <tr key={category.id} className="border-b border-white/[.06]">
+                      <td className="py-2 pr-4"><span className="block font-semibold text-white">{category.title}</span><span className="block text-[10px] capitalize text-slate-500">{category.track}</span></td>
+                      <td className="py-2 pr-4 text-xs capitalize text-slate-400">{category.unit}</td>
+                      <td className="py-2 pr-4"><input type="number" min="0" step="0.5" value={category.lowRate} aria-label={`${category.title} low rate`} onChange={(event) => updateCategory(index, 'lowRate', event.target.value)} className={`${input} !h-10 w-24`} /></td>
+                      <td className="py-2 pr-4"><input type="number" min="0" step="0.5" value={category.highRate} aria-label={`${category.title} high rate`} onChange={(event) => updateCategory(index, 'highRate', event.target.value)} className={`${input} !h-10 w-24`} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <label><span className={label}>Max volume per quote</span><input type="number" min="1" max="200" value={pricing.maxVolume} onChange={(event) => setPricing({ ...pricing, maxVolume: Number(event.target.value) })} className={`${input} mt-1`} /></label>
+              <label><span className={label}>Citation audit add-on (GHS)</span><input type="number" min="0" value={pricing.citationAudit} onChange={(event) => setPricing({ ...pricing, citationAudit: Number(event.target.value) })} className={`${input} mt-1`} /></label>
+            </div>
+          </section>
+
+          <section className={`${panel} p-5`}>
+            <h3 className="text-sm font-bold text-white">Deadline multipliers</h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              {pricing.deadlines.map((deadline, index) => (
+                <label key={deadline.value}><span className={label}>{deadline.value}</span><input type="number" min="0.1" max="5" step="0.05" value={deadline.multiplier} aria-label={`${deadline.value} multiplier`} onChange={(event) => updateDeadline(index, event.target.value)} className={`${input} mt-1`} /></label>
+              ))}
+            </div>
+            <h3 className="mt-5 text-sm font-bold text-white">Academic level multipliers</h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {Object.entries(pricing.levels).map(([level, value]) => (
+                <label key={level}><span className={label}>{level}</span><input type="number" min="0.1" max="5" step="0.05" value={value} aria-label={`${level} multiplier`} onChange={(event) => updateLevel(level, event.target.value)} className={`${input} mt-1`} /></label>
+              ))}
+            </div>
+          </section>
+
+          <section className={`${panel} p-5`}>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-white"><Bell className="size-4 text-cyan-300" /> Deadline alerts</h3>
+            <p className="mt-1 text-xs text-slate-400">Dashboard alerts are always on. WhatsApp and email are optional and require a webhook or recipient list.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[
+                { key: 'deadline24h', label: 'Warn 24 hours before due' },
+                { key: 'deadline6h', label: 'Warn 6 hours before due' },
+                { key: 'email', label: 'Send email alerts' },
+                { key: 'whatsapp', label: 'Send WhatsApp alerts' },
+                { key: 'weeklyDigest', label: 'Weekly digest' },
+              ].map((option) => (
+                <label key={option.key} className="flex min-h-11 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-slate-200">
+                  <input type="checkbox" checked={Boolean(notifications[option.key as keyof NotificationConfig])} onChange={(event) => setNotifications({ ...notifications, [option.key]: event.target.checked })} className="size-4 accent-cyan-400" />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label><span className={label}>Email recipients (comma separated)</span><input value={notifications.recipients} onChange={(event) => setNotifications({ ...notifications, recipients: event.target.value })} placeholder="ops@example.com" className={`${input} mt-1`} /></label>
+              <label><span className={label}>WhatsApp webhook URL</span><input value={notifications.whatsappWebhook} onChange={(event) => setNotifications({ ...notifications, whatsappWebhook: event.target.value })} placeholder="https://…" className={`${input} mt-1`} /></label>
+            </div>
+          </section>
+
+          <div className="flex justify-end">
+            <button type="button" onClick={save} disabled={busy} className={primaryButton}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Save settings</button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+}

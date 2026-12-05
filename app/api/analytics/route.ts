@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { getStaffUser, isAdmin } from '@/lib/auth'
+import { guard } from '@/lib/authz-server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -11,8 +11,8 @@ const many = async <T,>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows
 
 // Admin overview analytics. All money in GHS.
 export async function GET() {
-  const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+  const allowed = await guard('view_reports')
+  if (!allowed.ok) return allowed.response
 
   try {
     const [totals, money, timing, daily, byField, urgency, chats, response, staff, topAgents, misses] = await Promise.all([

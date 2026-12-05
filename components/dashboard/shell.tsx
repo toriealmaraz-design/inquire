@@ -96,7 +96,7 @@ export function DashboardShell({
                     onClick={() => select(item.label)}
                     aria-current={current ? 'page' : undefined}
                     title={item.hint || item.label}
-                    className={`group relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition ${
+                    className={`portal-focus group relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
                       current
                         ? 'bg-[#00F0FF]/10 font-semibold text-[#F8FAFC]'
                         : 'text-[#94A3B8] hover:bg-white/[.04] hover:text-[#F8FAFC]'
@@ -201,7 +201,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-[1400px] px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
           <section className="relative overflow-hidden rounded-3xl border border-[#1B2A40] bg-[#0A0F1C]/80 p-5 shadow-[0_24px_80px_-48px_rgba(0,240,255,0.5)] sm:p-6 lg:p-7">
             <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#00F0FF]/10 blur-3xl" aria-hidden="true" />
             <div className="pointer-events-none absolute inset-0 opacity-[.18]" style={{ backgroundImage: 'linear-gradient(rgba(0,240,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(0,240,255,.12) 1px, transparent 1px)', backgroundSize: '48px 48px' }} aria-hidden="true" />
@@ -226,6 +226,43 @@ export function DashboardShell({
           </footer>
         </main>
       </div>
+
+      {/* Mobile bottom tab bar replaces the rail on small screens. */}
+      <nav aria-label={`${product} quick navigation`} className="fixed inset-x-0 bottom-0 z-40 border-t border-[#1B2A40] bg-[#0A0F1C]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${Math.min(4, nav.length) + 1}, minmax(0, 1fr))` }}>
+          {nav.slice(0, 4).map((item) => {
+            const Icon = item.icon
+            const current = item.label === active
+            return (
+              <li key={`bottom-${item.label}`}>
+                <button
+                  type="button"
+                  onClick={() => select(item.label)}
+                  aria-current={current ? 'page' : undefined}
+                  className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00F0FF] ${current ? 'text-[#00F0FF]' : 'text-[#94A3B8]'}`}
+                >
+                  {current && <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[#00F0FF]" aria-hidden="true" />}
+                  <Icon className="size-5" />
+                  <span className="max-w-full truncate">{item.label}</span>
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-amber-300 text-[9px] font-bold text-[#060B14]">{item.badge > 9 ? '9+' : item.badge}</span>
+                  )}
+                </button>
+              </li>
+            )
+          })}
+          <li>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold text-[#94A3B8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00F0FF]"
+            >
+              <Menu className="size-5" />
+              More
+            </button>
+          </li>
+        </ul>
+      </nav>
     </div>
   )
 }

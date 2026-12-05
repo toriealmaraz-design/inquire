@@ -1,6 +1,7 @@
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { redirect } from 'next/navigation'
-import { needsOnboarding, getPageUser, isAdmin } from '@/lib/auth'
+import { needsOnboarding, getPageUser } from '@/lib/auth'
+import { isStaffRole, permissionsFor } from '@/lib/authz'
 import { DashboardClient } from './client'
 import { SignOutButton } from './signout-button'
 
@@ -63,12 +64,13 @@ export default async function DashboardPage() {
     redirect('/agent/dashboard')
   }
 
-  // Admin roles - show dashboard
-  if (!isAdmin(role)) {
+  // Owner, admin, or specialist only.
+  if (!isStaffRole(role)) {
     redirect('/auth/signin')
   }
+  const permissions = permissionsFor(role)
 
-  return <DashboardClient user={{
+  return <DashboardClient permissions={permissions} user={{
     id: String(user.id),
     name: user.name,
     email: user.email,
