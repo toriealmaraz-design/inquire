@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { Activity, ChevronDown, Clock3, MessageCircle, Radio } from 'lucide-react'
 import { hasStaff, usePresence } from '@/lib/presence'
 import { openCommandBar } from '@/components/command-bar'
+import { isDashboardPath } from '@/lib/dashboard-route'
 
 const ghanaTime = () =>
   new Intl.DateTimeFormat('en-GB', {
@@ -15,6 +17,7 @@ const ghanaTime = () =>
 
 /** Compact operations readout: Ghana time, live specialist status, command access. */
 export function NexusHud() {
+  const pathname = usePathname()
   const [time, setTime] = useState('')
   const [expanded, setExpanded] = useState(false)
   const { state } = usePresence()
@@ -25,6 +28,9 @@ export function NexusHud() {
     const timer = window.setInterval(() => setTime(ghanaTime()), 1000)
     return () => window.clearInterval(timer)
   }, [])
+
+  // Dashboards use their own rail and top bar; the floating command HUD only belongs on public pages.
+  if (isDashboardPath(pathname)) return null
 
   return (
     <div className="fixed bottom-4 left-4 z-40 flex flex-col items-start gap-2">

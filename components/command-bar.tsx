@@ -1,9 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { ArrowRight, CircleHelp, FileText, KeyRound, MessageCircle, Route, Search, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { isDashboardPath } from '@/lib/dashboard-route'
 
 export const COMMAND_EVENT = 'nexus:command'
 
@@ -33,6 +34,8 @@ const COMMANDS: Command[] = [
 /** Keyboard-first site navigation. Opens with ⌘K / Ctrl+K or the Nexus HUD chip. */
 export function CommandBar() {
   const router = useRouter()
+  const pathname = usePathname()
+  const hidden = isDashboardPath(pathname)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -47,6 +50,7 @@ export function CommandBar() {
   }, [])
 
   useEffect(() => {
+    if (hidden) return
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -65,7 +69,15 @@ export function CommandBar() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener(COMMAND_EVENT, onOpen)
     }
-  }, [])
+  }, [hidden])
+
+  useEffect(() => {
+    if (hidden) {
+      setOpen(false)
+      setQuery('')
+      setActive(0)
+    }
+  }, [hidden])
 
   useEffect(() => {
     if (!open) return
@@ -86,7 +98,7 @@ export function CommandBar() {
 
   useEffect(() => setActive(0), [query])
 
-  if (!open) return null
+  if (hidden || !open) return null
 
   const go = (command: Command) => {
     setOpen(false)

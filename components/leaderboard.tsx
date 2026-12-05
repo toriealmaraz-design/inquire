@@ -2,7 +2,7 @@
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { useEffect, useState } from 'react'
-import { Trophy, ArrowUpCircle } from 'lucide-react'
+import { Trophy, ArrowUpCircle, Medal } from 'lucide-react'
 import { fieldLabel } from '@/lib/fields'
 
 type Entry = {
@@ -104,8 +104,15 @@ export function Leaderboard({ compact = false }: { compact?: boolean }) {
                   e.isMe ? 'border-cyan-400/40 bg-cyan-400/10' : top3 ? 'border-amber-300/20 bg-amber-300/[0.06]' : 'border-white/10 bg-white/5'
                 }`}
               >
-                <span className={`w-8 text-center text-lg font-bold ${top3 ? MEDALS[e.rank - 1] : 'text-slate-500'}`}>
-                  {top3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : e.rank}
+                <span className={`flex w-8 justify-center text-lg font-bold ${top3 ? MEDALS[e.rank - 1] : 'text-slate-500'}`}>
+                  {top3 ? (
+                    <>
+                      <span className="sr-only">{['Gold', 'Silver', 'Bronze'][e.rank - 1]} medal</span>
+                      <Medal className={`size-[22px] ${MEDALS[e.rank - 1]}`} aria-hidden />
+                    </>
+                  ) : (
+                    e.rank
+                  )}
                 </span>
                 {e.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element

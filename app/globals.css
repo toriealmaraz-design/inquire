@@ -463,3 +463,73 @@
     animation: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Monthly referral leaderboard                                        */
+/* Brand-scoped tokens. HSL values stay comma-separated so they can be  */
+/* reused directly in hsl(var(--token)) and hsla-style overrides.       */
+/* ------------------------------------------------------------------ */
+.referral-leaderboard {
+  --rl-background: 222, 50%, 4%;
+  --rl-foreground: 210, 40%, 98%;
+  --rl-card: 222, 47%, 7%;
+  --rl-secondary: 220, 38%, 9%;
+  --rl-muted: 220, 35%, 12%;
+  --rl-muted-foreground: 215, 20%, 65%;
+  --rl-border: 215, 40%, 18%;
+  --rl-primary: 183, 100%, 50%;
+  --rl-primary-foreground: 222, 50%, 4%;
+  --rl-accent: 185, 70%, 12%;
+  --rl-accent-foreground: 183, 100%, 80%;
+  --rl-gold: 38, 92%, 50%;
+  --rl-silver: 215, 20%, 65%;
+  --rl-bronze: 24, 70%, 50%;
+  --rl-radius: 0.75rem;
+}
+
+@keyframes rl-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rl-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.38);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(0, 240, 255, 0);
+  }
+}
+
+@keyframes rl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rl-row-enter {
+  animation: rl-row-in 0.35s ease-out both;
+}
+
+.rl-pulse {
+  animation: rl-pulse 2s ease-in-out infinite;
+}
+
+.rl-refresh-spin {
+  animation: rl-spin 0.6s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rl-row-enter,
+  .rl-pulse,
+  .rl-refresh-spin {
+    animation: none !important;
+  }
+}

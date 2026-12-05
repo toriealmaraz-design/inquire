@@ -8,7 +8,7 @@ import { ArrowUpRight, BarChart3, FileText, Clock3, Copy, Check, Wallet, Network
 import { PushPrompt } from '@/components/push-prompt'
 import { NotificationBell } from '@/components/notification-bell'
 import { Announcements } from '@/components/announcements'
-import { Leaderboard } from '@/components/leaderboard'
+import { ReferralLeaderboardLive } from '@/components/referral-leaderboard-live'
 import { RoleWatcher } from '@/components/role-watcher'
 import { QrPosterButton } from '@/components/agent/qr-poster'
 import { PromoLinks } from '@/components/agent/promo-links'
@@ -380,7 +380,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Money</p>
             <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Payouts and standing</h2>
-            <p className="mt-1 text-xs text-[#94A3B8]">Withdrawal history, the agent leaderboard, and announcements.</p>
+            <p className="mt-1 text-xs text-[#94A3B8]">Withdrawal history, the monthly referral contest, and announcements.</p>
           </div>
         </div>
 
@@ -390,7 +390,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
           agentName={user.name || ''}
         />
 
-        <div className="mt-4"><Leaderboard compact /></div>
+        <div className="mt-4"><ReferralLeaderboardLive currentUserName={user.name || ''} onInvite={() => document.getElementById('agent-referrals')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /></div>
 
         <div className="mt-4"><Announcements role={user.role} field={user.field} limit={5} /></div>
       </section>
