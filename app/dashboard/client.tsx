@@ -34,6 +34,7 @@ import { ReportsPanel } from '@/components/admin/reports-panel'
 import { InsightsPanels } from '@/components/admin/insights-panels'
 import { SpecialistPayoutsPanel } from '@/components/admin/payouts-panel'
 import { RatingsPanel } from '@/components/admin/ratings-panel'
+import { AgentsPanel } from '@/components/admin/agents-panel'
 import { ExportsPanel } from '@/components/admin/exports-panel'
 import { InboxesPanel } from '@/components/admin/inboxes-panel'
 import { AuditPanel } from '@/components/admin/audit-panel'
@@ -74,6 +75,7 @@ import {
   UserCheck,
   Inbox,
   ScrollText,
+  Bot,
 } from 'lucide-react'
 
 type User = {
@@ -314,6 +316,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
         'Announcements',
         ...(isSuperAdmin ? ['Settings'] : []),
         'Pricing & alerts',
+        'Agents',
       ]
 
   const navKey = nav.join('|')
@@ -520,6 +523,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
     Inboxes: 'Unread chats, testimonials, and complaints that need a reply.',
     'Audit log': 'Who did what, when, and from which IP.',
     'Pricing & alerts': 'Edit lane rates, deadline multipliers, and notification options.',
+    'Agents': 'AI agents: API key, kill switch, spend cap, runs and approvals.',
     'My tickets': 'Tickets assigned to you. Update status and share handoff notes.',
   }
   const navIcons: Record<string, typeof BarChart3> = {
@@ -541,6 +545,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
     Complaints: MessageSquareWarning,
     Feedback: Star,
     'Pricing & alerts': Settings2,
+    'Agents': Bot,
   }
   const navItems = nav.map((label) => ({
     label,
@@ -641,6 +646,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {tab === 'Inboxes' && hasCap('view_clients') && <InboxesPanel onNavigate={(next) => nav.includes(next) && setTab(next)} />}
           {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}
           {tab === 'Pricing & alerts' && hasCap('manage_settings') && <SettingsPanel />}
+          {tab === 'Agents' && hasCap('manage_settings') && <AgentsPanel canEdit={permissions.principal === 'owner'} />}
 
           {/* User Management Tab (Super Admin only) */}
           {tab === 'User Management' && isSuperAdmin && (

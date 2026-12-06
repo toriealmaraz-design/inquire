@@ -770,3 +770,76 @@ grant select on public.ticket_ratings to authenticated;
 drop policy if exists ticket_ratings_select_staff on public.ticket_ratings;
 create policy ticket_ratings_select_staff on public.ticket_ratings for select to authenticated
   using (public.is_staff());
+
+-- ---------------------------------------------------------------------------
+-- 18. AI agents (shared infrastructure): run log, suggestions, digests,
+--     server-only secrets, agent config. Idempotent — safe to re-run.
+-- agent_secrets intentionally has NO policies/grants for anon or
+-- authenticated: only the server (postgres) role can read the API key.
+-- ---------------------------------------------------------------------------
+alter table public.settings add column if not exists agent_config jsonb;
+
+create table if not exists public.agent_runs (
+  id serial primary key,
+  agent varchar(40) not null,
+  user_id integer references public.users(id) on delete set null,
+  input_summary text,
+  tools jsonb,
+  output_summary text,
+  model varchar(120),
+  tokens_in integer,
+  tokens_out integer,
+  cost_usd numeric(10,6),
+  duration_ms integer,
+  status varchar(20) not null,
+  error text,
+  created_at timestamptz not null default now()
+);
+create index if not exists agent_runs_created_idx on public.agent_runs(created_at desc);
+create index if not exists agent_runs_agent_idx on public.agent_runs(agent, created_at desc);
+
+create table if not exists public.agent_suggestions (
+  id serial primary key,
+  agent varchar(40) not null,
+  submission_id integer references public.submissions(id) on delete cascade,
+  kind varchar(40) not null,
+  payload jsonb not null,
+  status varchar(20) not null default 'pending',
+  created_by integer references public.users(id) on delete set null,
+  decided_by integer references public.users(id) on delete set null,
+  decided_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists agent_suggestions_status_idx on public.agent_suggestions(status, created_at desc);
+
+create table if not exists public.morning_digests (
+  id serial primary key,
+  digest_date date not null unique,
+  content text not null,
+  stats jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.agent_secrets (
+  id serial primary key,
+  key varchar(80) not null unique,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.agent_runs enable row level security;
+alter table public.agent_suggestions enable row level security;
+alter table public.morning_digests enable row level security;
+alter table public.agent_secrets enable row level security;
+revoke all on public.agent_secrets from anon, authenticated;
+
+grant select on public.agent_runs, public.agent_suggestions, public.morning_digests to authenticated;
+drop policy if exists agent_runs_select_staff on public.agent_runs;
+create policy agent_runs_select_staff on public.agent_runs for select to authenticated
+  using (public.is_staff());
+drop policy if exists agent_suggestions_select_staff on public.agent_suggestions;
+create policy agent_suggestions_select_staff on public.agent_suggestions for select to authenticated
+  using (public.is_staff());
+drop policy if exists morning_digests_select_staff on public.morning_digests;
+create policy morning_digests_select_staff on public.morning_digests for select to authenticated
+  using (public.is_staff());

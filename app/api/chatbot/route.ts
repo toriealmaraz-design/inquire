@@ -3,6 +3,7 @@ import { asc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { chatbotReplies, settings } from '@/lib/db/schema'
 import { requireSuperAdmin } from '@/lib/auth'
+import { getGatewayApiKey, loadAgentConfig } from '@/lib/agents/shared'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -14,15 +15,22 @@ export async function GET(request: Request) {
   try {
     const [rows, [cfg]] = await Promise.all([
       db.select().from(chatbotReplies).orderBy(asc(chatbotReplies.sort), asc(chatbotReplies.id)),
-      db.select({ greeting: settings.chatGreeting, awayMessage: settings.chatAwayMessage, autoReplyEnabled: settings.autoReplyEnabled }).from(settings).where(eq(settings.id, 1)).limit(1),
+      db.select({ greeting: settings.chatGreeting, awayMessage: settings.chatAwayMessage, autoReplyEnabled: settings.autoReplyEnabled, whatsappNumber: settings.whatsappNumber }).from(settings).where(eq(settings.id, 1)).limit(1),
     ])
     const replies = (admin ? rows : rows.filter((r) => r.enabled)).map((r) => ({
       id: r.id, question: r.question, keywords: r.keywords, reply: r.reply, enabled: r.enabled,
     }))
-    return NextResponse.json({ greeting: cfg?.greeting ?? '', awayMessage: cfg?.awayMessage ?? '', autoReplyEnabled: cfg?.autoReplyEnabled ?? true, replies })
+    let agentEnabled = false
+    try {
+      const agentCfg = await loadAgentConfig()
+      agentEnabled = agentCfg.enabled && agentCfg.agents.intake.enabled && !!(await getGatewayApiKey())
+    } catch {}
+    const waDigits = (cfg?.whatsappNumber || '').replace(/\D/g, '')
+    const whatsappUrl = waDigits.length >= 7 ? `https://wa.me/${waDigits}` : null
+    return NextResponse.json({ greeting: cfg?.greeting ?? '', awayMessage: cfg?.awayMessage ?? '', autoReplyEnabled: cfg?.autoReplyEnabled ?? true, replies, agentEnabled, whatsappUrl })
   } catch (error) {
     console.error('Chatbot GET failed:', error)
-    return NextResponse.json({ greeting: '', autoReplyEnabled: false, replies: [] })
+    return NextResponse.json({ greeting: '', autoReplyEnabled: false, replies: [], agentEnabled: false, whatsappUrl: null })
   }
 }
 

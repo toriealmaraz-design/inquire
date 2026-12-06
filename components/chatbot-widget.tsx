@@ -8,7 +8,8 @@ import { TICKET_RE } from '@/lib/fields'
 import { levelOf, ROLE_NAME, searchManual, type Level } from '@/lib/manual'
 
 type Reply = { id: number; question: string; keywords: string; reply: string }
-type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean }
+type QuoteCard = { service: string; unit: string; volume: number; deadline: string; low: number; high: number; total: number }
+type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; whatsappUrl?: string }
 
 const HISTORY_KEY = 'nexa_bot_history'
 // Nexa is available everywhere except the sign-in flow and the live-chat page itself.
@@ -27,6 +28,8 @@ export function ChatbotWidget() {
   const pathname = usePathname() || '/'
   const [open, setOpen] = useState(false)
   const [replies, setReplies] = useState<Reply[]>([])
+  const [agentEnabled, setAgentEnabled] = useState(false)
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null)
   const [me, setMe] = useState<Me | null>(null)
   const [lines, setLines] = useState<Line[]>([])
   const [input, setInput] = useState('')
@@ -38,7 +41,7 @@ export function ChatbotWidget() {
   const level: Level = levelOf(me?.role)
   const welcome: Line = staff
     ? { from: 'bot', text: `Hi! I'm Nexa, your ${ROLE_NAME[level]} assistant. Ask me how to do anything in your dashboard — assignments, commission, assigning jobs, payments, settings — and I'll answer from the staff manual for your role.` }
-    : { from: 'bot', text: "Hi! I'm Nexa, the Gemini Nexus assistant. Ask me about prices, deadlines, files or payment, type your ticket number (like AC-2610-001) to check a brief, or pick a question below." }
+    : { from: 'bot', text: "Hi! I'm Nexa, the AI assistant for Gemini Nexus. Ask me about prices, deadlines, files or payment, type your ticket number (like AC-2610-001) to check a brief, or pick a question below." }
 
   // Who's using Nexa? (drives role-aware answers)
   useEffect(() => {
@@ -64,7 +67,11 @@ export function ChatbotWidget() {
 
   useEffect(() => {
     if (!open || replies.length) return
-    fetch('/api/chatbot').then((r) => (r.ok ? r.json() : { replies: [] })).then((d) => setReplies(d.replies || [])).catch(() => {})
+    fetch('/api/chatbot').then((r) => (r.ok ? r.json() : { replies: [] })).then((d) => {
+      setReplies(d.replies || [])
+      setAgentEnabled(!!d.agentEnabled)
+      setWhatsappUrl(d.whatsappUrl || null)
+    }).catch(() => {})
   }, [open, replies.length])
 
   useEffect(() => {
@@ -121,11 +128,72 @@ export function ChatbotWidget() {
     return { from: 'bot', text: "I'm not sure about that one. Our team can answer it in Live Chat. I'll pass your question along.", handoff: q }
   }
 
+  const askAgent = async (q: string, botIndex: number): Promise<boolean> => {
+    const history = [...lines, { from: 'me' as const, text: q }]
+      .filter((l) => l.text.trim())
+      .slice(-12)
+      .map((l) => ({ role: l.from === 'me' ? 'user' : 'assistant', content: l.text }))
+    let produced = false
+    const patch = (fn: (l: Line) => Line) => setLines((ls) => ls.map((l, i) => (i === botIndex ? fn(l) : l)))
+    try {
+      const res = await fetch('/api/chatbot/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history }),
+      })
+      if (!res.ok || !res.body) return false
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      const handle = (raw: string) => {
+        const line = raw.trim()
+        if (!line.startsWith('data:')) return
+        const payload = line.slice(5).trim()
+        if (payload === '[DONE]') return
+        let data: { type?: string; delta?: string; toolName?: string; output?: Record<string, unknown> }
+        try { data = JSON.parse(payload) } catch { return }
+        if (data.type === 'text-delta' && typeof data.delta === 'string') {
+          if (!produced) setTyping(false)
+          produced = true
+          patch((l) => ({ ...l, text: l.text + data.delta }))
+        } else if (data.type === 'tool-output-available' && data.output) {
+          produced = true
+          if (data.toolName === 'estimate_quote' && !data.output.error) patch((l) => ({ ...l, quote: data.output as unknown as QuoteCard }))
+          else if (data.toolName === 'create_draft_brief' && typeof data.output.ticketId === 'string') patch((l) => ({ ...l, draft: data.output as unknown as { ticketId: string; trackUrl: string } }))
+          else if (data.toolName === 'handoff_to_human' && typeof data.output?.whatsappUrl === 'string') { const url = data.output.whatsappUrl; patch((l) => ({ ...l, whatsappUrl: url })) }
+        } else if (data.type === 'error') {
+          throw new Error('agent stream error')
+        }
+      }
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const parts = buffer.split('\n')
+        buffer = parts.pop() || ''
+        for (const part of parts) handle(part)
+      }
+      if (buffer.trim()) handle(buffer)
+      return produced
+    } catch {
+      return produced
+    }
+  }
+
   const ask = async (text: string, picked?: Reply) => {
     const q = text.trim()
     if (!q || typing) return
     setInput('')
+    const botIndex = lines.length + 1
     setLines((l) => [...l, { from: 'me', text: q }])
+    if (!staff && !picked && agentEnabled) {
+      setLines((l) => [...l, { from: 'bot', text: '' }])
+      setTyping(true)
+      const ok = await askAgent(q, botIndex)
+      setTyping(false)
+      if (ok) return
+      setLines((l) => l.filter((_, i) => i !== botIndex))
+    }
     setTyping(true)
     const [reply] = await Promise.all([respond(q, picked), new Promise((r) => setTimeout(r, 350))])
     setTyping(false)
@@ -167,6 +235,23 @@ export function ChatbotWidget() {
               <div key={i} className={`flex ${l.from === 'me' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm leading-relaxed ${l.from === 'me' ? 'rounded-br-md bg-[#0c5f4a] text-white' : 'rounded-bl-md bg-[#0f2847] text-slate-100'}`}>
                   {l.text}
+                  {l.quote && (
+                    <span className="mt-2 block rounded-xl border border-cyan-300/30 bg-cyan-300/[0.08] px-3 py-2 text-xs leading-5">
+                      <span className="block font-bold text-cyan-100">{l.quote.service} · {l.quote.volume} {l.quote.unit} · {l.quote.deadline}</span>
+                      <span className="block text-slate-100">Estimate: GHS {l.quote.low.toLocaleString()}–{l.quote.high.toLocaleString()}</span>
+                      <span className="block text-slate-400">A specialist confirms the final quote.</span>
+                    </span>
+                  )}
+                  {l.draft && (
+                    <a href={l.draft.trackUrl} className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-center text-xs font-bold text-slate-950 hover:bg-cyan-300">
+                      <FileText className="size-3.5" /> Track draft brief {l.draft.ticketId}
+                    </a>
+                  )}
+                  {l.whatsappUrl && (
+                    <a href={l.whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-400/10 px-3 py-2 text-center text-xs font-bold text-emerald-100 hover:bg-emerald-400/20">
+                      <MessageCircle className="size-3.5" /> Talk to a person on WhatsApp
+                    </a>
+                  )}
                   {l.handoff !== undefined && (
                     <a href={`/chat?message=${encodeURIComponent(l.handoff)}`} className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-300">
                       <MessageCircle className="size-3.5" /> Continue in Live Chat
@@ -221,7 +306,15 @@ export function ChatbotWidget() {
                 <Send className="size-4" />
               </button>
             </form>
-            {!staff && <a href="/chat" className="mt-2 block text-center text-[11px] text-slate-400 hover:text-cyan-200">Prefer a person? Open Live Chat →</a>}
+            {!staff && (
+              <>
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px]">
+                  <a href="/chat" className="text-slate-400 hover:text-cyan-200">Prefer a person? Open Live Chat →</a>
+                  {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-emerald-200 hover:text-emerald-100"><MessageCircle className="mr-1 size-3.5" /> WhatsApp us</a>}
+                </div>
+                <p className="mt-1 text-center text-[10px] leading-4 text-slate-500">By creating a brief in this chat you agree to our <a href="/terms" target="_blank" rel="noreferrer" className="underline">Terms</a> &amp; <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Privacy Policy</a>.</p>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, numeric, pgTable, serial, text, timestamp, varchar, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { boolean, date, integer, jsonb, numeric, pgTable, serial, text, timestamp, varchar, type AnyPgColumn } from 'drizzle-orm/pg-core'
 
 // Users (supports Google OAuth and Email auth)
 export const users = pgTable('users', {
@@ -41,6 +41,7 @@ export const settings = pgTable('settings', {
   faviconUrl: text('favicon_url'),
   // Editable pricing and notification rules (see lib/quote.ts and lib/alerts.ts).
   operationsConfig: jsonb('operations_config'),
+  agentConfig: jsonb('agent_config'),
   pricingConfig: jsonb('pricing_config'),
   notificationConfig: jsonb('notification_config'),
   updatedAt: timestamp('updated_at').defaultNow(),
@@ -360,3 +361,57 @@ export const ticketRatings = pgTable('ticket_ratings', {
 })
 
 export type TicketRating = typeof ticketRatings.$inferSelect
+
+// AI agent run log (one row per model run; best-effort writes).
+export const agentRuns = pgTable('agent_runs', {
+  id: serial('id').primaryKey(),
+  agent: varchar('agent', { length: 40 }).notNull(),
+  userId: integer('user_id').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  inputSummary: text('input_summary'),
+  tools: jsonb('tools'),
+  outputSummary: text('output_summary'),
+  model: varchar('model', { length: 120 }),
+  tokensIn: integer('tokens_in'),
+  tokensOut: integer('tokens_out'),
+  costUsd: numeric('cost_usd', { precision: 10, scale: 6 }),
+  durationMs: integer('duration_ms'),
+  status: varchar('status', { length: 20 }).notNull(), // ok | error | blocked
+  error: text('error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Agent suggestions awaiting an admin decision (triage for now).
+export const agentSuggestions = pgTable('agent_suggestions', {
+  id: serial('id').primaryKey(),
+  agent: varchar('agent', { length: 40 }).notNull(),
+  submissionId: integer('submission_id').references((): AnyPgColumn => submissions.id, { onDelete: 'cascade' }),
+  kind: varchar('kind', { length: 40 }).notNull(),
+  payload: jsonb('payload').notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('pending'),
+  createdBy: integer('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  decidedBy: integer('decided_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Daily morning digest written by the digest agent.
+export const morningDigests = pgTable('morning_digests', {
+  id: serial('id').primaryKey(),
+  digestDate: date('digest_date').notNull().unique(),
+  content: text('content').notNull(),
+  stats: jsonb('stats'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Server-only secrets (e.g. AI gateway API key). No RLS policies and no
+// grants for anon/authenticated — only the postgres server role reads this.
+export const agentSecrets = pgTable('agent_secrets', {
+  id: serial('id').primaryKey(),
+  key: varchar('key', { length: 80 }).notNull().unique(),
+  value: text('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type AgentRun = typeof agentRuns.$inferSelect
+export type AgentSuggestion = typeof agentSuggestions.$inferSelect
+export type MorningDigest = typeof morningDigests.$inferSelect
