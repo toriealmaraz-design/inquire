@@ -1,5 +1,8 @@
 import { redirect } from 'next/navigation'
+import { eq } from 'drizzle-orm'
 import { needsOnboarding, getPageUser, canChat } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { payoutDetails } from '@/lib/db/schema'
 import { AgentDashboardClient } from './client'
 
 // Signed-in pages read cookies; never prerender them.
@@ -13,6 +16,12 @@ export default async function AgentDashboardPage() {
   if (user.status !== 'active') redirect('/dashboard')
   if (!canChat(user.role)) redirect('/dashboard')
 
+  let payoutLast3: string | null = null
+  try {
+    const [payout] = await db.select({ number: payoutDetails.number }).from(payoutDetails).where(eq(payoutDetails.userId, user.id)).limit(1)
+    if (payout?.number) payoutLast3 = payout.number.replace(/\D/g, '').slice(-3) || null
+  } catch {}
+
   return (
     <AgentDashboardClient
       user={{
@@ -22,6 +31,11 @@ export default async function AgentDashboardPage() {
         image: user.avatar,
         role: user.role,
         field: user.field,
+        referrerStatus: user.referrerStatus || 'none',
+        workerStatus: user.workerStatus || 'none',
+        profile: user.profile ?? null,
+        workerProfile: user.workerProfile ?? null,
+        payoutLast3,
       }}
     />
   )

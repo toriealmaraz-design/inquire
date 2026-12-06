@@ -11,7 +11,7 @@ import { OVERRIDE_RATE, netMargin, roundGhs, subAgentOverride } from '@/lib/comm
 import { missingQaChecks, parseQaChecklist } from '@/components/admin/qa-checklist-keys'
 import { canonicalUrgency } from '@/components/intake/pricing'
 import { sendPush } from '@/lib/push'
-import { notifyUsers } from '@/lib/notify'
+import { notifyUsers, notifyIfPref } from '@/lib/notify'
 import { detectIntegrityIssue } from '@/lib/integrity'
 import { TERMS_VERSION } from '@/lib/consent'
 import { runTriageSuggestion } from '@/lib/agents/triage'
@@ -280,6 +280,14 @@ export async function POST(request: Request) {
         .select({ id: users.id })
         .from(users)
         .where(and(eq(users.status, 'active'), inArray(users.role, ADMIN_ROLES), or(eq(users.role, 'super_admin'), eq(users.field, category))))
+      if (referredBy) {
+        await notifyIfPref(referredBy, 'briefFromLink', {
+          title: 'New brief from your link',
+          body: `${created.ticketId} · ${fieldLabel(category)} · ${clean(body.scope, 50)}`,
+          url: '/agent/dashboard',
+          tag: 'referral_brief',
+        })
+      }
       await notifyUsers(admins.map((a) => a.id), {
         title: `New brief: ${briefTitle({ title: clean(body.title, 120), briefDetails: clean(body.briefDetails, 1600), serviceType })}`,
         body: `${created.ticketId} · ${fieldLabel(category)} · ${clean(body.scope, 50)} · ${canonicalUrgency(clean(body.urgency, 50))}`,
@@ -562,6 +570,12 @@ export async function PATCH(request: Request) {
         .where(eq(submissions.id, id))
         .returning()
 
+      await notifyIfPref(agent.id, 'ticketAssigned', {
+        title: `New assignment: ${briefTitle(existing)}`,
+        body: `${existing.ticketId} · ${fieldLabel(existing.category)}`,
+        url: '/agent/dashboard',
+        tag: 'assignment',
+      })
       sendPush(
         { userIds: [agent.id] },
         { title: `New assignment: ${briefTitle(existing)}`, body: `${existing.ticketId} · price GHS ${price.toFixed(2)} · your commission GHS ${commission.toFixed(2)}`, url: '/agent/dashboard' }

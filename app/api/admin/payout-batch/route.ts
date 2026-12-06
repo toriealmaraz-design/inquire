@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { payoutDetails, submissions, users } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { agentDisplayLabel, momoFromProfile, roundGhs } from '@/lib/commission'
+import { notifyIfPref } from '@/lib/notify'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -139,8 +140,16 @@ export async function PATCH(request: Request) {
       .update(submissions)
       .set(changes)
       .where(eq(submissions.ticketId, ticketId))
-      .returning({ id: submissions.id, ticketId: submissions.ticketId })
+      .returning({ id: submissions.id, ticketId: submissions.ticketId, assignedTo: submissions.assignedTo })
     if (!updated) return NextResponse.json({ error: 'No ticket matches that identifier.' }, { status: 404 })
+    if (settlement !== undefined && settlement && updated.assignedTo) {
+      await notifyIfPref(updated.assignedTo, 'payoutSent', {
+        title: 'Payout sent',
+        body: `${updated.ticketId} payout settled${reference ? ` (${reference})` : ''}`,
+        url: '/agent/dashboard',
+        tag: 'payout',
+      })
+    }
     return NextResponse.json({ ok: true, ticketId: updated.ticketId, payoutReference: reference ?? null, settlementDate: settlement ?? null })
   } catch (error) {
     console.error('Payout reference update failed:', error)

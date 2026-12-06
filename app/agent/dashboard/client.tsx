@@ -4,9 +4,8 @@ import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { ArrowUpRight, BarChart3, FileText, Clock3, Copy, Check, Wallet, Network, Gift } from 'lucide-react'
+import { ArrowUpRight, BarChart3, Briefcase, FileText, Clock3, Copy, Check, Wallet, Network, Gift, Link2, PauseCircle, PlayCircle, Share2, Star, User } from 'lucide-react'
 import { PushPrompt } from '@/components/push-prompt'
-import { NotificationBell } from '@/components/notification-bell'
 import { Announcements } from '@/components/announcements'
 import { ReferralLeaderboardLive } from '@/components/referral-leaderboard-live'
 import { RoleWatcher } from '@/components/role-watcher'
@@ -21,6 +20,7 @@ import { CommissionBreakdown } from '@/components/agent/commission-breakdown'
 import { CampaignCards } from '@/components/agent/campaign-cards'
 import type { CommissionStage } from '@/lib/commission'
 import { urgencyLabel } from '@/components/intake/trust-terms'
+import { WHATSAPP_SHARE_TEMPLATE, TIKTOK_SHARE_CAPTION, fillShareTemplate } from '@/lib/share-kit'
 import { DashboardShell } from '@/components/dashboard/shell'
 import { StatCard } from '@/components/dashboard/stat-card'
 
@@ -31,6 +31,11 @@ type User = {
   image?: string | null
   role?: string | null
   field?: string | null
+  referrerStatus?: string | null
+  workerStatus?: string | null
+  profile?: unknown
+  workerProfile?: unknown
+  payoutLast3?: string | null
 }
 
 
@@ -44,6 +49,7 @@ type Earnings = {
   paidReferralTotalGhs: number
   totalEarned: number
   pendingEarnings: number
+  clicks?: number
   items: {
     id: number
     ticketId: string
@@ -84,6 +90,8 @@ export function AgentDashboardClient({ user }: { user: User }) {
   const [rosterError, setRosterError] = useState('')
   const [copied, setCopied] = useState(false)
   const [uplineCopied, setUplineCopied] = useState(false)
+  const [shareCopiedW, setShareCopiedW] = useState(false)
+  const [shareCopiedT, setShareCopiedT] = useState(false)
   const [origin, setOrigin] = useState('')
   const [activeSection, setActiveSection] = useState('Overview')
 
@@ -126,7 +134,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
       .catch((e) => setRosterError(e instanceof Error ? e.message : 'Could not load your roster.'))
   }, [])
 
-  const referralLink = earnings && origin ? `${origin}/?ref=${earnings.referralCode}` : ''
+  const referralLink = earnings && origin ? `${origin}/r/${earnings.referralCode}` : ''
   const inviteLink = earnings && origin ? `${origin}/onboarding?upline=${earnings.referralCode}` : ''
 
   const copy = async (text: string, done: (v: boolean) => void) => {
@@ -164,12 +172,16 @@ export function AgentDashboardClient({ user }: { user: User }) {
   }, [supabase, load])
 
   const firstName = user.name?.trim().split(/\s+/)[0]
+  const canRefer = user.referrerStatus === 'approved'
+  const canWork = user.workerStatus === 'approved'
   const sectionIds: Record<string, string> = {
     Overview: 'agent-overview',
     Referrals: 'agent-referrals',
     Network: 'agent-network',
     Assignments: 'agent-assignments',
     Payouts: 'agent-payouts',
+    'My work': 'agent-work',
+    Profile: 'agent-profile',
   }
   const handleNav = (label: string) => {
     setActiveSection(label)
@@ -184,16 +196,19 @@ export function AgentDashboardClient({ user }: { user: User }) {
       subtitle="Your assignments, referral earnings, and payout status in one place. Every figure here is tied to your verified agent account."
       nav={[
         { label: 'Overview', icon: BarChart3, hint: 'Earnings and streak' },
-        { label: 'Referrals', icon: Gift, hint: 'Share links and campaigns' },
-        { label: 'Network', icon: Network, hint: 'Sub-agents and overrides' },
+        ...(canRefer ? [
+          { label: 'Referrals', icon: Gift, hint: 'Share links and campaigns' },
+          { label: 'Network', icon: Network, hint: 'Sub-agents and overrides' },
+        ] : []),
+        ...(canWork ? [{ label: 'My work', icon: Briefcase, hint: 'Assigned tickets and fees' }] : []),
         { label: 'Assignments', icon: FileText, hint: 'Work assigned by admins' },
-        { label: 'Payouts', icon: Wallet, hint: 'Payment history' },
+        ...(canRefer ? [{ label: 'Payouts', icon: Wallet, hint: 'Payment history' }] : []),
+        { label: 'Profile', icon: User, hint: 'Modes, payout and preferences' },
       ]}
       active={activeSection}
       onSelect={handleNav}
       user={user}
       onSignOut={handleSignOut}
-      topbarExtra={<NotificationBell />}
       actions={
         <>
           <a href="/onboarding" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
@@ -231,7 +246,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
         />
       </section>
 
-      <section id="agent-referrals" className="scroll-mt-24">
+      <section id="agent-referrals" className={`scroll-mt-24 ${canRefer ? '' : 'hidden'}`}>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Growth</p>
@@ -268,10 +283,11 @@ export function AgentDashboardClient({ user }: { user: User }) {
                 </button>
               </div>
               <QrPosterButton link={referralLink} code={earnings.referralCode} name={user.name || ''} />
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {[
                   ['Briefs referred', String(earnings.referred)],
                   ['Paid jobs', String(earnings.paidCount)],
+                  ['Link clicks', String(earnings.clicks ?? 0)],
                   ['Commission', `${earnings.commissionPercent}%`],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-4">
@@ -290,7 +306,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
         </div>
       </section>
 
-      <section id="agent-network" className="scroll-mt-24">
+      <section id="agent-network" className={`scroll-mt-24 ${canRefer ? '' : 'hidden'}`}>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Team</p>
@@ -321,6 +337,8 @@ export function AgentDashboardClient({ user }: { user: User }) {
 
         <SubagentRoster roster={roster} error={rosterError} />
       </section>
+
+      {canWork && <WorkerSection />}
 
       <section id="agent-assignments" className="scroll-mt-24">
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
@@ -375,7 +393,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
         </details>
       </section>
 
-      <section id="agent-payouts" className="scroll-mt-24">
+      <section id="agent-payouts" className={`scroll-mt-24 ${canRefer ? '' : 'hidden'}`}>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Money</p>
@@ -394,6 +412,300 @@ export function AgentDashboardClient({ user }: { user: User }) {
 
         <div className="mt-4"><Announcements role={user.role} field={user.field} limit={5} /></div>
       </section>
+
+      {canRefer && (
+        <section id="agent-sharekit" className="scroll-mt-24">
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Share kit</p>
+              <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Ready-to-share messages</h2>
+              <p className="mt-1 text-xs text-[#94A3B8]">Guidance, structuring, debugging and formatting support — your link is already included.</p>
+            </div>
+          </div>
+          <div className={`${glass} mt-4 grid gap-4 rounded-3xl p-5 sm:p-6 lg:grid-cols-2`}>
+            <div>
+              <p className="flex items-center gap-2 text-sm font-bold text-white"><Share2 className="size-4 text-emerald-300" /> WhatsApp message</p>
+              <p className="mt-2 whitespace-pre-wrap rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm leading-6 text-slate-200">{fillShareTemplate(WHATSAPP_SHARE_TEMPLATE, referralLink)}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={() => copy(fillShareTemplate(WHATSAPP_SHARE_TEMPLATE, referralLink), setShareCopiedW)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-xs font-bold text-slate-950 hover:bg-cyan-200">
+                  {shareCopiedW ? <><Check className="size-4" /> Copied</> : <><Copy className="size-4" /> Copy message</>}
+                </button>
+                <a href={`https://wa.me/?text=${encodeURIComponent(fillShareTemplate(WHATSAPP_SHARE_TEMPLATE, referralLink))}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-300/10 px-4 text-xs font-bold text-emerald-100 hover:bg-emerald-300/20">
+                  <Share2 className="size-4" /> Share on WhatsApp
+                </a>
+              </div>
+            </div>
+            <div>
+              <p className="flex items-center gap-2 text-sm font-bold text-white"><Share2 className="size-4 text-violet-300" /> TikTok caption</p>
+              <p className="mt-2 whitespace-pre-wrap rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm leading-6 text-slate-200">{fillShareTemplate(TIKTOK_SHARE_CAPTION, referralLink)}</p>
+              <button type="button" onClick={() => copy(fillShareTemplate(TIKTOK_SHARE_CAPTION, referralLink), setShareCopiedT)} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-xs font-bold text-slate-950 hover:bg-cyan-200">
+                {shareCopiedT ? <><Check className="size-4" /> Copied</> : <><Copy className="size-4" /> Copy caption</>}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <ProfileSection user={user} />
     </DashboardShell>
   )
 }
+
+
+type WorkerTicket = {
+  id: number
+  ticketId: string
+  serviceType: string
+  category: string
+  title: string | null
+  status: string | null
+  dueAt: string | null
+  priceGhs: string | null
+  specialistFeeGhs: string | null
+  paidAt: string | null
+  payoutReference: string | null
+  settlementDate: string | null
+}
+
+function WorkerSection() {
+  const [data, setData] = useState<{ tickets: WorkerTicket[]; feesEarnedGhs: number; feesPaidGhs: number; feesAwaitingGhs: number; avgRating: number | null; ratingsCount: number } | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    fetch('/api/agent/tickets')
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(d.error || 'Could not load your work.')
+        setData(d)
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load your work.'))
+  }, [])
+
+  const now = Date.now()
+  return (
+    <section id="agent-work" className="scroll-mt-24">
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Delivery</p>
+          <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">My work</h2>
+          <p className="mt-1 text-xs text-[#94A3B8]">Tickets assigned to you, your specialist fees, and your rating.</p>
+        </div>
+      </div>
+      <div className={`${glass} mt-4 rounded-3xl p-5 sm:p-6`}>
+        {error ? (
+          <p role="alert" className="text-sm text-rose-300">{error}</p>
+        ) : !data ? (
+          <p className="text-sm text-slate-500">Loading your work…</p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              {[
+                ['Fees earned', `GHS ${data.feesEarnedGhs.toFixed(2)}`],
+                ['Settled', `GHS ${data.feesPaidGhs.toFixed(2)}`],
+                ['Awaiting settlement', `GHS ${data.feesAwaitingGhs.toFixed(2)}`],
+                ['Average rating', data.avgRating !== null ? `${data.avgRating.toFixed(2)} (${data.ratingsCount})` : 'No ratings yet'],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-[11px] text-slate-500">{label}</p>
+                  <p className="mt-2 text-lg font-bold tabular-nums">{value}</p>
+                </div>
+              ))}
+            </div>
+            {data.tickets.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-500">No tickets assigned yet. An admin will route work to you.</p>
+            ) : (
+              <ul className="mt-4 flex flex-col gap-3">
+                {data.tickets.map((t) => {
+                  const overdue = !!t.dueAt && !t.paidAt && new Date(t.dueAt).getTime() < now && !/delivered|paid/i.test(t.status || '')
+                  return (
+                    <li key={t.id} className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold text-white" title={t.title || ''}>{t.title || t.serviceType}</span>
+                          <span className="text-[11px] text-slate-500"><span className="font-mono text-cyan-300/80">{t.ticketId}</span> · {t.serviceType}</span>
+                        </span>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] ${t.paidAt ? 'bg-emerald-500/15 text-emerald-300' : overdue ? 'bg-rose-500/15 text-rose-300' : 'bg-amber-500/15 text-amber-300'}`}>{t.paidAt ? 'Paid' : overdue ? 'Overdue' : t.status || 'Pending'}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Due {t.dueAt ? new Date(t.dueAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'no deadline'}
+                        {t.specialistFeeGhs ? ` · fee GHS ${Number(t.specialistFeeGhs).toFixed(2)}` : ''}
+                        {t.settlementDate ? ' · settled' : t.paidAt ? ' · awaiting settlement' : ''}
+                      </p>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function ProfileSection({ user }: { user: User }) {
+  const profile = (user.profile && typeof user.profile === 'object' ? user.profile : {}) as Record<string, unknown>
+  const workerProfile = (user.workerProfile && typeof user.workerProfile === 'object' ? user.workerProfile : {}) as Record<string, unknown>
+  const prefs = (profile.notificationPrefs && typeof profile.notificationPrefs === 'object' ? profile.notificationPrefs : {}) as Record<string, unknown>
+  const [prefState, setPrefState] = useState({
+    briefFromLink: prefs.briefFromLink !== false,
+    ticketAssigned: prefs.ticketAssigned !== false,
+    payoutSent: prefs.payoutSent !== false,
+  })
+  const [savingPrefs, setSavingPrefs] = useState(false)
+  const [modeBusy, setModeBusy] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const referrerStatus = user.referrerStatus || 'none'
+  const workerStatus = user.workerStatus || 'none'
+  const items: { label: string; done: boolean }[] = [
+    { label: 'Add your phone or WhatsApp number', done: !!(profile.phone || profile.whatsapp) },
+    { label: 'Add your city or town', done: !!profile.city },
+    { label: 'Add a short bio', done: !!profile.bio },
+    { label: 'Add a profile photo', done: !!profile.photoUrl },
+  ]
+  if (workerStatus !== 'none') {
+    items.push(
+      { label: 'Choose your work lanes', done: Array.isArray(workerProfile.lanes) && (workerProfile.lanes as unknown[]).length > 0 },
+      { label: 'Pick at least two skills', done: Array.isArray(workerProfile.skills) && (workerProfile.skills as unknown[]).length >= 2 },
+      { label: 'Add a portfolio or sample link', done: !!workerProfile.portfolio || !!workerProfile.sampleText },
+    )
+  }
+  if (referrerStatus !== 'none') {
+    items.push(
+      { label: 'Add your payout details', done: !!user.payoutLast3 },
+      { label: 'Choose how you share your link', done: Array.isArray((user as { referrerProfile?: unknown }).referrerProfile) === false && !!((user as { referrerProfile?: Record<string, unknown> }).referrerProfile?.shareChannels) },
+    )
+  }
+  const doneCount = items.filter((i) => i.done).length
+  const pct = items.length ? Math.round((doneCount / items.length) * 100) : 100
+
+  const modeAction = async (mode: 'referrer' | 'worker', action: 'pause' | 'resume') => {
+    setModeBusy(mode + action)
+    setNotice('')
+    try {
+      const response = await fetch('/api/agent/modes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, action }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not update your mode.')
+      window.location.reload()
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : 'Could not update your mode.')
+      setModeBusy('')
+    }
+  }
+
+  const savePrefs = async () => {
+    setSavingPrefs(true)
+    setNotice('')
+    try {
+      const response = await fetch('/api/agent/prefs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefs: prefState }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not save preferences.')
+      setNotice('Notification preferences saved.')
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : 'Could not save preferences.')
+    } finally {
+      setSavingPrefs(false)
+    }
+  }
+
+  const modeRow = (mode: 'referrer' | 'worker', label: string, status: string, applyText: string) => (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+      <span className="text-sm text-slate-200">
+        <strong className="text-white">{label}</strong>{' '}
+        <span className="capitalize text-slate-400">{status === 'none' ? 'not joined' : status}</span>
+      </span>
+      <span className="inline-flex flex-wrap gap-2">
+        {(status === 'none' || status === 'rejected') && (
+          <a href="/onboarding" className="inline-flex min-h-11 items-center rounded-xl bg-cyan-300 px-3 text-xs font-bold text-slate-950 hover:bg-cyan-200">{applyText}</a>
+        )}
+        {status === 'approved' && (
+          <button type="button" disabled={modeBusy === mode + 'pause'} onClick={() => modeAction(mode, 'pause')} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:border-rose-300/40 hover:text-rose-200">
+            <PauseCircle className="size-4" /> Pause {mode}
+          </button>
+        )}
+        {status === 'suspended' && (
+          <button type="button" disabled={modeBusy === mode + 'resume'} onClick={() => modeAction(mode, 'resume')} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-300/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-300/20">
+            <PlayCircle className="size-4" /> Resume {mode}
+          </button>
+        )}
+        {status === 'pending' && <span className="inline-flex min-h-11 items-center text-xs text-amber-200">Application under review</span>}
+      </span>
+    </div>
+  )
+
+  return (
+    <section id="agent-profile" className="scroll-mt-24">
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Account</p>
+          <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Profile &amp; modes</h2>
+          <p className="mt-1 text-xs text-[#94A3B8]">How you take part, what is still missing, and what you get notified about.</p>
+        </div>
+      </div>
+
+      <div className={`${glass} mt-4 rounded-3xl p-5 sm:p-6`}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-bold text-white">Profile completeness</p>
+          <p className="text-xs tabular-nums text-slate-400">{pct}%</p>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completeness">
+          <div className="h-full rounded-full bg-[#00F0FF]" style={{ width: `${pct}%` }} />
+        </div>
+        {items.some((i) => !i.done) ? (
+          <ul className="mt-3 space-y-1 text-xs leading-5 text-slate-400">
+            {items.filter((i) => !i.done).map((i) => <li key={i.label}>• {i.label}</li>)}
+          </ul>
+        ) : (
+          <p className="mt-3 text-xs text-emerald-300">Your profile looks complete.</p>
+        )}
+        <a href="/onboarding" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:border-cyan-300/40 hover:text-cyan-100">
+          Edit profile
+        </a>
+
+        <div className="mt-5 flex flex-col gap-2">
+          {modeRow('referrer', 'Referrer', referrerStatus, 'Start referring')}
+          {modeRow('worker', 'Worker', workerStatus, 'Apply to work')}
+          <p className="text-xs text-slate-500">
+            Payout: {user.payoutLast3 ? `Mobile Money •••${user.payoutLast3}` : 'not set yet'}
+            {' · '}Joining is free, and you can pause a mode any time.
+          </p>
+        </div>
+
+        <div className="mt-5 border-t border-white/10 pt-4">
+          <p className="text-sm font-bold text-white">Notification preferences</p>
+          <div className="mt-2 flex flex-col gap-1">
+            {([
+              ['briefFromLink', 'New brief from my link'],
+              ['ticketAssigned', 'A ticket is assigned to me'],
+              ['payoutSent', 'A payout is sent to me'],
+            ] as const).map(([key, label]) => (
+              <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 text-sm text-slate-200 hover:bg-white/[0.03]">
+                <input
+                  type="checkbox"
+                  checked={prefState[key]}
+                  onChange={(e) => setPrefState((cur) => ({ ...cur, [key]: e.target.checked }))}
+                  className="size-5 accent-cyan-400"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <button type="button" disabled={savingPrefs} onClick={savePrefs} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-slate-950 hover:bg-cyan-200 disabled:opacity-50">
+            {savingPrefs ? 'Saving…' : 'Save preferences'}
+          </button>
+          {notice && <p role="status" className="mt-2 text-xs text-cyan-200">{notice}</p>}
+        </div>
+      </div>
+    </section>
+  )
+}
+

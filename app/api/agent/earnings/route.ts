@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { desc, eq, or } from 'drizzle-orm'
+import { count, desc, eq, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { settings, submissions } from '@/lib/db/schema'
+import { referralClicks, settings, submissions } from '@/lib/db/schema'
 import { ensureReferralCode, getStaffUser } from '@/lib/auth'
 import { briefTitle } from '@/lib/fields'
 import { commissionStage, isPaidReferral, roundGhs } from '@/lib/commission'
@@ -93,8 +93,12 @@ export async function GET() {
     // Rank and the verified network counter use completed AND paid referrals only.
     const paidReferrals = rows.filter((r) => r.referredBy === user.id && isPaidReferral({ paidAt: r.paidAt, status: r.status }))
 
+    const [clickRow] = await db.select({ n: count() }).from(referralClicks).where(eq(referralClicks.userId, user.id))
     return NextResponse.json({
       referralCode,
+      clicks: Number(clickRow?.n ?? 0),
+      canRefer: user.referrerStatus === 'approved',
+      canWork: user.workerStatus === 'approved',
       commissionPercent: Number(config?.pct ?? 10),
       assignedCount: items.filter((i) => i.assignedToMe).length,
       referred: items.filter((i) => i.referredByMe).length,

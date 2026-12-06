@@ -9,6 +9,7 @@ import { audit } from '@/lib/audit'
 import { dueDateFrom } from '@/lib/deadlines'
 import { isTicketStatus } from '@/lib/ticket-status'
 import { detectSelfReferral } from '@/lib/self-referral'
+import { notifyIfPref } from '@/lib/notify'
 
 export const runtime = 'nodejs'
 
@@ -154,6 +155,12 @@ export async function POST(request: Request) {
             toValue: target.name,
           })
         }
+      })
+      await notifyIfPref(target.id, 'ticketAssigned', {
+        title: 'New assignments',
+        body: `${tickets.length} ticket(s) assigned to you`,
+        url: '/agent/dashboard',
+        tag: 'assignment',
       })
       await audit({ actor: user, action: 'ticket.bulk_assign', entity: 'submission', entityId: ids.join(','), detail: { ids, assignedTo: target.id }, request })
       return NextResponse.json({ ok: true, updated: tickets.length })

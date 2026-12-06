@@ -11,6 +11,7 @@ import { computeQuote, loadPricingConfig } from '@/lib/quote'
 import { isTicketStatus } from '@/lib/ticket-status'
 import { loadOperationsConfig } from '@/lib/operations'
 import { detectSelfReferral } from '@/lib/self-referral'
+import { notifyIfPref } from '@/lib/notify'
 import { createHash } from 'node:crypto'
 
 export const runtime = 'nodejs'
@@ -301,6 +302,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!changes.length) return NextResponse.json({ error: 'Nothing to update.' }, { status: 400 })
 
     await db.update(submissions).set(updates).where(eq(submissions.id, id))
+    if (updates.assignedTo) {
+      await notifyIfPref(updates.assignedTo, 'ticketAssigned', {
+        title: `New assignment: ${ticket.ticketId}`,
+        body: `${ticket.serviceType} · ${ticket.category}`,
+        url: '/agent/dashboard',
+        tag: 'assignment',
+      })
+    }
     const updated = await loadTicket(id)
     await audit({ actor: user, action: 'ticket.update', entity: 'submission', entityId: id, detail: { changes }, request })
     return NextResponse.json({ ok: true, ticket: updated })

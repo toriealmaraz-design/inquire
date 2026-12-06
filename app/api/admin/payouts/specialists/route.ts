@@ -6,6 +6,7 @@ import { submissions } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { csvDownload, csvText, isoDate } from '@/lib/report-range'
+import { notifyIfPref } from '@/lib/notify'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -99,8 +100,18 @@ export async function POST(request: Request) {
       .update(submissions)
       .set({ payoutReference: reference, settlementDate: new Date() })
       .where(and(inArray(submissions.id, ids), isNull(submissions.payoutReference), isNotNull(submissions.specialistFeeGhs)))
-      .returning({ id: submissions.id, amount: submissions.specialistFeeGhs })
+      .returning({ id: submissions.id, amount: submissions.specialistFeeGhs, assignedTo: submissions.assignedTo })
     const totalGhs = updated.reduce((sum, r) => sum + Number(r.amount || 0), 0)
+    const totalsByUser = new Map<number, number>()
+    for (const r of updated) if (r.assignedTo) totalsByUser.set(r.assignedTo, (totalsByUser.get(r.assignedTo) || 0) + Number(r.amount || 0))
+    for (const [uid, total] of totalsByUser) {
+      await notifyIfPref(uid, 'payoutSent', {
+        title: 'Specialist payout sent',
+        body: `GHS ${total.toFixed(2)} settled (${reference})`,
+        url: '/dashboard?tab=Reports',
+        tag: 'payout',
+      })
+    }
     await audit({
       actor: user,
       action: 'specialist_payout.mark_paid',

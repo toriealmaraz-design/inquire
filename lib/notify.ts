@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
-import { notifications } from '@/lib/db/schema'
+import { eq } from 'drizzle-orm'
+import { notifications, users } from '@/lib/db/schema'
 
 /**
  * Best-effort in-app notification rows (the bell in the dashboard/agent
@@ -22,5 +23,29 @@ export async function notifyUsers(
     })))
   } catch (error) {
     console.error('Notification rows failed:', error)
+  }
+}
+
+
+export type NotificationPrefKey = 'briefFromLink' | 'ticketAssigned' | 'payoutSent'
+
+/**
+ * Notify one user unless they turned that notification type off in their
+ * portal preferences (users.profile.notificationPrefs). Default is on.
+ */
+export async function notifyIfPref(
+  userId: number,
+  pref: NotificationPrefKey,
+  note: { title: string; body?: string | null; url?: string | null; tag: string },
+): Promise<void> {
+  try {
+    const [row] = await db.select({ profile: users.profile }).from(users).where(eq(users.id, userId)).limit(1)
+    const prefs = (row?.profile && typeof row.profile === 'object'
+      ? ((row.profile as Record<string, unknown>).notificationPrefs as Record<string, unknown> | undefined)
+      : undefined) || {}
+    if (prefs[pref] === false) return
+    await notifyUsers([userId], note)
+  } catch (error) {
+    console.error('Notification pref check failed:', error)
   }
 }
