@@ -1,0 +1,40 @@
+import { eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { settings } from '@/lib/db/schema'
+
+export type OperationsConfig = {
+  /** Revision rounds included free per ticket before extras are flagged. */
+  revisionRoundsIncluded: number
+  /** Months after a ticket closes before its personal details are anonymized. */
+  anonymizeClosedAfterMonths: number
+}
+
+export const defaultOperationsConfig: OperationsConfig = {
+  revisionRoundsIncluded: 2,
+  anonymizeClosedAfterMonths: 12,
+}
+
+function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+  const n = Math.round(Number(value))
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, n))
+}
+
+export function sanitizeOperationsConfig(raw: unknown): OperationsConfig {
+  if (!raw || typeof raw !== 'object') return defaultOperationsConfig
+  const value = raw as Partial<OperationsConfig>
+  return {
+    revisionRoundsIncluded: clampInt(value.revisionRoundsIncluded, defaultOperationsConfig.revisionRoundsIncluded, 0, 20),
+    anonymizeClosedAfterMonths: clampInt(value.anonymizeClosedAfterMonths, defaultOperationsConfig.anonymizeClosedAfterMonths, 1, 60),
+  }
+}
+
+export async function loadOperationsConfig(): Promise<OperationsConfig> {
+  try {
+    const [row] = await db.select({ operationsConfig: settings.operationsConfig }).from(settings).where(eq(settings.id, 1)).limit(1)
+    return sanitizeOperationsConfig(row?.operationsConfig)
+  } catch (error) {
+    console.error('Operations config load failed, using defaults:', error)
+    return defaultOperationsConfig
+  }
+}

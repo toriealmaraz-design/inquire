@@ -9,6 +9,8 @@ import { recordTicketEvent } from '@/lib/ticket-events'
 import { dueDateFrom } from '@/lib/deadlines'
 import { computeQuote, loadPricingConfig } from '@/lib/quote'
 import { isTicketStatus } from '@/lib/ticket-status'
+import { loadOperationsConfig } from '@/lib/operations'
+import { createHash } from 'node:crypto'
 
 export const runtime = 'nodejs'
 
@@ -43,6 +45,12 @@ async function loadTicket(id: number) {
       quoteSentAt: submissions.quoteSentAt,
       createdAt: submissions.createdAt,
       handoffNote: submissions.handoffNote,
+      integrityFlag: submissions.integrityFlag,
+      integrityReason: submissions.integrityReason,
+      integrityReviewedAt: submissions.integrityReviewedAt,
+      integrityReviewedBy: submissions.integrityReviewedBy,
+      source: submissions.source,
+      campaign: submissions.campaign,
       revisionCount: submissions.revisionCount,
     })
     .from(submissions)
@@ -100,7 +108,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         : Promise.resolve([]),
     ])
 
-    return NextResponse.json({ ticket, notes, events, payments: paymentRows, files, assignable })
+    const operations = await loadOperationsConfig()
+    const contactKey = ticket.clientContact?.trim() ? ticket.clientContact.trim() : `unknown-${ticket.id}`
+    const clientCode = `CL-${createHash('md5').update(contactKey).digest('hex').slice(0, 8).toUpperCase()}`
+    return NextResponse.json({ ticket, notes, events, payments: paymentRows, files, assignable, clientCode, revisionRoundsIncluded: operations.revisionRoundsIncluded })
   } catch (error) {
     console.error('Ticket detail failed:', error)
     return NextResponse.json({ error: 'Could not load this ticket.' }, { status: 500 })
@@ -215,6 +226,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         changes.push('specialist_fee')
         await recordTicketEvent({ submissionId: id, actor: user, type: 'specialist_fee', toValue: `GHS ${rounded}` })
       }
+    }
+
+    if (body.integrityDecision !== undefined && can(user.role, 'manage_tickets')) {
+      const decision = body.integrityDecision === 'clear' ? 'clear' : body.integrityDecision === 'confirm' ? 'confirm' : null
+      if (!decision) return NextResponse.json({ error: 'Choose clear or confirm for the integrity review.' }, { status: 400 })
+      if (decision === 'clear') updates.integrityFlag = false
+      updates.integrityReviewedAt = new Date()
+      updates.integrityReviewedBy = user.id
+      changes.push(decision === 'clear' ? 'integrity_cleared' : 'integrity_confirmed')
+      await recordTicketEvent({
+        submissionId: id, actor: user, type: 'integrity_review',
+        detail: decision === 'clear' ? 'Integrity flag cleared by admin' : 'Integrity flag confirmed by admin',
+      })
     }
 
     if (body.handoffNote !== undefined) {

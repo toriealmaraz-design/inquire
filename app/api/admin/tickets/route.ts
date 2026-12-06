@@ -76,6 +76,12 @@ export async function GET(request: Request) {
           quoteBreakdown: submissions.quoteBreakdown,
           quoteSentAt: submissions.quoteSentAt,
           paymentMethod: submissions.paymentMethod,
+          specialistFeeGhs: submissions.specialistFeeGhs,
+          revisionCount: submissions.revisionCount,
+          integrityFlag: submissions.integrityFlag,
+          integrityReason: submissions.integrityReason,
+          source: submissions.source,
+          campaign: submissions.campaign,
         })
         .from(submissions)
         .leftJoin(assignee, eq(submissions.assignedTo, assignee.id))

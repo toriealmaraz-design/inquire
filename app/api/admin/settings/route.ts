@@ -6,14 +6,15 @@ import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { defaultPricingConfig, loadPricingConfig, sanitizePricingConfig } from '@/lib/quote'
 import { defaultNotificationConfig, loadNotificationConfig, sanitizeNotificationConfig } from '@/lib/notifications'
+import { defaultOperationsConfig, loadOperationsConfig, sanitizeOperationsConfig } from '@/lib/operations'
 
 export const runtime = 'nodejs'
 
 export async function GET() {
   const allowed = await guard('manage_settings')
   if (!allowed.ok) return allowed.response
-  const [pricingConfig, notificationConfig] = await Promise.all([loadPricingConfig(), loadNotificationConfig()])
-  return NextResponse.json({ pricingConfig, notificationConfig, defaults: { pricingConfig: defaultPricingConfig, notificationConfig: defaultNotificationConfig } })
+  const [pricingConfig, notificationConfig, operationsConfig] = await Promise.all([loadPricingConfig(), loadNotificationConfig(), loadOperationsConfig()])
+  return NextResponse.json({ pricingConfig, notificationConfig, operationsConfig, defaults: { pricingConfig: defaultPricingConfig, notificationConfig: defaultNotificationConfig, operationsConfig: defaultOperationsConfig } })
 }
 
 export async function PATCH(request: Request) {
@@ -38,11 +39,14 @@ export async function PATCH(request: Request) {
   if (body.notificationConfig !== undefined) {
     updates.notificationConfig = sanitizeNotificationConfig(body.notificationConfig)
   }
+  if (body.operationsConfig !== undefined) {
+    updates.operationsConfig = sanitizeOperationsConfig(body.operationsConfig)
+  }
   if (Object.keys(updates).length === 1) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 })
 
   await db.insert(settings).values({ id: 1, ...updates }).onConflictDoUpdate({ target: settings.id, set: updates })
   await audit({ actor: user, action: 'settings.update', entity: 'settings', entityId: 1, detail: { keys: Object.keys(updates).filter((key) => key !== 'updatedAt') }, request })
 
-  const [pricingConfig, notificationConfig] = await Promise.all([loadPricingConfig(), loadNotificationConfig()])
-  return NextResponse.json({ pricingConfig, notificationConfig })
+  const [pricingConfig, notificationConfig, operationsConfig] = await Promise.all([loadPricingConfig(), loadNotificationConfig(), loadOperationsConfig()])
+  return NextResponse.json({ pricingConfig, notificationConfig, operationsConfig })
 }

@@ -1,15 +1,17 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bell, Check, Loader2, RotateCcw, Save, Wallet } from 'lucide-react'
+import { Bell, Check, Loader2, RotateCcw, Save, Wallet, Wrench } from 'lucide-react'
 import { ErrorState, LoadingState, input, label, panel, primaryButton, secondaryButton } from '@/components/admin/ui'
 import type { PricingConfig } from '@/lib/quote'
 import type { NotificationConfig } from '@/lib/notifications'
+import type { OperationsConfig } from '@/lib/operations'
 
 export function SettingsPanel() {
   const [pricing, setPricing] = useState<PricingConfig | null>(null)
   const [defaults, setDefaults] = useState<{ pricingConfig: PricingConfig; notificationConfig: NotificationConfig } | null>(null)
   const [notifications, setNotifications] = useState<NotificationConfig | null>(null)
+  const [operations, setOperations] = useState<OperationsConfig | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -24,6 +26,7 @@ export function SettingsPanel() {
         if (!response.ok) throw new Error(data.error || 'Could not load settings.')
         setPricing(data.pricingConfig)
         setNotifications(data.notificationConfig)
+        setOperations(data.operationsConfig || { revisionRoundsIncluded: 2, anonymizeClosedAfterMonths: 12 })
         setDefaults(data.defaults)
       })
       .catch((caught) => setError(caught instanceof Error ? caught.message : 'Could not load settings.'))
@@ -33,19 +36,20 @@ export function SettingsPanel() {
   useEffect(load, [])
 
   const save = async () => {
-    if (!pricing || !notifications) return
+    if (!pricing || !notifications || !operations) return
     setBusy(true)
     setNotice('')
     try {
       const response = await fetch('/api/admin/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pricingConfig: pricing, notificationConfig: notifications }),
+        body: JSON.stringify({ pricingConfig: pricing, notificationConfig: notifications, operationsConfig: operations }),
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Could not save settings.')
       setPricing(data.pricingConfig)
       setNotifications(data.notificationConfig)
+      if (data.operationsConfig) setOperations(data.operationsConfig)
       setNotice('Settings saved. New quotes and alerts use these values immediately.')
     } catch (caught) {
       setNotice(caught instanceof Error ? caught.message : 'Could not save settings.')
@@ -151,6 +155,17 @@ export function SettingsPanel() {
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label><span className={label}>Email recipients (comma separated)</span><input value={notifications.recipients} onChange={(event) => setNotifications({ ...notifications, recipients: event.target.value })} placeholder="ops@example.com" className={`${input} mt-1`} /></label>
               <label><span className={label}>WhatsApp webhook URL</span><input value={notifications.whatsappWebhook} onChange={(event) => setNotifications({ ...notifications, whatsappWebhook: event.target.value })} placeholder="https://…" className={`${input} mt-1`} /></label>
+            </div>
+          </section>
+
+          <section className={`${panel} p-5`}>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-white"><Wrench className="size-4 text-cyan-300" /> Workflow</h3>
+            <p className="mt-1 text-xs text-slate-400">Revision rounds included free per ticket. Tickets asking for revisions beyond this are flagged in the ticket drawer.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label>
+                <span className={label}>Revision rounds included free</span>
+                <input type="number" min={0} max={20} step={1} value={operations?.revisionRoundsIncluded ?? 2} onChange={(event) => operations && setOperations({ ...operations, revisionRoundsIncluded: Number(event.target.value) })} className={`${input} mt-1`} />
+              </label>
             </div>
           </section>
 

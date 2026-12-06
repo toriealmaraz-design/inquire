@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CalendarClock, Check, ChevronLeft, ChevronRight, Copy, Download, FileText, Filter, Loader2, MessageCircle, Save, Search, Send, Trash2, Upload, UserCheck, X } from 'lucide-react'
 import type { Capability } from '@/lib/authz'
-import { PAYMENT_METHODS, TICKET_STATUSES } from '@/lib/ticket-status'
+import { PAYMENT_METHODS, TICKET_STATUSES, hasExtraRevisions } from '@/lib/ticket-status'
+import { TicketsBoard } from '@/components/admin/tickets-board'
+import { TicketsCalendar } from '@/components/admin/tickets-calendar'
+import { CannedRepliesSection } from '@/components/admin/canned-replies'
+import { GUIDANCE_TEMPLATE_TITLE } from '@/lib/canned'
 import {
   EmptyState, ErrorState, LoadingState, Modal, StatusPill, dangerButton, formatDate, formatGhs,
   input, label, panel, primaryButton, relativeHours, secondaryButton,
@@ -37,6 +41,13 @@ type TicketRow = {
   specialistFeeGhs?: string | null
   commissionGhs?: string | null
   referralCommissionGhs?: string | null
+  integrityFlag?: boolean | null
+  integrityReason?: string | null
+  integrityReviewedAt?: string | null
+  integrityReviewedBy?: number | null
+  revisionCount?: number | null
+  source?: string | null
+  campaign?: string | null
 }
 
 type Staff = { id: number; name: string; email: string; role: string | null }
@@ -52,6 +63,8 @@ type Detail = {
   events: EventRow[]
   payments: Payment[]
   files: FileRow[]
+  clientCode?: string | null
+  revisionRoundsIncluded?: number
   assignable: Staff[]
 }
 
@@ -91,6 +104,12 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [page, setPage] = useState(0)
+  const [viewMode, setViewMode] = useState<'table' | 'board' | 'calendar'>('table')
+  const [boardRows, setBoardRows] = useState<TicketRow[]>([])
+  const [boardLoading, setBoardLoading] = useState(false)
+  const [boardError, setBoardError] = useState('')
+  const [movingId, setMovingId] = useState<number | null>(null)
+  const [includedRounds, setIncludedRounds] = useState(2)
   const [exportOpen, setExportOpen] = useState(false)
 
   const load = useCallback(async () => {
@@ -115,6 +134,55 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
   }, [filters, page])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    fetch('/api/admin/settings')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (data?.operationsConfig?.revisionRoundsIncluded !== undefined) setIncludedRounds(Number(data.operationsConfig.revisionRoundsIncluded)) })
+      .catch(() => {})
+  }, [])
+
+  const loadBoard = useCallback(async () => {
+    setBoardLoading(true)
+    setBoardError('')
+    try {
+      const params = new URLSearchParams()
+      for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
+      params.set('limit', '200')
+      params.set('offset', '0')
+      const response = await fetch(`/api/admin/tickets?${params.toString()}`)
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not load the board.')
+      setBoardRows(Array.isArray(data.rows) ? data.rows : [])
+    } catch (caught) {
+      setBoardError(caught instanceof Error ? caught.message : 'Could not load the board.')
+    } finally {
+      setBoardLoading(false)
+    }
+  }, [filters])
+
+  useEffect(() => { if (viewMode !== 'table') loadBoard() }, [viewMode, loadBoard])
+
+  const moveTicket = async (id: number, status: string) => {
+    setMovingId(id)
+    setNotice('')
+    try {
+      const response = await fetch(`/api/admin/tickets/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not move this ticket.')
+      setNotice(`Ticket moved to ${status}.`)
+      await loadBoard()
+      load()
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : 'Could not move this ticket.')
+    } finally {
+      setMovingId(null)
+    }
+  }
 
   useEffect(() => {
     fetch('/api/admin/filters?scope=tickets')
@@ -311,7 +379,26 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
         </section>
       )}
 
-      {loading ? (
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ticket view">
+        {(['table', 'board', 'calendar'] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={viewMode === mode}
+            onClick={() => setViewMode(mode)}
+            className={`min-h-11 rounded-xl px-4 text-xs font-bold capitalize transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF] ${viewMode === mode ? 'bg-[#00F0FF] text-[#060B14]' : 'border border-white/15 bg-white/[0.04] text-slate-200 hover:border-cyan-300/40 hover:text-cyan-200'}`}
+          >
+            {mode === 'table' ? 'Table' : mode === 'board' ? 'Board' : 'Calendar'}
+          </button>
+        ))}
+        <span className="text-[11px] leading-4 text-slate-500">Board and calendar use the filters above.</span>
+      </div>
+
+      {viewMode === 'board' ? (
+        <TicketsBoard tickets={boardRows} loading={boardLoading} error={boardError} onRetry={loadBoard} onOpen={setOpenId} onMove={moveTicket} movingId={movingId} revisionRoundsIncluded={includedRounds} />
+      ) : viewMode === 'calendar' ? (
+        <TicketsCalendar tickets={boardRows} loading={boardLoading} error={boardError} onRetry={loadBoard} onOpen={setOpenId} />
+      ) : loading ? (
         <LoadingState label="Loading tickets…" />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
@@ -343,6 +430,12 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
                       <button type="button" onClick={() => setOpenId(row.id)} className="text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]">
                         <span className="block font-mono text-[11px] font-bold text-cyan-200">{row.ticketId}</span>
                         <span className="mt-0.5 block max-w-[30ch] truncate font-semibold text-white">{row.title || row.serviceType}</span>
+                        {(row.integrityFlag || hasExtraRevisions(row.revisionCount, includedRounds, row.status)) && (
+                          <span className="mt-1 flex flex-wrap gap-1">
+                            {row.integrityFlag && <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold text-amber-200"><AlertTriangle className="size-3" /> Review needed</span>}
+                            {hasExtraRevisions(row.revisionCount, includedRounds, row.status) && <span className="inline-flex rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">Extra revision rounds</span>}
+                          </span>
+                        )}
                         <span className="mt-0.5 block text-[11px] text-slate-500">{row.clientContact || 'No contact'} · {formatDate(row.createdAt)}</span>
                       </button>
                     </td>
@@ -421,6 +514,7 @@ function TicketDrawer({
   const [status, setStatus] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
   const [specialistFee, setSpecialistFee] = useState('')
+  const [cannedPreset, setCannedPreset] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [payment, setPayment] = useState({ amount: '', method: 'Mobile Money', reference: '' })
   const fileRef = useRef<HTMLInputElement>(null)
@@ -564,6 +658,16 @@ function TicketDrawer({
                   <div><dt className="text-slate-500">Deadline</dt><dd className="mt-0.5 text-slate-200">{ticket.urgency || 'Standard'}</dd></div>
                   <div><dt className="text-slate-500">Due</dt><dd className="mt-0.5 text-slate-200">{formatDate(ticket.dueAt)}</dd></div>
                   <div><dt className="text-slate-500">Created</dt><dd className="mt-0.5 text-slate-200">{formatDate(ticket.createdAt)}</dd></div>
+                  <div><dt className="text-slate-500">Source</dt><dd className="mt-0.5 text-slate-200">{ticket.source || 'Direct'}{ticket.campaign ? ` · ${ticket.campaign}` : ''}</dd></div>
+                  <div>
+                    <dt className="text-slate-500">Revision rounds</dt>
+                    <dd className="mt-0.5 text-slate-200">
+                      {ticket.revisionCount ?? 0} ({detail?.revisionRoundsIncluded ?? 2} included free)
+                      {hasExtraRevisions(ticket.revisionCount, detail?.revisionRoundsIncluded ?? 2, ticket.status) && (
+                        <span className="ml-2 inline-flex rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">Extra rounds requested</span>
+                      )}
+                    </dd>
+                  </div>
                 </dl>
                 <div className="mt-3 border-t border-white/10 pt-3">
                   <p className="text-slate-500">Full brief</p>
@@ -598,6 +702,37 @@ function TicketDrawer({
                   </label>
                 )}
               </section>
+
+              {(ticket.integrityFlag || ticket.integrityReviewedAt) && (
+                <section className="rounded-2xl border border-amber-300/30 bg-amber-300/[0.06] p-4" aria-label="Integrity review">
+                  <h3 className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-amber-200">
+                    <AlertTriangle className="size-4" /> Integrity review
+                    {ticket.integrityFlag ? (
+                      <span className="rounded-full border border-amber-300/40 bg-amber-300/15 px-2 py-0.5 text-[10px] font-bold text-amber-100">Review needed</span>
+                    ) : (
+                      <span className="rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 text-[10px] font-bold text-slate-300">Reviewed</span>
+                    )}
+                  </h3>
+                  {ticket.integrityReason && <p className="mt-2 text-sm font-medium text-slate-100">{ticket.integrityReason}</p>}
+                  <p className="mt-1 text-xs leading-5 text-slate-300">
+                    This brief appears to ask for complete finished work. Gemini Nexus offers guidance, structuring, debugging and formatting — not finished work to submit as one's own. An admin decides; nothing is auto-rejected.
+                  </p>
+                  {ticket.integrityReviewedAt && (
+                    <p className="mt-1 text-xs text-slate-400">Reviewed {formatDate(ticket.integrityReviewedAt)} — flag {ticket.integrityFlag ? 'confirmed' : 'cleared'}.</p>
+                  )}
+                  {canManage && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setCannedPreset(GUIDANCE_TEMPLATE_TITLE)} className={secondaryButton}>Use guidance reply</button>
+                      {ticket.integrityFlag && (
+                        <>
+                          <button type="button" disabled={busy} onClick={() => patch({ integrityDecision: 'confirm' }, 'Integrity flag confirmed.')} className={secondaryButton}>Confirm flag</button>
+                          <button type="button" disabled={busy} onClick={() => patch({ integrityDecision: 'clear' }, 'Integrity flag cleared.')} className={dangerButton}>Clear flag</button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {canManage && (
                 <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -651,6 +786,10 @@ function TicketDrawer({
                     ))}
                   </ul>
                 </section>
+              )}
+
+              {canManage && (
+                <CannedRepliesSection ticket={ticket} clientCode={detail?.clientCode} presetTitle={cannedPreset} />
               )}
 
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">

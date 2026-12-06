@@ -11,6 +11,7 @@ import { OVERRIDE_RATE, netMargin, roundGhs, subAgentOverride } from '@/lib/comm
 import { missingQaChecks, parseQaChecklist } from '@/components/admin/qa-checklist-keys'
 import { canonicalUrgency } from '@/components/intake/pricing'
 import { sendPush } from '@/lib/push'
+import { detectIntegrityIssue } from '@/lib/integrity'
 
 export const runtime = 'nodejs'
 
@@ -244,6 +245,19 @@ export async function POST(request: Request) {
       ;[created] = await db.insert(submissions).values(baseValues).returning({ id: submissions.id, ticketId: submissions.ticketId })
     }
     if (!created) throw new Error('Insert failed')
+
+    // Integrity review: flag (never reject) briefs that appear to ask for
+    // complete finished work. Best-effort so intake never breaks on it.
+    try {
+      const issue = detectIntegrityIssue(`${clean(body.title, 120)} ${clean(body.briefDetails, 1600)}`)
+      if (issue) {
+        await db.update(submissions)
+          .set({ integrityFlag: true, integrityReason: issue.reason })
+          .where(eq(submissions.id, created.id))
+      }
+    } catch (error) {
+      console.error('Integrity flag failed:', error)
+    }
 
     // Tell the super admin + admins of this field, and the referring agent
     try {

@@ -696,3 +696,48 @@ alter table public.submissions add column if not exists source varchar(80);
 alter table public.submissions add column if not exists campaign varchar(120);
 create index if not exists submissions_source_idx on public.submissions(source);
 create index if not exists submissions_created_idx on public.submissions(created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- 15. Group 2 (workflow): integrity flag, canned replies, operations config.
+--     Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+alter table public.submissions add column if not exists integrity_flag boolean not null default false;
+alter table public.submissions add column if not exists integrity_reason text;
+alter table public.submissions add column if not exists integrity_reviewed_at timestamptz;
+alter table public.submissions add column if not exists integrity_reviewed_by integer references public.users(id) on delete set null;
+alter table public.settings add column if not exists operations_config jsonb;
+
+create table if not exists public.canned_replies (
+  id serial primary key,
+  title varchar(120) not null,
+  body text not null,
+  is_active boolean not null default true,
+  sort integer not null default 0,
+  created_by integer references public.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.canned_replies enable row level security;
+grant select on public.canned_replies to authenticated;
+drop policy if exists canned_select_staff on public.canned_replies;
+create policy canned_select_staff on public.canned_replies for select to authenticated
+  using (public.is_staff());
+
+insert into public.canned_replies (title, body, sort)
+select 'Quote sent', 'Hello, here is your quote for ticket {{ticket_id}}: GHS {{price}}. Reply to confirm and we will get started before {{deadline}}.', 1
+where not exists (select 1 from public.canned_replies where title = 'Quote sent');
+insert into public.canned_replies (title, body, sort)
+select 'Need more details', 'Thanks for your brief on ticket {{ticket_id}}. Could you share a little more detail about your topic, deadline and any materials you already have? That will help us quote accurately.', 2
+where not exists (select 1 from public.canned_replies where title = 'Need more details');
+insert into public.canned_replies (title, body, sort)
+select 'Delivered', 'Your work for ticket {{ticket_id}} is ready for review. Please take a look and let us know if you would like any changes — we are happy to talk through them.', 3
+where not exists (select 1 from public.canned_replies where title = 'Delivered');
+insert into public.canned_replies (title, body, sort)
+select 'Revision request', 'Thanks — we have noted your revision request for ticket {{ticket_id}}. We will work through your requested changes and update you shortly.', 4
+where not exists (select 1 from public.canned_replies where title = 'Revision request');
+insert into public.canned_replies (title, body, sort)
+select 'Guidance only — not finished work', 'Thank you for contacting Gemini Nexus. We offer guidance, structuring, debugging and formatting support, and we do not complete finished work for submission as your own. We would be glad to help you understand, plan and improve your own work — please let us know if that would help.', 5
+where not exists (select 1 from public.canned_replies where title = 'Guidance only — not finished work');
+insert into public.canned_replies (title, body, sort)
+select 'Polite decline', 'Thank you for getting in touch about ticket {{ticket_id}}. We are not able to take this one on right now, but we appreciate you thinking of us and wish you well with your studies.', 6
+where not exists (select 1 from public.canned_replies where title = 'Polite decline');

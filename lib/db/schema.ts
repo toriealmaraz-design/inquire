@@ -40,6 +40,7 @@ export const settings = pgTable('settings', {
   logoUrl: text('logo_url'),
   faviconUrl: text('favicon_url'),
   // Editable pricing and notification rules (see lib/quote.ts and lib/alerts.ts).
+  operationsConfig: jsonb('operations_config'),
   pricingConfig: jsonb('pricing_config'),
   notificationConfig: jsonb('notification_config'),
   updatedAt: timestamp('updated_at').defaultNow(),
@@ -130,6 +131,11 @@ export const submissions = pgTable('submissions', {
   // Intake source tracking (utm_source / utm_campaign / agent ref).
   source: varchar('source', { length: 80 }),
   campaign: varchar('campaign', { length: 120 }),
+  // Integrity review (brief asks for finished work to submit as own).
+  integrityFlag: boolean('integrity_flag').notNull().default(false),
+  integrityReason: text('integrity_reason'),
+  integrityReviewedAt: timestamp('integrity_reviewed_at', { withTimezone: true }),
+  integrityReviewedBy: integer('integrity_reviewed_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow(),
 })
 
@@ -316,8 +322,21 @@ export const savedFilters = pgTable('saved_filters', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+// Saved admin reply templates with {{placeholders}} filled per ticket.
+export const cannedReplies = pgTable('canned_replies', {
+  id: serial('id').primaryKey(),
+  title: varchar('title', { length: 120 }).notNull(),
+  body: text('body').notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  sort: integer('sort').notNull().default(0),
+  createdBy: integer('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export type AuditLog = typeof auditLogs.$inferSelect
 export type TicketNote = typeof ticketNotes.$inferSelect
 export type TicketEvent = typeof ticketEvents.$inferSelect
 export type Payment = typeof payments.$inferSelect
 export type SavedFilter = typeof savedFilters.$inferSelect
+export type CannedReply = typeof cannedReplies.$inferSelect
