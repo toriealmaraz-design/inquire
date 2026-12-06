@@ -171,8 +171,12 @@ function AuthContent() {
     
     setLoading(true)
     setError('')
+    if (!(await allowAttempt())) {
+      setLoading(false)
+      return
+    }
     const supabase = createClient()
-    
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
