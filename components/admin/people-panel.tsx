@@ -69,7 +69,9 @@ export function PeoplePanel() {
   const [applications, setApplications] = useState<Application[]>([])
   const [people, setPeople] = useState<Person[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [appError, setAppError] = useState('')
+  const [peopleError, setPeopleError] = useState('')
+  const [degraded, setDegraded] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<number, string>>({})
@@ -77,23 +79,34 @@ export function PeoplePanel() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError('')
-    try {
-      const [appRes, peopleRes] = await Promise.all([
-        fetch('/api/admin/applications'),
-        fetch('/api/admin/people'),
-      ])
+    setAppError('')
+    setPeopleError('')
+    setDegraded(null)
+    const [appRes, peopleRes] = await Promise.all([
+      fetch('/api/admin/applications').catch(() => null),
+      fetch('/api/admin/people').catch(() => null),
+    ])
+    if (!appRes) {
+      setAppError('Could not load applications.')
+    } else {
       const appData = await appRes.json().catch(() => ({}))
-      if (!appRes.ok) throw new Error(appData.error || 'Could not load applications.')
-      setApplications(Array.isArray(appData.rows) ? appData.rows : [])
-      const peopleData = await peopleRes.json().catch(() => ({}))
-      if (!peopleRes.ok) throw new Error(peopleData.error || 'Could not load people.')
-      setPeople(Array.isArray(peopleData.rows) ? peopleData.rows : [])
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not load applications.')
-    } finally {
-      setLoading(false)
+      if (!appRes.ok) setAppError(appData.error || 'Could not load applications.')
+      else {
+        setApplications(Array.isArray(appData.rows) ? appData.rows : [])
+        if (appData.degraded) setDegraded(String(appData.missing || 'Some database setup is missing.'))
+      }
     }
+    if (!peopleRes) {
+      setPeopleError('Could not load people.')
+    } else {
+      const peopleData = await peopleRes.json().catch(() => ({}))
+      if (!peopleRes.ok) setPeopleError(peopleData.detail || peopleData.error || 'Could not load people.')
+      else {
+        setPeople(Array.isArray(peopleData.rows) ? peopleData.rows : [])
+        if (peopleData.degraded) setDegraded(String(peopleData.missing || 'Some database setup is missing.'))
+      }
+    }
+    setLoading(false)
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -122,16 +135,27 @@ export function PeoplePanel() {
   const ratesFor = (id: number, c: string | null, s: string | null) => rateInputs[id] || { commission: c || '', specialist: s || '' }
 
   if (loading) return <LoadingState label="Loading applications and people…" />
-  if (error) return <ErrorState message={error} onRetry={load} />
 
   return (
     <div className="mt-6 flex flex-col gap-4">
       {notice && <p role="status" className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-xs leading-5 text-cyan-100">{notice}</p>}
+      {degraded && (
+        <p role="alert" className="rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-xs leading-5 text-amber-100">
+          Some figures are unavailable because part of the database setup has not been applied yet.
+          Open <a href="/dashboard/help?slug=security" className="underline">Help → Setup checklist</a> to see which SQL sections are missing.
+          <span className="mt-0.5 block text-[11px] text-amber-200/70">{degraded}</span>
+        </p>
+      )}
 
       <section className={`${panel} p-5`} aria-label="Applications queue">
         <h3 className="text-base font-bold text-white">Applications</h3>
         <p className="mt-1 text-xs leading-5 text-slate-400">People waiting for a mode decision. Approving a worker also grants specialist access; referrers are approved automatically once their email is verified, unless suspended here.</p>
-        {applications.length === 0 ? (
+        {appError ? (
+          <div role="alert" className="mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs leading-5 text-rose-200">
+            {appError}{' '}
+            <button type="button" onClick={load} className="font-bold underline">Retry</button>
+          </div>
+        ) : applications.length === 0 ? (
           <EmptyState title="No applications waiting" hint="New sign-ups that choose Referrer or Worker will appear here." />
         ) : (
           <ul className="mt-4 flex flex-col gap-3">
@@ -228,7 +252,12 @@ export function PeoplePanel() {
           <h3 className="text-base font-bold text-white">People</h3>
           <p className="mt-1 text-xs leading-5 text-slate-400">Modes and status per person, with earnings, referrals, active tickets and ratings. Suspend or resume each mode separately.</p>
         </div>
-        {people.length === 0 ? (
+        {peopleError ? (
+          <div role="alert" className="m-5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs leading-5 text-rose-200">
+            {peopleError}{' '}
+            <button type="button" onClick={load} className="font-bold underline">Retry</button>
+          </div>
+        ) : people.length === 0 ? (
           <EmptyState title="No people yet" hint="Accounts appear here after sign-up." />
         ) : (
           <div className="mt-3 overflow-x-auto">
