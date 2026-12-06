@@ -5,11 +5,18 @@ import { usePathname } from 'next/navigation'
 import { Bot, X, Send, MessageCircle, RotateCcw, FileText, BookOpen } from 'lucide-react'
 import { bestReply } from '@/lib/chatbot-match'
 import { TICKET_RE } from '@/lib/fields'
-import { levelOf, ROLE_NAME, searchManual, type Level } from '@/lib/manual'
 
 type Reply = { id: number; question: string; keywords: string; reply: string }
 type QuoteCard = { service: string; unit: string; volume: number; deadline: string; low: number; high: number; total: number }
-type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; whatsappUrl?: string }
+type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; manualSlug?: string; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; whatsappUrl?: string }
+
+const roleLabel = (role?: string | null) => (
+  role === 'super_admin' ? 'Super Admin'
+    : role === 'admin' ? 'Admin'
+      : role === 'academic_lead' || role === 'it_graphics_lead' ? 'Lead'
+        : role === 'field_specialist' ? 'Specialist'
+          : 'Agent'
+)
 
 const HISTORY_KEY = 'nexa_bot_history'
 // Nexa is available everywhere except the sign-in flow and the live-chat page itself.
@@ -38,9 +45,9 @@ export function ChatbotWidget() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   const staff = !!me?.signedIn
-  const level: Level = levelOf(me?.role)
+  const staffRoleLabel = roleLabel(me?.role)
   const welcome: Line = staff
-    ? { from: 'bot', text: `Hi! I'm Nexa, your ${ROLE_NAME[level]} assistant. Ask me how to do anything in your dashboard — assignments, commission, assigning jobs, payments, settings — and I'll answer from the staff manual for your role.` }
+    ? { from: 'bot', text: `Hi! I'm Nexa, your ${staffRoleLabel} assistant. Ask me how to do anything in your dashboard — assignments, commission, assigning jobs, payments, settings — and I'll answer from the staff manual for your role.` }
     : { from: 'bot', text: "Hi! I'm Nexa, the AI assistant for Gemini Nexus. Ask me about prices, deadlines, files or payment, type your ticket number (like AC-2610-001) to check a brief, or pick a question below." }
 
   // Who's using Nexa? (drives role-aware answers)
@@ -96,10 +103,25 @@ export function ChatbotWidget() {
       }
     }
 
-    // Signed-in staff: answer from the role-scoped manual first.
+    // Signed-in staff: answer from the Markdown manual (own audience) first.
     if (staff) {
-      const hits = searchManual(q, level, 1)
-      if (hits.length) return { from: 'bot', text: `${hits[0].title}\n\n${hits[0].text}`, manual: true }
+      try {
+        const searchRes = await fetch(`/api/manual?q=${encodeURIComponent(q)}`)
+        if (searchRes.ok) {
+          const searchData = await searchRes.json().catch(() => ({}))
+          const hit = Array.isArray(searchData.results) ? searchData.results[0] : null
+          if (hit) {
+            const pageRes = await fetch(`/api/manual/page?slug=${encodeURIComponent(hit.slug)}`)
+            if (pageRes.ok) {
+              const pageData = await pageRes.json().catch(() => ({}))
+              if (typeof pageData.text === 'string' && pageData.text.trim()) {
+                return { from: 'bot', text: `${pageData.title}\n\n${pageData.text.trim()}`, manual: true, manualSlug: hit.slug }
+              }
+            }
+          }
+        }
+      } catch {}
+      const hits: never[] = []
       const kb = match(q, replies)
       if (kb) return { from: 'bot', text: kb.reply }
       if (GREETINGS.test(q)) return { from: 'bot', text: 'Hello! Ask me how to do something in your dashboard and I\'ll walk you through it.' }
@@ -224,7 +246,7 @@ export function ChatbotWidget() {
             <div className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500"><Bot className="size-5" /></div>
             <div className="flex-1">
               <p className="text-sm font-semibold text-white">Nexa AI</p>
-              <p className="text-[11px] text-emerald-300">{staff ? `${ROLE_NAME[level]} assistant` : 'Instant answers, 24/7'}</p>
+              <p className="text-[11px] text-emerald-300">{staff ? `${staffRoleLabel} assistant` : 'Instant answers, 24/7'}</p>
             </div>
             <button onClick={reset} aria-label="Start over" title="Start over" className="rounded-full p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"><RotateCcw className="size-4" /></button>
             <button onClick={() => setOpen(false)} aria-label="Close assistant" className="rounded-full p-1 text-slate-400 hover:bg-white/5 hover:text-white"><X className="size-5" /></button>
@@ -263,7 +285,7 @@ export function ChatbotWidget() {
                     </a>
                   )}
                   {l.manual && (
-                    <a href="/help" className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-cyan-100 hover:bg-white/15">
+                    <a href={l.manualSlug ? `/dashboard/help?slug=${encodeURIComponent(l.manualSlug)}` : '/dashboard/help'} className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-cyan-100 hover:bg-white/15">
                       <BookOpen className="size-3.5" /> Open the full manual
                     </a>
                   )}

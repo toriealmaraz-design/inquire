@@ -12,10 +12,17 @@ export async function GET(request: Request) {
   const audience = audienceForRole(user.role)
   const page = manualPage(audience, slug)
   if (!page) return NextResponse.json({ error: 'Page not found.' }, { status: 404 })
+  const text = page.body
+    .replace(/^#{1,3}\s+/gm, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^\n*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
   return NextResponse.json({
     slug: page.slug,
     title: page.title,
     lastReviewed: page.lastReviewed,
     html: mdToHtml(page.body),
+    text,
   })
 }

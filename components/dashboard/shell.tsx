@@ -149,7 +149,7 @@ export function DashboardShell({
               </a>
             </li>
             <li>
-              <a href="/help" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-[#94A3B8] transition hover:bg-white/[.04] hover:text-[#F8FAFC]">
+              <a href="/dashboard/help" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-[#94A3B8] transition hover:bg-white/[.04] hover:text-[#F8FAFC]">
                 <HelpCircle className="size-[18px] text-[#64748B]" /> Help centre
               </a>
             </li>

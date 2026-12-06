@@ -416,7 +416,7 @@ export function AgentChatClient({ user }: { user: User }) {
               <p className="text-sm font-bold text-white truncate" title={user.name || ''}>{user.name}</p>
               <p className="text-xs capitalize text-slate-400">{user.role?.replace('_', ' ')}</p>
             </div>
-            <a href="/help" title="How to use" aria-label="Help manual" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+            <a href="/dashboard/help" title="How to use" aria-label="Help manual" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
               <BookOpen className="size-4" />
             </a>
             <NotificationBell />

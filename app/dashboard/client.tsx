@@ -596,7 +596,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           <a href="/intake" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-4 text-xs font-bold text-[#060B14] transition hover:bg-[#F8FAFC]">
             New brief
           </a>
-          <a href="/help" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+          <a href="/dashboard/help" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
             <BookOpen className="size-3.5" /> Help
           </a>
         </>

@@ -22,7 +22,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const id = Number((await context.params).id)
   if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid user.' }, { status: 400 })
-  if (id === me.id) return NextResponse.json({ error: 'You cannot change your own modes or rates here.' }, { status: 400 })
+  const actorIsOwner = me.role === 'super_admin'
+  if (id === me.id && !actorIsOwner) return NextResponse.json({ error: 'You cannot change your own modes or rates here.' }, { status: 400 })
 
   const body = await request.json().catch(() => null)
   const action = ACTIONS.includes(body?.action) ? (body.action as Action) : null
@@ -32,7 +33,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const [target] = await db.select().from(users).where(eq(users.id, id)).limit(1)
   if (!target) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
-  if (target.role === 'super_admin') {
+  if (target.role === 'super_admin' && !actorIsOwner) {
     return NextResponse.json({ error: 'The owner account cannot be changed here.' }, { status: 403 })
   }
 
