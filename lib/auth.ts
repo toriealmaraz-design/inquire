@@ -35,6 +35,8 @@ export type AppUser = {
   status: string
   field: string | null
   referralCode: string | null
+  referrerStatus?: string | null
+  workerStatus?: string | null
   onboardedAt?: Date | null
   profile?: unknown
 }

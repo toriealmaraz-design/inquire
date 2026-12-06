@@ -843,3 +843,62 @@ create policy agent_suggestions_select_staff on public.agent_suggestions for sel
 drop policy if exists morning_digests_select_staff on public.morning_digests;
 create policy morning_digests_select_staff on public.morning_digests for select to authenticated
   using (public.is_staff());
+
+-- ---------------------------------------------------------------------------
+-- 19. Participation modes (Referrer / Worker): mode statuses separate from
+--     the derived system role, locked payout details, referral clicks,
+--     self-referral flag. Existing users backfilled from their current role
+--     (agents default to approved Referrer). Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+alter table public.users add column if not exists referrer_status varchar(20) not null default 'none';
+alter table public.users add column if not exists worker_status varchar(20) not null default 'none';
+alter table public.users add column if not exists worker_profile jsonb;
+alter table public.users add column if not exists referrer_profile jsonb;
+alter table public.users add column if not exists commission_rate_percent numeric(5,2);
+alter table public.users add column if not exists specialist_rate_percent numeric(5,2);
+alter table public.users add column if not exists application_note text;
+
+alter table public.submissions add column if not exists self_referral_flag boolean not null default false;
+alter table public.submissions add column if not exists self_referral_reason text;
+
+create table if not exists public.payout_details (
+  id serial primary key,
+  user_id integer not null unique references public.users(id) on delete cascade,
+  method varchar(40) not null default 'Mobile Money',
+  number text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.payout_details enable row level security;
+revoke all on public.payout_details from anon, authenticated;
+
+create table if not exists public.referral_clicks (
+  id serial primary key,
+  user_id integer not null references public.users(id) on delete cascade,
+  code varchar(40) not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists referral_clicks_user_idx on public.referral_clicks(user_id, created_at desc);
+alter table public.referral_clicks enable row level security;
+grant select on public.referral_clicks to authenticated;
+drop policy if exists referral_clicks_select_staff on public.referral_clicks;
+create policy referral_clicks_select_staff on public.referral_clicks for select to authenticated
+  using (public.is_staff());
+
+-- Backfill modes from current roles (existing agents keep working as Referrers).
+update public.users set referrer_status = 'approved'
+  where role = 'agent' and referrer_status = 'none';
+update public.users set worker_status = 'approved'
+  where role = 'field_specialist' and worker_status = 'none';
+update public.users set referrer_status = 'approved', worker_status = 'approved'
+  where role in ('super_admin', 'admin', 'academic_lead', 'it_graphics_lead')
+    and referrer_status = 'none' and worker_status = 'none';
+
+-- Move MoMo payout details out of the readable profile JSON into the locked table.
+insert into public.payout_details (user_id, method, number)
+select id, coalesce(nullif(profile->>'momoNetwork', ''), 'Mobile Money'), profile->>'momoNumber'
+from public.users
+where profile is not null and coalesce(profile->>'momoNumber', '') <> ''
+on conflict (user_id) do nothing;
+update public.users
+set profile = profile - 'momoNumber' - 'momoNetwork'
+where profile is not null and profile ? 'momoNumber';

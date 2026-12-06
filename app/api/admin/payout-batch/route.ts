@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { submissions, users } from '@/lib/db/schema'
+import { payoutDetails, submissions, users } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { agentDisplayLabel, momoFromProfile, roundGhs } from '@/lib/commission'
 
@@ -37,6 +37,10 @@ export async function GET() {
       ? await db.select({ id: users.id, name: users.name, referralCode: users.referralCode, profile: users.profile }).from(users).where(inArray(users.id, ids))
       : []
     const byId = new Map(agents.map((a) => [a.id, a]))
+    const payoutRows = ids.length
+      ? await db.select({ userId: payoutDetails.userId, number: payoutDetails.number }).from(payoutDetails).where(inArray(payoutDetails.userId, ids))
+      : []
+    const payoutById = new Map(payoutRows.map((r) => [r.userId, r.number]))
 
     const payouts: { agent: string; subAgent: string; momoNumber: string; amountGhs: number }[] = []
     const add = (agentId: number | null, subAgent: string, amount: unknown) => {
@@ -45,7 +49,7 @@ export async function GET() {
       payouts.push({
         agent: agent?.name || `Agent #${agentId}`,
         subAgent,
-        momoNumber: momoFromProfile(agent?.profile),
+        momoNumber: payoutById.get(agentId) || momoFromProfile(agent?.profile),
         amountGhs: roundGhs(Number(amount)),
       })
     }

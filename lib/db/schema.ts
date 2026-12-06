@@ -16,6 +16,14 @@ export const users = pgTable('users', {
   profile: jsonb('profile'),
   onboardedAt: timestamp('onboarded_at'),
   signupNotified: boolean('signup_notified').notNull().default(false),
+  // Participation modes (separate from the derived system role).
+  referrerStatus: varchar('referrer_status', { length: 20 }).notNull().default('none'),
+  workerStatus: varchar('worker_status', { length: 20 }).notNull().default('none'),
+  workerProfile: jsonb('worker_profile'),
+  referrerProfile: jsonb('referrer_profile'),
+  commissionRatePercent: numeric('commission_rate_percent', { precision: 5, scale: 2 }),
+  specialistRatePercent: numeric('specialist_rate_percent', { precision: 5, scale: 2 }),
+  applicationNote: text('application_note'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
@@ -146,6 +154,9 @@ export const submissions = pgTable('submissions', {
   // Terms/privacy consent recorded at intake.
   consentAt: timestamp('consent_at', { withTimezone: true }),
   consentVersion: varchar('consent_version', { length: 20 }),
+  // Self-referral review (set at assign time; blocks auto payout until cleared).
+  selfReferralFlag: boolean('self_referral_flag').notNull().default(false),
+  selfReferralReason: text('self_referral_reason'),
   createdAt: timestamp('created_at').defaultNow(),
 })
 
@@ -361,6 +372,27 @@ export const ticketRatings = pgTable('ticket_ratings', {
 })
 
 export type TicketRating = typeof ticketRatings.$inferSelect
+
+// Payout details — server-only table (no RLS policies/grants for browser
+// roles, like agent_secrets). MoMo numbers are masked in every API/UI.
+export const payoutDetails = pgTable('payout_details', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().unique().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+  method: varchar('method', { length: 40 }).notNull().default('Mobile Money'),
+  number: text('number').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Referral link clicks (one row per /r/[code] hit).
+export const referralClicks = pgTable('referral_clicks', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+  code: varchar('code', { length: 40 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type PayoutDetail = typeof payoutDetails.$inferSelect
+export type ReferralClick = typeof referralClicks.$inferSelect
 
 // AI agent run log (one row per model run; best-effort writes).
 export const agentRuns = pgTable('agent_runs', {
