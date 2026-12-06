@@ -24,6 +24,7 @@ type Draft = {
   deliverables: string[]
   ticketId: string
   sent: boolean
+  consent: boolean
 }
 
 type IntakeContextValue = Draft & {
@@ -37,6 +38,7 @@ type IntakeContextValue = Draft & {
   setTitle: (value: string) => void
   setBrief: (value: string) => void
   setContact: (value: string) => void
+  setConsent: (value: boolean) => void
   setUrgency: (value: string) => void
   setClientName: (value: string) => void
   setWhatsapp: (value: string) => void
@@ -73,6 +75,7 @@ const defaults: Draft = {
   deliverables: [],
   ticketId: '',
   sent: false,
+  consent: false,
 }
 
 const IntakeContext = createContext<IntakeContextValue | null>(null)
@@ -229,7 +232,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
 
   const dispatch = useCallback(async () => {
     if (submitting) return
-    const { title, brief, contact, quote, track, deliverables, clientName, whatsapp, university, department } = draft
+    const { title, brief, contact, quote, track, deliverables, clientName, whatsapp, university, department, consent } = draft
     if (!title.trim() || !brief.trim() || !contact.trim()) {
       setError('A title, brief description and contact detail are required to dispatch your request.')
       return
@@ -271,6 +274,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
           briefDetails: `${details}\n\nConsultation estimate: GHS ${quote.low}–${quote.high}; ${quote.academicLevel}; ${quote.citationAudit ? 'citation audit included' : 'no citation audit'}. Final quote confirmed after review.`,
           fileUrls: fileUrls.join(','),
           ref: readReferral(),
+          consent,
           source: readSource().source,
           campaign: readSource().campaign,
         }),
@@ -314,6 +318,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     setTitle: (value) => update('title', value),
     setBrief: (value) => update('brief', value),
     setContact: (value) => update('contact', value),
+    setConsent: (value) => update('consent', value),
     setUrgency: (value) => update('urgency', value),
     setClientName: (value) => update('clientName', value),
     setWhatsapp: (value) => update('whatsapp', value),

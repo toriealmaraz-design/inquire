@@ -166,6 +166,11 @@ export function SettingsPanel() {
                 <span className={label}>Revision rounds included free</span>
                 <input type="number" min={0} max={20} step={1} value={operations?.revisionRoundsIncluded ?? 2} onChange={(event) => operations && setOperations({ ...operations, revisionRoundsIncluded: Number(event.target.value) })} className={`${input} mt-1`} />
               </label>
+              <label>
+                <span className={label}>Anonymize closed tickets after (months)</span>
+                <input type="number" min={1} max={60} step={1} value={operations?.anonymizeClosedAfterMonths ?? 12} onChange={(event) => operations && setOperations({ ...operations, anonymizeClosedAfterMonths: Number(event.target.value) })} className={`${input} mt-1`} />
+                <span className="mt-1 block text-[11px] leading-4 text-slate-500">Applied by the weekly cleanup: contact and brief text are removed, totals are kept.</span>
+              </label>
             </div>
           </section>
 

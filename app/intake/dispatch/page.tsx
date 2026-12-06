@@ -6,12 +6,13 @@ import { Check, Send } from 'lucide-react'
 import { IntakeShell } from '@/components/intake/intake-shell'
 import { formatFileSize } from '@/components/intake/file-manifest'
 import { useIntake } from '../provider'
+import { TERMS_VERSION } from '@/lib/consent'
 
 const MIN_SUBMIT_MS = 3000
 
 export default function IntakeDispatchPage() {
   const router = useRouter()
-  const { contact, setContact, quote, files, deliverables, error, setError, submitting, dispatch, sent } = useIntake()
+  const { contact, setContact, consent, setConsent, quote, files, deliverables, error, setError, submitting, dispatch, sent } = useIntake()
   const [honeypot, setHoneypot] = useState('')
   const openedAt = useRef(Date.now())
   const totalBytes = files.reduce((sum, item) => sum + item.size, 0)
@@ -32,6 +33,10 @@ export default function IntakeDispatchPage() {
     }
     if (!contact.trim()) {
       setError('Add a phone number or email so we can send your GHS quote.')
+      return
+    }
+    if (!consent) {
+      setError('Please accept the terms and privacy policy to continue.')
       return
     }
     await dispatch()
@@ -58,7 +63,15 @@ export default function IntakeDispatchPage() {
         {deliverables.length > 0 && <p className="mt-2 text-xs text-[#94A3B8]">{deliverables.length} deliverable{deliverables.length === 1 ? '' : 's'} selected · included in your brief.</p>}
       </div>
 
-      {error && <p role="alert" className="mt-6 rounded-xl border border-rose-300/30 bg-rose-300/10 px-4 py-3 text-sm text-rose-200">{error}</p>}
+      <label className="mt-6 flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-[#C6D2E4]">
+        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 size-5 shrink-0 accent-[#00F0FF]" />
+        <span>
+          I agree to the <a href="/terms" target="_blank" rel="noreferrer" className="text-[#00F0FF] underline">Terms of Service</a> and{' '}
+          <a href="/privacy" target="_blank" rel="noreferrer" className="text-[#00F0FF] underline">Privacy Policy</a> (version {TERMS_VERSION}).
+        </span>
+      </label>
+
+      {error && <p role="alert" className="mt-4 rounded-xl border border-rose-300/30 bg-rose-300/10 px-4 py-3 text-sm text-rose-200">{error}</p>}
 
       <p className="mb-3 mt-8 text-center text-xs text-[#94A3B8]">{submitting ? 'Sending your brief now' : 'Custom GHS quote in Live Chat · Zero deposit required'}</p>
       <button disabled={submitting} onClick={submit} className="portal-focus flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#00F0FF] font-bold text-[#060B14] transition hover:bg-[#F8FAFC] disabled:cursor-wait disabled:opacity-50">

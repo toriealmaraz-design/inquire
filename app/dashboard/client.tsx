@@ -32,6 +32,7 @@ import { SpecialistsPanel } from '@/components/admin/specialists-panel'
 import { ReportsPanel } from '@/components/admin/reports-panel'
 import { InsightsPanels } from '@/components/admin/insights-panels'
 import { SpecialistPayoutsPanel } from '@/components/admin/payouts-panel'
+import { RatingsPanel } from '@/components/admin/ratings-panel'
 import { ExportsPanel } from '@/components/admin/exports-panel'
 import { InboxesPanel } from '@/components/admin/inboxes-panel'
 import { AuditPanel } from '@/components/admin/audit-panel'
@@ -615,9 +616,9 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {/* New admin workspaces (capability-gated by navigation and server APIs). */}
           {tab === 'Tickets' && !isSpecialist && <TicketsWorkspace capabilities={capabilities} />}
           {tab === 'My tickets' && isSpecialist && <TicketsWorkspace capabilities={capabilities} />}
-          {tab === 'Clients' && hasCap('view_clients') && <ClientsPanel canReveal={hasCap('reveal_contacts')} />}
+          {tab === 'Clients' && hasCap('view_clients') && <ClientsPanel canReveal={hasCap('reveal_contacts')} canDelete={hasCap('manage_tickets')} />}
           {tab === 'Specialists' && hasCap('view_specialists') && <SpecialistsPanel />}
-          {tab === 'Reports' && hasCap('view_reports') && <><ReportsPanel /><InsightsPanels /><SpecialistPayoutsPanel /></>}
+          {tab === 'Reports' && hasCap('view_reports') && <><ReportsPanel /><InsightsPanels /><SpecialistPayoutsPanel /><RatingsPanel /></>}
           {tab === 'Exports' && hasCap('view_exports') && <ExportsPanel />}
           {tab === 'Inboxes' && hasCap('view_clients') && <InboxesPanel onNavigate={(next) => nav.includes(next) && setTab(next)} />}
           {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}

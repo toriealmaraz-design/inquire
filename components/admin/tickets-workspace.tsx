@@ -49,6 +49,8 @@ type TicketRow = {
   refundAmountGhs?: string | null
   refundReason?: string | null
   refundedAt?: string | null
+  consentAt?: string | null
+  consentVersion?: string | null
   revisionCount?: number | null
   source?: string | null
   campaign?: string | null
@@ -669,6 +671,7 @@ function TicketDrawer({
                   <div><dt className="text-slate-500">Due</dt><dd className="mt-0.5 text-slate-200">{formatDate(ticket.dueAt)}</dd></div>
                   <div><dt className="text-slate-500">Created</dt><dd className="mt-0.5 text-slate-200">{formatDate(ticket.createdAt)}</dd></div>
                   <div><dt className="text-slate-500">Source</dt><dd className="mt-0.5 text-slate-200">{ticket.source || 'Direct'}{ticket.campaign ? ` · ${ticket.campaign}` : ''}</dd></div>
+                  <div><dt className="text-slate-500">Consent</dt><dd className="mt-0.5 text-slate-200">{ticket.consentAt ? `${formatDate(ticket.consentAt)} · v${ticket.consentVersion || '—'}` : 'Not recorded'}</dd></div>
                   <div>
                     <dt className="text-slate-500">Revision rounds</dt>
                     <dd className="mt-0.5 text-slate-200">

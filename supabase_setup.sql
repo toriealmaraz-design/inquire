@@ -750,3 +750,23 @@ alter table public.submissions add column if not exists refund_amount_ghs numeri
 alter table public.submissions add column if not exists refund_reason text;
 alter table public.submissions add column if not exists refunded_at timestamptz;
 alter table public.submissions add column if not exists refunded_by integer references public.users(id) on delete set null;
+
+-- ---------------------------------------------------------------------------
+-- 17. Group 4 (care & compliance): consent log + satisfaction ratings.
+--     Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+alter table public.submissions add column if not exists consent_at timestamptz;
+alter table public.submissions add column if not exists consent_version varchar(20);
+
+create table if not exists public.ticket_ratings (
+  id serial primary key,
+  submission_id integer not null unique references public.submissions(id) on delete cascade,
+  rating integer not null check (rating >= 1 and rating <= 5),
+  comment text,
+  created_at timestamptz not null default now()
+);
+alter table public.ticket_ratings enable row level security;
+grant select on public.ticket_ratings to authenticated;
+drop policy if exists ticket_ratings_select_staff on public.ticket_ratings;
+create policy ticket_ratings_select_staff on public.ticket_ratings for select to authenticated
+  using (public.is_staff());

@@ -4,6 +4,7 @@ import { eq, inArray, like, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { settings, submissions, uploads } from '@/lib/db/schema'
 import { deleteStoredObjects, isR2Configured, listExpiredR2Keys, storageKeyFromUrl } from '@/lib/storage/r2'
+import { loadOperationsConfig } from '@/lib/operations'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -21,12 +22,31 @@ export async function GET(request: Request) {
   const [config] = await db.select({ days: settings.fileRetentionDays }).from(settings).where(eq(settings.id, 1)).limit(1)
   const days = config?.days ?? 7
 
+  // Data retention: anonymize personal details + brief text on closed
+  // tickets older than the configured window. Aggregates are kept.
+  let anonymized = 0
+  try {
+    const operations = await loadOperationsConfig()
+    const months = operations.anonymizeClosedAfterMonths
+    const result = await db.execute(sql`
+      update submissions
+      set client_contact = 'Anonymized', brief_details = '[removed]',
+          title = 'Brief (details removed)', handoff_note = null
+      where status ~* 'delivered|paid|cancel|complete'
+        and coalesce(client_contact, '') not in ('', 'Anonymized')
+        and coalesce(paid_at, created_at) < now() - make_interval(months => ${months})
+      returning id`)
+    anonymized = (result.rows as unknown[]).length
+  } catch (error) {
+    console.error('Retention anonymize failed:', error)
+  }
+
   if (isR2Configured()) {
     try {
       const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
       // Only brief/chat attachments expire. site-assets holds the logo/favicon and must persist.
       const keys = await listExpiredR2Keys('uploads', cutoff)
-      if (!keys.length) return NextResponse.json({ deleted: 0, retentionDays: days, mode: 'r2' })
+      if (!keys.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized, mode: 'r2' })
       await deleteStoredObjects(keys)
       const gone = new Set(keys)
 
@@ -49,7 +69,7 @@ export async function GET(request: Request) {
           await db.update(submissions).set({ fileUrls: kept.length ? kept.join(',') : 'expired' }).where(eq(submissions.id, row.id))
         }
       }
-      return NextResponse.json({ deleted: keys.length, retentionDays: days, mode: 'r2' })
+      return NextResponse.json({ deleted: keys.length, retentionDays: days, anonymized, mode: 'r2' })
     } catch (error) {
       console.error('R2 cleanup failed:', error)
       return NextResponse.json({ error: 'R2 cleanup failed.' }, { status: 500 })
@@ -60,7 +80,7 @@ export async function GET(request: Request) {
     sql`select name from storage.objects where bucket_id = 'uploads' and created_at < now() - make_interval(days => ${days}) limit 500`
   )
   const names = (expired.rows as { name: string }[]).map((r) => r.name)
-  if (!names.length) return NextResponse.json({ deleted: 0, retentionDays: days })
+  if (!names.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized })
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
   const { data, error } = await supabase.storage.from('uploads').remove(names)
@@ -77,5 +97,5 @@ export async function GET(request: Request) {
     await db.update(submissions).set({ fileUrls: 'expired' }).where(or(...briefEnds))
   }
 
-  return NextResponse.json({ deleted: removed.length, retentionDays: days })
+  return NextResponse.json({ deleted: removed.length, retentionDays: days, anonymized })
 }

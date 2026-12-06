@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Eye, Loader2, Search, Users, X } from 'lucide-react'
+import { Eye, Loader2, Search, Trash2, Users, X } from 'lucide-react'
 import {
-  EmptyState, ErrorState, LoadingState, Modal, formatDate, formatGhs, input, panel, primaryButton, secondaryButton,
+  EmptyState, ErrorState, LoadingState, Modal, dangerButton, formatDate, formatGhs, input, label, panel, primaryButton, secondaryButton,
 } from '@/components/admin/ui'
 
 type ClientRow = {
@@ -20,13 +20,14 @@ type RevealData = {
   tickets: { id: number; ticket_id: string; category: string; service_type: string; title: string | null; status: string | null; price_ghs: string | null; paid_at: string | null; created_at: string }[]
 }
 
-export function ClientsPanel({ canReveal }: { canReveal: boolean }) {
+export function ClientsPanel({ canReveal, canDelete = false }: { canReveal: boolean; canDelete?: boolean }) {
   const [rows, setRows] = useState<ClientRow[]>([])
   const [total, setTotal] = useState(0)
   const [q, setQ] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [openCode, setOpenCode] = useState<string | null>(null)
+  const [deleteCode, setDeleteCode] = useState<string | null>(null)
 
   const load = useCallback(async (query = q) => {
     setLoading(true)
@@ -90,11 +91,16 @@ export function ClientsPanel({ canReveal }: { canReveal: boolean }) {
                     <td className="px-4 py-3 text-xs text-slate-400">{formatDate(row.first_ticket_at)}</td>
                     <td className="px-4 py-3 text-xs text-slate-400">{formatDate(row.last_ticket_at)}</td>
                     <td className="px-4 py-3 text-right">
-                      {canReveal ? (
-                        <button type="button" onClick={() => setOpenCode(row.client_code)} className={`${secondaryButton} !min-h-9 !px-3 !text-xs`}><Eye className="size-3.5" /> Reveal</button>
-                      ) : (
-                        <span className="text-xs text-slate-500">Restricted</span>
-                      )}
+                      <span className="inline-flex flex-wrap justify-end gap-2">
+                        {canReveal ? (
+                          <button type="button" onClick={() => setOpenCode(row.client_code)} className={`${secondaryButton} !min-h-9 !px-3 !text-xs`}><Eye className="size-3.5" /> Reveal</button>
+                        ) : (
+                          <span className="text-xs text-slate-500">Restricted</span>
+                        )}
+                        {canDelete && (
+                          <button type="button" onClick={() => setDeleteCode(row.client_code)} className={`${dangerButton} !min-h-9 !px-3 !text-xs`}><Trash2 className="size-3.5" /> Delete data</button>
+                        )}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -106,7 +112,71 @@ export function ClientsPanel({ canReveal }: { canReveal: boolean }) {
       )}
 
       {openCode && <RevealModal code={openCode} onClose={() => setOpenCode(null)} />}
+      {deleteCode && (
+        <DeleteDataModal
+          code={deleteCode}
+          onClose={() => setDeleteCode(null)}
+          onDone={() => { setDeleteCode(null); load(q) }}
+        />
+      )}
     </div>
+  )
+}
+
+function DeleteDataModal({ code, onClose, onDone }: { code: string; onClose: () => void; onDone: () => void }) {
+  const [confirmText, setConfirmText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [doneCount, setDoneCount] = useState<number | null>(null)
+
+  const run = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch('/api/admin/clients/delete-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientCode: code, confirm: confirmText }),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(body.error || 'Could not delete this client’s data.')
+      setDoneCount(Number(body.updated ?? 0))
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not delete this client’s data.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`Delete data for ${code}?`}
+      description="This erases the client's contact details and brief text on every ticket under this code. Ticket numbers, statuses, prices and dates are kept, so totals still add up. Chat messages are not changed. This cannot be undone and is written to the audit log."
+      footer={<>
+        <button type="button" onClick={doneCount !== null ? onDone : onClose} className={secondaryButton}>{doneCount !== null ? 'Close' : 'Cancel'}</button>
+        {doneCount === null && (
+          <button type="button" disabled={busy || confirmText.trim().toUpperCase() !== code} onClick={run} className={dangerButton}>
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />} Delete client data
+          </button>
+        )}
+      </>}
+    >
+      {doneCount !== null ? (
+        <p role="status" className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-sm leading-6 text-cyan-100">
+          Done — personal details and brief text removed from {doneCount} ticket(s).
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {error && <p role="alert" className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs leading-5 text-rose-200">{error}</p>}
+          <label className="block">
+            <span className={label}>Type the client code to confirm</span>
+            <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={code} aria-label="Type the client code to confirm" className={`${input} mt-1 font-mono uppercase`} autoComplete="off" />
+          </label>
+        </div>
+      )}
+    </Modal>
   )
 }
 

@@ -12,6 +12,7 @@ import { missingQaChecks, parseQaChecklist } from '@/components/admin/qa-checkli
 import { canonicalUrgency } from '@/components/intake/pricing'
 import { sendPush } from '@/lib/push'
 import { detectIntegrityIssue } from '@/lib/integrity'
+import { TERMS_VERSION } from '@/lib/consent'
 
 export const runtime = 'nodejs'
 
@@ -188,6 +189,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
   }
 
+  if (body.consent !== true) {
+    return NextResponse.json({ error: 'Please accept the terms and privacy policy to submit your brief.' }, { status: 400 })
+  }
+  const consentAt = new Date()
+  const consentVersion = TERMS_VERSION
+
   const category = clean(body.category, 50)
   const serviceType = clean(body.serviceType, 100)
   if (!category || !serviceType) {
@@ -241,9 +248,9 @@ export async function POST(request: Request) {
     // applied yet, so intake never breaks on a missing column.
     let created: { id: number; ticketId: string } | undefined
     try {
-      ;[created] = await db.insert(submissions).values({ ...baseValues, source, campaign }).returning({ id: submissions.id, ticketId: submissions.ticketId })
+      ;[created] = await db.insert(submissions).values({ ...baseValues, source, campaign, consentAt, consentVersion }).returning({ id: submissions.id, ticketId: submissions.ticketId })
     } catch (insertError) {
-      if (!/source|campaign/.test(String((insertError as Error)?.message || insertError))) throw insertError
+      if (!/source|campaign|consent/.test(String((insertError as Error)?.message || insertError))) throw insertError
       ;[created] = await db.insert(submissions).values(baseValues).returning({ id: submissions.id, ticketId: submissions.ticketId })
     }
     if (!created) throw new Error('Insert failed')

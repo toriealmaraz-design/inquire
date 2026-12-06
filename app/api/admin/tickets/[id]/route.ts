@@ -49,6 +49,8 @@ async function loadTicket(id: number) {
       integrityReason: submissions.integrityReason,
       integrityReviewedAt: submissions.integrityReviewedAt,
       integrityReviewedBy: submissions.integrityReviewedBy,
+      consentAt: submissions.consentAt,
+      consentVersion: submissions.consentVersion,
       refundStatus: submissions.refundStatus,
       refundAmountGhs: submissions.refundAmountGhs,
       refundReason: submissions.refundReason,

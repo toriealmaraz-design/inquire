@@ -142,6 +142,9 @@ export const submissions = pgTable('submissions', {
   refundReason: text('refund_reason'),
   refundedAt: timestamp('refunded_at', { withTimezone: true }),
   refundedBy: integer('refunded_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  // Terms/privacy consent recorded at intake.
+  consentAt: timestamp('consent_at', { withTimezone: true }),
+  consentVersion: varchar('consent_version', { length: 20 }),
   createdAt: timestamp('created_at').defaultNow(),
 })
 
@@ -346,3 +349,14 @@ export type TicketEvent = typeof ticketEvents.$inferSelect
 export type Payment = typeof payments.$inferSelect
 export type SavedFilter = typeof savedFilters.$inferSelect
 export type CannedReply = typeof cannedReplies.$inferSelect
+
+// Post-delivery client satisfaction rating (one per ticket).
+export const ticketRatings = pgTable('ticket_ratings', {
+  id: serial('id').primaryKey(),
+  submissionId: integer('submission_id').notNull().unique().references((): AnyPgColumn => submissions.id, { onDelete: 'cascade' }),
+  rating: integer('rating').notNull(),
+  comment: text('comment'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type TicketRating = typeof ticketRatings.$inferSelect

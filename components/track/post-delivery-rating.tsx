@@ -6,13 +6,12 @@ import { Check, Send, Star } from 'lucide-react'
 /** Compact one-tap rating for delivered tickets. Posts through the existing public testimonials API. */
 export function PostDeliveryRating({ ticketId }: { ticketId: string }) {
   const [rating, setRating] = useState(5)
-  const [name, setName] = useState('')
   const [review, setReview] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
 
-  const field = 'h-10 w-full rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 px-3 text-sm text-[#F8FAFC] outline-none placeholder:text-[#94A3B8] focus:border-[#00F0FF]/60'
+  const field = 'min-h-11 w-full rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 px-3 text-sm text-[#F8FAFC] outline-none placeholder:text-[#94A3B8] focus:border-[#00F0FF]/60'
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -20,14 +19,13 @@ export function PostDeliveryRating({ ticketId }: { ticketId: string }) {
     setBusy(true)
     setError('')
     try {
-      const res = await fetch('/api/testimonials', {
+      const res = await fetch('/api/ticket/rating', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: name.trim() || 'Client',
-          role: `Ticket ${ticketId}`,
+          ticketId,
           rating,
-          body: review.trim() || `Great experience with ticket ${ticketId}.`,
+          comment: review.trim() || undefined,
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -44,7 +42,7 @@ export function PostDeliveryRating({ ticketId }: { ticketId: string }) {
     return (
       <div role="status" className="mt-6 flex items-center gap-3 rounded-2xl border border-emerald-300/30 bg-emerald-300/10 p-4 text-sm text-emerald-100">
         <Check className="size-5 shrink-0 text-emerald-300" />
-        <span>Thank you! Your {rating}-star rating for <span className="font-mono text-emerald-200">{ticketId}</span> was received. It will appear once reviewed.</span>
+        <span>Thank you — your {rating}-star rating for <span className="font-mono text-emerald-200">{ticketId}</span> has been recorded.</span>
       </div>
     )
   }
@@ -64,20 +62,17 @@ export function PostDeliveryRating({ ticketId }: { ticketId: string }) {
               onClick={() => setRating(n)}
               aria-label={`${n} star${n > 1 ? 's' : ''}`}
               aria-pressed={rating === n}
-              className="rounded-lg p-0.5 transition hover:scale-110"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg transition hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]"
             >
               <Star className={`size-6 ${n <= rating ? 'fill-amber-300 text-amber-300' : 'text-[#94A3B8]'}`} />
             </button>
           ))}
         </div>
       </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Display name (optional)" aria-label="Display name (optional)" className={field} />
-        <input value={review} onChange={(e) => setReview(e.target.value)} maxLength={180} placeholder="One sentence about your experience (optional)" aria-label="One sentence about your experience (optional)" className={field} />
-      </div>
+      <input value={review} onChange={(e) => setReview(e.target.value)} maxLength={500} placeholder="One sentence about your experience (optional)" aria-label="Comment (optional)" className={`${field} mt-4`} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[10px] text-[#94A3B8]">Optional, and separate from delivery sign-off. Reviews are published after a quick check.</span>
-        <button type="submit" disabled={busy} className="flex items-center gap-1.5 rounded-xl bg-[#00F0FF] px-4 py-2 text-xs font-bold text-[#060B14] hover:bg-[#F8FAFC] disabled:opacity-50">
+        <span className="text-[10px] text-[#94A3B8]">Optional, and separate from delivery sign-off.</span>
+        <button type="submit" disabled={busy} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-[#00F0FF] px-4 text-xs font-bold text-[#060B14] hover:bg-[#F8FAFC] disabled:opacity-50">
           {busy ? 'Sending now' : <><Send className="size-3.5" /> Send rating</>}
         </button>
       </div>
