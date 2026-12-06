@@ -37,6 +37,7 @@ const COMMANDS: Command[] = [
   { id: 'dash-exports', label: 'Exports', hint: 'CSV and JSON data exports', href: '/dashboard?tab=Exports', icon: Download, keywords: 'exports csv json download data backup' },
   { id: 'dash-inboxes', label: 'Inboxes', hint: 'Feedback and chat', href: '/dashboard?tab=Inboxes', icon: Inbox, keywords: 'inboxes feedback chat messages unread' },
   { id: 'dash-audit', label: 'Audit log', hint: 'Who did what, and when', href: '/dashboard?tab=Audit%20log', icon: ClipboardList, keywords: 'audit log activity history who' },
+  { id: 'copilot', label: 'Ask copilot', hint: 'Read-only AI assistant for tickets and figures', href: '/dashboard?tab=Overview', icon: Sparkles, keywords: 'copilot ai ask assistant summary help overdue revenue' },
 ]
 
 /** Keyboard-first site navigation. Opens with ⌘K / Ctrl+K or the Nexus HUD chip. */
@@ -115,7 +116,7 @@ export function CommandBar() {
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const pages = !needle ? COMMANDS : COMMANDS.filter((command) => `${command.label} ${command.hint} ${command.keywords}`.toLowerCase().includes(needle))
-    return [...pages, ...adminResults].slice(0, 12)
+    return [...pages.filter((c) => onDashboard || c.id !== 'copilot'), ...adminResults].slice(0, 12)
   }, [query, adminResults])
 
   useEffect(() => setActive(0), [query])
@@ -123,6 +124,13 @@ export function CommandBar() {
   if (!open) return null
 
   const go = (command: Command) => {
+    if (command.id === 'copilot') {
+      setOpen(false)
+      setQuery('')
+      setActive(0)
+      window.dispatchEvent(new Event('nexus:copilot'))
+      return
+    }
     setOpen(false)
     setQuery('')
     setActive(0)

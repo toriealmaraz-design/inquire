@@ -39,7 +39,9 @@ async function createDraftBrief(input: {
   service?: string
   ip: string
   pricing: Awaited<ReturnType<typeof loadPricingConfig>>
+  testMode?: boolean
 }): Promise<{ ticketId: string; trackUrl: string } | { error: string }> {
+  if (input.testMode) return { ticketId: 'TEST-0001', trackUrl: '/track?id=TEST-0001' }
   const limit = await consumeRateLimit(`agent:draft:${input.ip}`, 3, 3600)
   if (!limit.allowed) return { error: 'Too many draft briefs from this device. Please use the intake form or Live Chat.' }
 
@@ -93,7 +95,7 @@ async function createDraftBrief(input: {
   return { ticketId, trackUrl: `/track?id=${ticketId}` }
 }
 
-export async function runIntakeAgent(input: { messages: IntakeMessage[]; ip: string }) {
+export async function startIntakeRun(input: { messages: IntakeMessage[]; ip: string; testMode?: boolean }) {
   const startedAt = Date.now()
   const config: AgentConfig = await loadAgentConfig()
   const availability = await agentAvailability(config, 'intake')
@@ -178,7 +180,7 @@ export async function runIntakeAgent(input: { messages: IntakeMessage[]; ip: str
         additionalProperties: false,
       }) as never,
       execute: async (args: { title: string; brief: string; contact?: string; name?: string; service?: string }) =>
-        createDraftBrief({ ...args, ip: input.ip, pricing }),
+        createDraftBrief({ ...args, ip: input.ip, pricing, testMode: input.testMode }),
     }),
     handoff_to_human: tool({
       description: 'Get the WhatsApp link to hand the client to a human specialist. Call when the client asks for a person, or when you cannot answer.',
@@ -215,6 +217,7 @@ export async function runIntakeAgent(input: { messages: IntakeMessage[]; ip: str
     temperature: 0.3,
     abortSignal: AbortSignal.timeout(25_000),
     onFinish: async (finish) => {
+      if (input.testMode) return
       const usage = (finish as { usage?: { inputTokens?: number; outputTokens?: number } }).usage
       const steps = (finish as { steps?: { toolCalls?: { toolName: string }[] }[] }).steps || []
       await logRun({
@@ -231,5 +234,11 @@ export async function runIntakeAgent(input: { messages: IntakeMessage[]; ip: str
     },
   })
 
-  return { ok: true as const, response: result.toUIMessageStreamResponse() }
+  return { ok: true as const, result }
+}
+
+export async function runIntakeAgent(input: { messages: IntakeMessage[]; ip: string }) {
+  const started = await startIntakeRun(input)
+  if (!started.ok) return started
+  return { ok: true as const, response: started.result.toUIMessageStreamResponse() }
 }

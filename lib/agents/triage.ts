@@ -48,7 +48,19 @@ const OUTPUT_SCHEMA = jsonSchema({
  * Run the triage agent for one submission and store a pending suggestion.
  * Never changes the ticket itself — an admin decides via the decide API.
  */
-export async function runTriageSuggestion(submissionId: number, opts?: { actorUserId?: number | null }) {
+export type TriageTicketOverride = {
+  id: number
+  ticketId: string
+  category: string
+  serviceType: string
+  title: string | null
+  scope: string | null
+  urgency: string | null
+  briefDetails: string | null
+  clientContact: string | null
+}
+
+export async function runTriageSuggestion(submissionId: number, opts?: { actorUserId?: number | null; dryRun?: boolean; ticketOverride?: TriageTicketOverride }) {
   const startedAt = Date.now()
   const config = await loadAgentConfig()
   const availability = await agentAvailability(config, 'triage')
@@ -59,7 +71,7 @@ export async function runTriageSuggestion(submissionId: number, opts?: { actorUs
   if (!model) return { ok: false as const, reason: 'no_key' }
 
   try {
-    const [ticket] = await db.select({
+    const ticket = opts?.ticketOverride ?? (await db.select({
       id: submissions.id,
       ticketId: submissions.ticketId,
       category: submissions.category,
@@ -69,7 +81,7 @@ export async function runTriageSuggestion(submissionId: number, opts?: { actorUs
       urgency: submissions.urgency,
       briefDetails: submissions.briefDetails,
       clientContact: submissions.clientContact,
-    }).from(submissions).where(eq(submissions.id, submissionId)).limit(1)
+    }).from(submissions).where(eq(submissions.id, submissionId)).limit(1))[0]
     if (!ticket) return { ok: false as const, reason: 'not_found' }
 
     const workload = await db.execute(sqlWorkload())
@@ -159,20 +171,24 @@ export async function runTriageSuggestion(submissionId: number, opts?: { actorUs
       draftReply,
     }
 
-    const [row] = await db.insert(agentSuggestions).values({
-      agent: 'triage',
-      submissionId: ticket.id,
-      kind: 'triage',
-      payload,
-      status: 'pending',
-      createdBy: opts?.actorUserId ?? null,
-    }).returning({ id: agentSuggestions.id })
+    let suggestionId: number | null = null
+    if (!opts?.dryRun) {
+      const [row] = await db.insert(agentSuggestions).values({
+        agent: 'triage',
+        submissionId: ticket.id,
+        kind: 'triage',
+        payload,
+        status: 'pending',
+        createdBy: opts?.actorUserId ?? null,
+      }).returning({ id: agentSuggestions.id })
+      suggestionId = row.id
+    }
 
     const usage = (result as { usage?: { inputTokens?: number; outputTokens?: number } }).usage
     await logRun({
       agent: 'triage',
       userId: opts?.actorUserId ?? null,
-      inputSummary: `${ticket.ticketId} · ${ticket.serviceType}`,
+      inputSummary: `${opts?.dryRun ? 'TEST ' : ''}${ticket.ticketId} · ${ticket.serviceType}`,
       tools: ['read_brief', 'list_specialists_with_workload', 'save_triage_suggestion'],
       outputSummary: `${payload.lane} · ${payload.complexity} · ${payload.specialistName || 'no specialist'} · GHS ${payload.priceLow}–${payload.priceHigh}`,
       model: modelId,
@@ -182,7 +198,7 @@ export async function runTriageSuggestion(submissionId: number, opts?: { actorUs
       status: 'ok',
     })
 
-    return { ok: true as const, suggestionId: row.id, payload }
+    return { ok: true as const, suggestionId, payload }
   } catch (error) {
     console.error('Triage agent failed:', error)
     await logRun({
