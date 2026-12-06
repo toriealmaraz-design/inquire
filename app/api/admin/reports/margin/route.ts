@@ -25,7 +25,7 @@ const CALC = `
       s.price_ghs::float as price_ghs,
       coalesce(s.specialist_fee_ghs, 0)::float as fee,
       (coalesce(s.commission_ghs, 0) + coalesce(s.referral_commission_ghs, 0))::float as commissions,
-      (s.price_ghs - coalesce(s.specialist_fee_ghs, 0) - coalesce(s.commission_ghs, 0) - coalesce(s.referral_commission_ghs, 0))::float as net
+      (s.price_ghs - coalesce(s.specialist_fee_ghs, 0) - coalesce(s.commission_ghs, 0) - coalesce(s.referral_commission_ghs, 0) - coalesce(case when s.refund_status in ('refunded', 'disputed') then s.refund_amount_ghs else 0 end, 0))::float as net
     from submissions s
     where s.price_ghs is not null
       and s.created_at >= $1::date and s.created_at < ($2::date + interval '1 day')

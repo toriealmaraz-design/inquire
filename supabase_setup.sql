@@ -741,3 +741,12 @@ where not exists (select 1 from public.canned_replies where title = 'Guidance on
 insert into public.canned_replies (title, body, sort)
 select 'Polite decline', 'Thank you for getting in touch about ticket {{ticket_id}}. We are not able to take this one on right now, but we appreciate you thinking of us and wish you well with your studies.', 6
 where not exists (select 1 from public.canned_replies where title = 'Polite decline');
+
+-- ---------------------------------------------------------------------------
+-- 16. Group 3 (money): refunds/disputes. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+alter table public.submissions add column if not exists refund_status varchar(20) not null default 'none';
+alter table public.submissions add column if not exists refund_amount_ghs numeric(10,2);
+alter table public.submissions add column if not exists refund_reason text;
+alter table public.submissions add column if not exists refunded_at timestamptz;
+alter table public.submissions add column if not exists refunded_by integer references public.users(id) on delete set null;

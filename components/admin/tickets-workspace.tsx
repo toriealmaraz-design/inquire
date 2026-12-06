@@ -45,6 +45,10 @@ type TicketRow = {
   integrityReason?: string | null
   integrityReviewedAt?: string | null
   integrityReviewedBy?: number | null
+  refundStatus?: string | null
+  refundAmountGhs?: string | null
+  refundReason?: string | null
+  refundedAt?: string | null
   revisionCount?: number | null
   source?: string | null
   campaign?: string | null
@@ -515,6 +519,9 @@ function TicketDrawer({
   const [assignedTo, setAssignedTo] = useState('')
   const [specialistFee, setSpecialistFee] = useState('')
   const [cannedPreset, setCannedPreset] = useState<string | null>(null)
+  const [refundStatus, setRefundStatus] = useState('none')
+  const [refundAmount, setRefundAmount] = useState('')
+  const [refundReason, setRefundReason] = useState('')
   const [note, setNote] = useState('')
   const [payment, setPayment] = useState({ amount: '', method: 'Mobile Money', reference: '' })
   const fileRef = useRef<HTMLInputElement>(null)
@@ -530,6 +537,9 @@ function TicketDrawer({
       setStatus(data.ticket?.status || '')
       setAssignedTo(data.ticket?.assignedTo ? String(data.ticket.assignedTo) : '')
       setSpecialistFee(data.ticket?.specialistFeeGhs ? String(Number(data.ticket.specialistFeeGhs)) : '')
+      setRefundStatus(data.ticket?.refundStatus || 'none')
+      setRefundAmount(data.ticket?.refundAmountGhs ? String(Number(data.ticket.refundAmountGhs)) : '')
+      setRefundReason(data.ticket?.refundReason || '')
       setPayment((current) => ({ ...current, amount: data.ticket?.priceGhs || current.amount }))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not load this ticket.')
@@ -775,6 +785,9 @@ function TicketDrawer({
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" disabled={busy} onClick={() => recordPayment(true)} className={primaryButton}><Check className="size-4" /> Record paid</button>
                     <button type="button" disabled={busy || !ticket.paidAt} onClick={() => recordPayment(false)} className={dangerButton}><Trash2 className="size-4" /> Mark unpaid</button>
+                    {ticket.paidAt && ticket.refundStatus !== 'refunded' && (
+                      <a href={`/api/admin/tickets/${id}/receipt`} download className={secondaryButton}><Download className="size-4" /> Download receipt</a>
+                    )}
                   </div>
                   <ul className="mt-3 divide-y divide-white/10 border-t border-white/10 text-xs">
                     {(detail?.payments || []).length === 0 && <li className="py-3 text-slate-500">No payments recorded.</li>}
@@ -785,6 +798,36 @@ function TicketDrawer({
                       </li>
                     ))}
                   </ul>
+
+                  <div className="mt-4 border-t border-white/10 pt-3">
+                    <h4 className="text-xs font-bold text-white">Refunds &amp; disputes</h4>
+                    {ticket.refundStatus && ticket.refundStatus !== 'none' && (
+                      <p className="mt-2 inline-block rounded-full border border-rose-300/30 bg-rose-300/10 px-3 py-1 text-[11px] font-bold text-rose-200">
+                        {ticket.refundStatus === 'refunded' ? 'Refunded' : 'Disputed'} · {formatGhs(ticket.refundAmountGhs)}{ticket.refundReason ? ` — ${ticket.refundReason}` : ''}
+                      </p>
+                    )}
+                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                      <label>
+                        <span className={label}>Status</span>
+                        <select value={refundStatus} onChange={(e) => setRefundStatus(e.target.value)} className={`${input} mt-1`}>
+                          <option value="none">None</option>
+                          <option value="refunded">Refunded</option>
+                          <option value="disputed">Disputed</option>
+                        </select>
+                      </label>
+                      <label><span className={label}>Amount (GHS)</span><input type="number" min="0" step="0.01" value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} placeholder={ticket.priceGhs || '0.00'} className={`${input} mt-1`} /></label>
+                      <label><span className={label}>Reason</span><input value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="e.g. Client withdrew" className={`${input} mt-1`} /></label>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => patch({ refund: { status: refundStatus, amountGhs: refundAmount.trim() === '' ? 0 : Number(refundAmount), reason: refundReason } }, 'Refund status saved.')}
+                      className={`${secondaryButton} mt-3`}
+                    >
+                      Save refund status
+                    </button>
+                    <p className="mt-2 text-[11px] leading-4 text-slate-500">Refunded and disputed amounts are excluded from revenue totals.</p>
+                  </div>
                 </section>
               )}
 

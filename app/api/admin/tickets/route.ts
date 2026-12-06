@@ -80,6 +80,8 @@ export async function GET(request: Request) {
           revisionCount: submissions.revisionCount,
           integrityFlag: submissions.integrityFlag,
           integrityReason: submissions.integrityReason,
+          refundStatus: submissions.refundStatus,
+          refundAmountGhs: submissions.refundAmountGhs,
           source: submissions.source,
           campaign: submissions.campaign,
         })

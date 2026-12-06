@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     const [weekly, summary, lanes] = await Promise.all([
       pool.query(
         `select date_trunc('week', s.paid_at)::date as week,
-          coalesce(sum(s.price_ghs), 0)::float as revenue_ghs,
+          greatest(coalesce(sum(s.price_ghs), 0) - coalesce(sum(s.refund_amount_ghs) filter (where s.refund_status in ('refunded', 'disputed')), 0), 0)::float as revenue_ghs,
           count(*)::int as jobs_paid
          from submissions s
          where s.paid_at >= $1::date and s.paid_at < ($2::date + interval '1 day')
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       ),
       pool.query(
         `select
-          coalesce(sum(s.price_ghs) filter (where s.paid_at is not null), 0)::float as revenue_ghs,
+          greatest(coalesce(sum(s.price_ghs) filter (where s.paid_at is not null), 0) - coalesce(sum(s.refund_amount_ghs) filter (where s.paid_at is not null and s.refund_status in ('refunded', 'disputed')), 0), 0)::float as revenue_ghs,
           count(*)::int as tickets_created,
           count(*) filter (where s.paid_at is not null)::int as tickets_paid,
           coalesce(round(100.0 * count(*) filter (where s.paid_at is not null) / nullif(count(*), 0), 1), 0)::float as conversion_rate,

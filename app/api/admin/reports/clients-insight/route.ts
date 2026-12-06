@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       pool.query<ClientRow>(
         `select 'CL-' || upper(substr(md5(lower(trim(client_contact))), 1, 8)) as client_code,
            count(*)::int as tickets,
-           coalesce(sum(price_ghs) filter (where paid_at is not null), 0)::float as lifetime_value_ghs,
+           greatest(coalesce(sum(price_ghs) filter (where paid_at is not null), 0) - coalesce(sum(refund_amount_ghs) filter (where paid_at is not null and refund_status in ('refunded', 'disputed')), 0), 0)::float as lifetime_value_ghs,
            min(created_at)::text as first_at, max(created_at)::text as last_at
          from submissions
          where ${HAS_CONTACT} and created_at >= $1::date and created_at < ($2::date + interval '1 day')

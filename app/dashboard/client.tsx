@@ -31,6 +31,7 @@ import { ClientsPanel } from '@/components/admin/clients-panel'
 import { SpecialistsPanel } from '@/components/admin/specialists-panel'
 import { ReportsPanel } from '@/components/admin/reports-panel'
 import { InsightsPanels } from '@/components/admin/insights-panels'
+import { SpecialistPayoutsPanel } from '@/components/admin/payouts-panel'
 import { ExportsPanel } from '@/components/admin/exports-panel'
 import { InboxesPanel } from '@/components/admin/inboxes-panel'
 import { AuditPanel } from '@/components/admin/audit-panel'
@@ -136,6 +137,8 @@ type IntakeRow = {
   commissionGhs: string | null
   paidAt: string | null
   revisionCount?: number | null
+  refundStatus?: string | null
+  refundAmountGhs?: string | null
   clientSignoffAt?: string | null
   commissionStatus?: string | null
   overrideGhs?: string | null
@@ -614,7 +617,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {tab === 'My tickets' && isSpecialist && <TicketsWorkspace capabilities={capabilities} />}
           {tab === 'Clients' && hasCap('view_clients') && <ClientsPanel canReveal={hasCap('reveal_contacts')} />}
           {tab === 'Specialists' && hasCap('view_specialists') && <SpecialistsPanel />}
-          {tab === 'Reports' && hasCap('view_reports') && <><ReportsPanel /><InsightsPanels /></>}
+          {tab === 'Reports' && hasCap('view_reports') && <><ReportsPanel /><InsightsPanels /><SpecialistPayoutsPanel /></>}
           {tab === 'Exports' && hasCap('view_exports') && <ExportsPanel />}
           {tab === 'Inboxes' && hasCap('view_clients') && <InboxesPanel onNavigate={(next) => nav.includes(next) && setTab(next)} />}
           {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}

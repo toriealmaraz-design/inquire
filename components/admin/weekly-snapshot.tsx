@@ -17,6 +17,8 @@ type SnapshotBrief = {
   assignedTo?: number | null
   priceGhs?: string | null
   paidAt?: string | null
+  refundStatus?: string | null
+  refundAmountGhs?: string | null
   commissionGhs?: string | null
 }
 
@@ -25,7 +27,8 @@ type WeekFigures = { briefs: number; accepted: number; paid: number; gross: numb
 function summarize(list: SnapshotBrief[], fallbackRate: number): WeekFigures {
   const accepted = list.filter((b) => !!b.assignedTo && Number(b.priceGhs) > 0)
   const paid = list.filter((b) => !!b.paidAt)
-  const gross = paid.reduce((sum, b) => sum + Number(b.priceGhs || 0), 0)
+  const gross = Math.max(0, paid.reduce((sum, b) => sum + Number(b.priceGhs || 0), 0)
+    - paid.reduce((sum, b) => sum + (/refunded|disputed/i.test(b.refundStatus || '') ? Number(b.refundAmountGhs || 0) : 0), 0))
   const commission = paid.reduce((sum, b) => {
     const explicit = Number(b.commissionGhs)
     return sum + (Number.isFinite(explicit) && explicit > 0 ? explicit : Number(b.priceGhs || 0) * fallbackRate)

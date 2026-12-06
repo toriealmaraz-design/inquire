@@ -13,7 +13,7 @@ const METRICS = `
   count(*)::int as briefs,
   count(*) filter (where assigned_to is not null and price_ghs is not null and price_ghs > 0)::int as accepted,
   count(*) filter (where paid_at is not null)::int as paid,
-  coalesce(sum(price_ghs) filter (where paid_at is not null), 0)::float as revenue_ghs`
+  greatest(coalesce(sum(price_ghs) filter (where paid_at is not null), 0) - coalesce(sum(refund_amount_ghs) filter (where paid_at is not null and refund_status in ('refunded', 'disputed')), 0), 0)::float as revenue_ghs`
 
 export async function GET(request: Request) {
   const allowed = await guard('view_reports')

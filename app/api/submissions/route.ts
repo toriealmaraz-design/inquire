@@ -164,6 +164,8 @@ export async function GET() {
         payoutReference: submissions.payoutReference,
         settlementDate: submissions.settlementDate,
         dueAt: submissions.dueAt,
+        refundStatus: submissions.refundStatus,
+        refundAmountGhs: submissions.refundAmountGhs,
         createdAt: submissions.createdAt,
       })
       .from(submissions)

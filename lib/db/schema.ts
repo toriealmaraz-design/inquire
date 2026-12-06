@@ -136,6 +136,12 @@ export const submissions = pgTable('submissions', {
   integrityReason: text('integrity_reason'),
   integrityReviewedAt: timestamp('integrity_reviewed_at', { withTimezone: true }),
   integrityReviewedBy: integer('integrity_reviewed_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  // Refunds/disputes: excluded from revenue totals when refunded/disputed.
+  refundStatus: varchar('refund_status', { length: 20 }).notNull().default('none'),
+  refundAmountGhs: numeric('refund_amount_ghs', { precision: 10, scale: 2 }),
+  refundReason: text('refund_reason'),
+  refundedAt: timestamp('refunded_at', { withTimezone: true }),
+  refundedBy: integer('refunded_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow(),
 })
 

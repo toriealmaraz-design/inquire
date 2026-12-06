@@ -49,6 +49,10 @@ async function loadTicket(id: number) {
       integrityReason: submissions.integrityReason,
       integrityReviewedAt: submissions.integrityReviewedAt,
       integrityReviewedBy: submissions.integrityReviewedBy,
+      refundStatus: submissions.refundStatus,
+      refundAmountGhs: submissions.refundAmountGhs,
+      refundReason: submissions.refundReason,
+      refundedAt: submissions.refundedAt,
       source: submissions.source,
       campaign: submissions.campaign,
       revisionCount: submissions.revisionCount,
@@ -225,6 +229,34 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         updates.specialistFeeGhs = rounded
         changes.push('specialist_fee')
         await recordTicketEvent({ submissionId: id, actor: user, type: 'specialist_fee', toValue: `GHS ${rounded}` })
+      }
+    }
+
+    if (body.refund !== undefined && can(user.role, 'record_payments')) {
+      const refund = (body.refund && typeof body.refund === 'object' ? body.refund : {}) as Record<string, unknown>
+      const refundStatus = refund.status === 'refunded' || refund.status === 'disputed' ? refund.status : refund.status === 'none' ? 'none' : null
+      if (!refundStatus) return NextResponse.json({ error: 'Choose refunded, disputed, or none.' }, { status: 400 })
+      if (refundStatus === 'none') {
+        updates.refundStatus = 'none'
+        updates.refundAmountGhs = null
+        updates.refundReason = null
+        updates.refundedAt = null
+        updates.refundedBy = null
+        changes.push('refund_cleared')
+        await recordTicketEvent({ submissionId: id, actor: user, type: 'refund', detail: 'Refund/dispute cleared by admin' })
+      } else {
+        const amount = Number(refund.amountGhs)
+        const reason = typeof refund.reason === 'string' ? refund.reason.trim().slice(0, 500) : ''
+        if (!Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: 'Enter the refund amount in GHS.' }, { status: 400 })
+        if (ticket.priceGhs && amount > Number(ticket.priceGhs)) return NextResponse.json({ error: 'The refund cannot be more than the ticket price.' }, { status: 400 })
+        if (!reason) return NextResponse.json({ error: 'Give a reason for the refund or dispute.' }, { status: 400 })
+        updates.refundStatus = refundStatus
+        updates.refundAmountGhs = amount.toFixed(2)
+        updates.refundReason = reason
+        updates.refundedAt = new Date()
+        updates.refundedBy = user.id
+        changes.push(`refund_${refundStatus}`)
+        await recordTicketEvent({ submissionId: id, actor: user, type: 'refund', detail: `${refundStatus}: GHS ${amount.toFixed(2)} — ${reason}` })
       }
     }
 
