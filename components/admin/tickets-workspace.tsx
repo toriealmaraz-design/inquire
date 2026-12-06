@@ -7,6 +7,7 @@ import { PAYMENT_METHODS, TICKET_STATUSES, hasExtraRevisions } from '@/lib/ticke
 import { TicketsBoard } from '@/components/admin/tickets-board'
 import { TicketsCalendar } from '@/components/admin/tickets-calendar'
 import { CannedRepliesSection } from '@/components/admin/canned-replies'
+import { TriagePanel } from '@/components/admin/triage-panel'
 import { GUIDANCE_TEMPLATE_TITLE } from '@/lib/canned'
 import {
   EmptyState, ErrorState, LoadingState, Modal, StatusPill, dangerButton, formatDate, formatGhs,
@@ -521,6 +522,7 @@ function TicketDrawer({
   const [assignedTo, setAssignedTo] = useState('')
   const [specialistFee, setSpecialistFee] = useState('')
   const [cannedPreset, setCannedPreset] = useState<string | null>(null)
+  const [cannedPresetBody, setCannedPresetBody] = useState<string | null>(null)
   const [refundStatus, setRefundStatus] = useState('none')
   const [refundAmount, setRefundAmount] = useState('')
   const [refundReason, setRefundReason] = useState('')
@@ -835,7 +837,20 @@ function TicketDrawer({
               )}
 
               {canManage && (
-                <CannedRepliesSection ticket={ticket} clientCode={detail?.clientCode} presetTitle={cannedPreset} />
+                <TriagePanel
+                  ticketId={id}
+                  assignable={detail?.assignable || []}
+                  onUseDraft={(title, body) => {
+                    setCannedPreset(title)
+                    setCannedPresetBody(body)
+                    window.setTimeout(() => document.getElementById('canned-replies')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+                  }}
+                  onChanged={() => load()}
+                />
+              )}
+
+              {canManage && (
+                <CannedRepliesSection ticket={ticket} clientCode={detail?.clientCode} presetTitle={cannedPreset} presetBody={cannedPresetBody} />
               )}
 
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">

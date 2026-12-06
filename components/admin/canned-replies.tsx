@@ -18,10 +18,11 @@ function shortDate(iso: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-export function CannedRepliesSection({ ticket, clientCode, presetTitle }: {
+export function CannedRepliesSection({ ticket, clientCode, presetTitle, presetBody }: {
   ticket: TicketLike
   clientCode?: string | null
   presetTitle?: string | null
+  presetBody?: string | null
 }) {
   const [templates, setTemplates] = useState<CannedTemplate[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,6 +50,13 @@ export function CannedRepliesSection({ ticket, clientCode, presetTitle }: {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    if (presetBody) {
+      setFilled(presetBody)
+      setCopied(false)
+    }
+  }, [presetBody])
 
   useEffect(() => {
     if (!presetTitle || !templates.length) return
@@ -84,7 +92,7 @@ export function CannedRepliesSection({ ticket, clientCode, presetTitle }: {
   }
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+    <section id="canned-replies" className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-[.14em] text-slate-400">Canned replies</h3>
         <button type="button" onClick={() => setManageOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-cyan-200 hover:bg-white/5">

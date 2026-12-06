@@ -8,6 +8,11 @@ import type { AgentConfig, AgentId } from '@/lib/agents/shared'
 
 type ConfigResponse = { config: AgentConfig; defaults: AgentConfig; keySet: boolean; keySource: string | null; keyLast4: string | null }
 type SummaryRow = { agent: string; month_runs: number; month_errors: number; month_cost: number; last_run: string | null }
+type ApprovalRow = {
+  id: number; agent: string; kind: string; submission_id: number; ticket_id: string; status: string
+  lane: string | null; complexity: string | null; specialist_name: string | null
+  price_low: number | null; price_high: number | null; integrity_flag: boolean | null; created_at: string
+}
 type RunRow = {
   id: number; agent: string; input_summary: string | null; tools: string[] | null; output_summary: string | null
   model: string | null; tokens_in: number | null; tokens_out: number | null; cost_usd: number
@@ -32,6 +37,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
   const [configData, setConfigData] = useState<ConfigResponse | null>(null)
   const [summary, setSummary] = useState<SummaryRow[]>([])
   const [runs, setRuns] = useState<RunRow[]>([])
+  const [approvals, setApprovals] = useState<ApprovalRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -62,6 +68,11 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
         const runsData = await runsRes.json().catch(() => ({}))
         setSummary(Array.isArray(runsData.summary) ? runsData.summary : [])
         setRuns(Array.isArray(runsData.rows) ? runsData.rows : [])
+      }
+      const apRes = await fetch('/api/admin/agents/suggestions').catch(() => null)
+      if (apRes?.ok) {
+        const apData = await apRes.json().catch(() => ({}))
+        setApprovals(Array.isArray(apData.rows) ? apData.rows : [])
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not load agent settings.')
@@ -303,8 +314,54 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
 
       <section className={`${panel} p-5`} aria-label="Approvals queue">
         <h3 className="text-base font-bold text-white">Approvals queue</h3>
-        <p className="mt-1 text-xs leading-5 text-slate-400">Agent suggestions that need your decision appear here. Nothing is applied until you accept it.</p>
-        <EmptyState title="Nothing waiting" hint="Triage suggestions from new briefs will queue here when the triage agent arrives (next build)." icon={<Check className="size-5" />} />
+        <p className="mt-1 text-xs leading-5 text-slate-400">Pending agent suggestions. Open the ticket to review, edit and accept, or dismiss it here — nothing is applied until an admin accepts.</p>
+        {approvals.length === 0 ? (
+          <EmptyState title="Nothing waiting" hint="Triage suggestions from new briefs will queue here for your decision." icon={<Check className="size-5" />} />
+        ) : (
+          <ul className="mt-3 divide-y divide-white/[.06]">
+            {approvals.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center gap-2 py-3">
+                <span className="font-mono text-xs font-bold text-cyan-200">{row.ticket_id}</span>
+                <span className="text-sm font-medium text-slate-100">{row.lane || 'Triage suggestion'}</span>
+                {row.complexity && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-bold text-slate-300">{row.complexity}</span>}
+                {row.integrity_flag && <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[11px] font-bold text-amber-200">Review needed</span>}
+                <span className="text-xs text-slate-400">
+                  {row.specialist_name ? `${row.specialist_name} · ` : ''}
+                  {row.price_low !== null && row.price_high !== null ? `GHS ${row.price_low}–${row.price_high} · ` : ''}
+                  {formatDate(row.created_at)}
+                </span>
+                <span className="ml-auto flex gap-2">
+                  <a href="/dashboard?tab=Tickets" className={`${secondaryButton} !min-h-11`}>Open tickets</a>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true)
+                      try {
+                        const response = await fetch(`/api/admin/tickets/${row.submission_id}/triage/decide`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ suggestionId: row.id, action: 'dismiss' }),
+                        })
+                        const data = await response.json().catch(() => ({}))
+                        if (!response.ok) throw new Error(data.error || 'Could not dismiss.')
+                        setNotice(`Dismissed suggestion for ${row.ticket_id}.`)
+                        load()
+                      } catch (caught) {
+                        setNotice(caught instanceof Error ? caught.message : 'Could not dismiss.')
+                      } finally {
+                        setBusy(false)
+                      }
+                    }}
+                    className={dangerButton}
+                  >
+                    Dismiss
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className={`${panel} p-5`} aria-label="Knowledge base">

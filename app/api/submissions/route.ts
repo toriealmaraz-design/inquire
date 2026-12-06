@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/lib/db'
@@ -14,6 +14,7 @@ import { sendPush } from '@/lib/push'
 import { notifyUsers } from '@/lib/notify'
 import { detectIntegrityIssue } from '@/lib/integrity'
 import { TERMS_VERSION } from '@/lib/consent'
+import { runTriageSuggestion } from '@/lib/agents/triage'
 
 export const runtime = 'nodejs'
 
@@ -293,6 +294,11 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error('Brief notification failed:', error)
     }
+
+    // Triage suggestion runs after the response (best-effort; admin decides).
+    after(async () => {
+      try { await runTriageSuggestion(created.id) } catch (error) { console.error('Triage run failed:', error) }
+    })
 
     return NextResponse.json({ ticketId: created.ticketId }, { status: 201 })
   } catch (error) {
