@@ -53,6 +53,9 @@ type TicketRow = {
   refundedAt?: string | null
   consentAt?: string | null
   consentVersion?: string | null
+  referredBy?: number | null
+  selfReferralFlag?: boolean | null
+  selfReferralReason?: string | null
   revisionCount?: number | null
   source?: string | null
   campaign?: string | null
@@ -720,6 +723,22 @@ function TicketDrawer({
                   </label>
                 )}
               </section>
+
+              {ticket.selfReferralFlag && (
+                <section className="rounded-2xl border border-rose-300/30 bg-rose-300/[0.06] p-4" aria-label="Self-referral review">
+                  <h3 className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-rose-200">
+                    <AlertTriangle className="size-4" /> Suspected self-referral
+                    <span className="rounded-full border border-rose-300/40 bg-rose-300/15 px-2 py-0.5 text-[10px] font-bold text-rose-100">Payout paused</span>
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-200">{ticket.selfReferralReason || 'Referrer and client/worker details appear to be linked.'}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">This ticket is excluded from the payout batch until an admin clears it. The work itself is unaffected.</p>
+                  {canManage && (
+                    <button type="button" disabled={busy} onClick={() => patch({ selfReferralClear: true }, 'Self-referral flag cleared.')} className={`${secondaryButton} mt-3`}>
+                      <Check className="size-4" /> Clear flag (legitimate — pay out)
+                    </button>
+                  )}
+                </section>
+              )}
 
               {(ticket.integrityFlag || ticket.integrityReviewedAt) && (
                 <section className="rounded-2xl border border-amber-300/30 bg-amber-300/[0.06] p-4" aria-label="Integrity review">

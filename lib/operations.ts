@@ -11,6 +11,8 @@ export type OperationsConfig = {
   commissionRateMaxPercent: number
   /** Highest specialist fee default (% of price) an admin may set per person. */
   specialistRateMaxPercent: number
+  /** Multi-level upline override accrual. Off by default (regulatory caution). */
+  uplineOverrideEnabled: boolean
 }
 
 export const defaultOperationsConfig: OperationsConfig = {
@@ -18,6 +20,7 @@ export const defaultOperationsConfig: OperationsConfig = {
   anonymizeClosedAfterMonths: 12,
   commissionRateMaxPercent: 25,
   specialistRateMaxPercent: 70,
+  uplineOverrideEnabled: false,
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
@@ -34,6 +37,7 @@ export function sanitizeOperationsConfig(raw: unknown): OperationsConfig {
     anonymizeClosedAfterMonths: clampInt(value.anonymizeClosedAfterMonths, defaultOperationsConfig.anonymizeClosedAfterMonths, 1, 60),
     commissionRateMaxPercent: clampInt(value.commissionRateMaxPercent, defaultOperationsConfig.commissionRateMaxPercent, 0, 100),
     specialistRateMaxPercent: clampInt(value.specialistRateMaxPercent, defaultOperationsConfig.specialistRateMaxPercent, 0, 100),
+    uplineOverrideEnabled: value.uplineOverrideEnabled === true,
   }
 }
 

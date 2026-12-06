@@ -10,6 +10,7 @@ import { dueDateFrom } from '@/lib/deadlines'
 import { computeQuote, loadPricingConfig } from '@/lib/quote'
 import { isTicketStatus } from '@/lib/ticket-status'
 import { loadOperationsConfig } from '@/lib/operations'
+import { detectSelfReferral } from '@/lib/self-referral'
 import { createHash } from 'node:crypto'
 
 export const runtime = 'nodejs'
@@ -50,6 +51,9 @@ async function loadTicket(id: number) {
       integrityReviewedAt: submissions.integrityReviewedAt,
       integrityReviewedBy: submissions.integrityReviewedBy,
       consentAt: submissions.consentAt,
+      referredBy: submissions.referredBy,
+      selfReferralFlag: submissions.selfReferralFlag,
+      selfReferralReason: submissions.selfReferralReason,
       consentVersion: submissions.consentVersion,
       refundStatus: submissions.refundStatus,
       refundAmountGhs: submissions.refundAmountGhs,
@@ -173,6 +177,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           const [target] = await db.select({ id: users.id, name: users.name }).from(users).where(and(eq(users.id, targetId), eq(users.status, 'active'))).limit(1)
           if (!target) return NextResponse.json({ error: 'Specialist not found or inactive.' }, { status: 404 })
           updates.assignedTo = targetId
+          const selfRefReason = await detectSelfReferral({ referredBy: ticket.referredBy, assignedTo: targetId, clientContact: ticket.clientContact })
+          if (selfRefReason) {
+            updates.selfReferralFlag = true
+            updates.selfReferralReason = selfRefReason
+            await recordTicketEvent({ submissionId: id, actor: user, type: 'self_referral', detail: selfRefReason })
+          }
           updates.assignedAt = new Date()
           updates.dueAt = ticket.dueAt ?? dueDateFrom(ticket.urgency)
           if (!ticket.status || /pending quote|quoted/i.test(ticket.status)) updates.status = 'Assigned'
@@ -260,6 +270,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         changes.push(`refund_${refundStatus}`)
         await recordTicketEvent({ submissionId: id, actor: user, type: 'refund', detail: `${refundStatus}: GHS ${amount.toFixed(2)} — ${reason}` })
       }
+    }
+
+    if (body.selfReferralClear === true && can(user.role, 'manage_tickets')) {
+      updates.selfReferralFlag = false
+      updates.selfReferralReason = null
+      changes.push('self_referral_cleared')
+      await recordTicketEvent({ submissionId: id, actor: user, type: 'self_referral_cleared', detail: 'Self-referral flag cleared by admin' })
     }
 
     if (body.integrityDecision !== undefined && can(user.role, 'manage_tickets')) {

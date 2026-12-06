@@ -8,6 +8,7 @@ import { can } from '@/lib/authz'
 import { audit } from '@/lib/audit'
 import { dueDateFrom } from '@/lib/deadlines'
 import { isTicketStatus } from '@/lib/ticket-status'
+import { detectSelfReferral } from '@/lib/self-referral'
 
 export const runtime = 'nodejs'
 
@@ -127,15 +128,22 @@ export async function POST(request: Request) {
       const [target] = await db.select({ id: users.id, name: users.name, role: users.role }).from(users).where(and(eq(users.id, targetId), eq(users.status, 'active'))).limit(1)
       if (!target) return NextResponse.json({ error: 'Specialist not found or inactive.' }, { status: 404 })
 
-      const tickets = await db.select({ id: submissions.id, urgency: submissions.urgency, assignedTo: submissions.assignedTo, dueAt: submissions.dueAt }).from(submissions).where(inArray(submissions.id, ids))
+      const tickets = await db.select({ id: submissions.id, urgency: submissions.urgency, assignedTo: submissions.assignedTo, dueAt: submissions.dueAt, referredBy: submissions.referredBy, clientContact: submissions.clientContact }).from(submissions).where(inArray(submissions.id, ids))
       const now = new Date()
+      const selfRefByTicket = new Map<number, string>()
+      for (const ticket of tickets) {
+        const reason = await detectSelfReferral({ referredBy: ticket.referredBy, assignedTo: target.id, clientContact: ticket.clientContact })
+        if (reason) selfRefByTicket.set(ticket.id, reason)
+      }
       await db.transaction(async (tx) => {
         for (const ticket of tickets) {
+          const selfRefReason = selfRefByTicket.get(ticket.id)
           await tx.update(submissions).set({
             assignedTo: target.id,
             assignedAt: now,
             dueAt: ticket.dueAt ?? dueDateFrom(ticket.urgency, now),
             status: ticket.assignedTo ? undefined : 'Assigned',
+            ...(selfRefReason ? { selfReferralFlag: true, selfReferralReason: selfRefReason } : {}),
           }).where(eq(submissions.id, ticket.id))
           await tx.insert(ticketEvents).values({
             submissionId: ticket.id,

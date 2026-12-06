@@ -175,6 +175,10 @@ export function SettingsPanel() {
                 <span className={label}>Max referrer commission per person (%)</span>
                 <input type="number" min={0} max={100} step={1} value={operations?.commissionRateMaxPercent ?? 25} onChange={(event) => operations && setOperations({ ...operations, commissionRateMaxPercent: Number(event.target.value) })} className={`${input} mt-1`} />
               </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-slate-200 sm:col-span-2">
+                <input type="checkbox" checked={operations?.uplineOverrideEnabled === true} onChange={(event) => operations && setOperations({ ...operations, uplineOverrideEnabled: event.target.checked })} className="size-4 accent-amber-400" />
+                <span>Upline override (15% of margin to the referrer’s upline). Multi-level payments can attract regulatory attention — leave off unless reviewed.</span>
+              </label>
               <label>
                 <span className={label}>Max specialist rate per person (% of price)</span>
                 <input type="number" min={0} max={100} step={1} value={operations?.specialistRateMaxPercent ?? 70} onChange={(event) => operations && setOperations({ ...operations, specialistRateMaxPercent: Number(event.target.value) })} className={`${input} mt-1`} />

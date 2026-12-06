@@ -28,7 +28,7 @@ export async function GET() {
         overrideGhs: submissions.overrideGhs,
       })
       .from(submissions)
-      .where(and(eq(submissions.commissionStatus, 'AVAILABLE'), isNotNull(submissions.paidAt)))
+      .where(and(eq(submissions.commissionStatus, 'AVAILABLE'), isNotNull(submissions.paidAt), eq(submissions.selfReferralFlag, false)))
       .orderBy(desc(submissions.paidAt))
       .limit(500)
 

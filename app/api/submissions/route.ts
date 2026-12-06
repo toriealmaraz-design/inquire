@@ -15,6 +15,8 @@ import { notifyUsers } from '@/lib/notify'
 import { detectIntegrityIssue } from '@/lib/integrity'
 import { TERMS_VERSION } from '@/lib/consent'
 import { runTriageSuggestion } from '@/lib/agents/triage'
+import { loadOperationsConfig } from '@/lib/operations'
+import { detectSelfReferral } from '@/lib/self-referral'
 
 export const runtime = 'nodejs'
 
@@ -118,6 +120,8 @@ async function overrideFor(row: {
   commissionGhs: string | null
   referralCommissionGhs: string | null
 }) {
+  const ops = await loadOperationsConfig()
+  if (!ops.uplineOverrideEnabled) return null
   const uplineAgentId = await resolveUpline(row.referredBy)
   if (!uplineAgentId) return null
   const direct = row.referredBy && row.referredBy !== row.assignedTo ? Number(row.referralCommissionGhs || 0) : 0
@@ -369,10 +373,19 @@ export async function PATCH(request: Request) {
         else if (Number.isFinite(price) && price >= 0 && price <= 1_000_000) {
           set.priceGhs = price.toFixed(2)
           const [cfg] = await db.select({ pct: settings.commissionPercent }).from(settings).where(eq(settings.id, 1)).limit(1)
-          const c = Math.round(price * Number(cfg?.pct ?? 10)) / 100
+          const globalPct = Number(cfg?.pct ?? 10)
+          const pctFor = async (uid: number | null) => {
+            if (!uid) return globalPct
+            const [u] = await db.select({ r: users.commissionRatePercent }).from(users).where(eq(users.id, uid)).limit(1)
+            return u?.r != null && Number.isFinite(Number(u.r)) ? Number(u.r) : globalPct
+          }
+          const agentPct = await pctFor(existing.assignedTo)
+          const c = Math.round(price * agentPct) / 100
           if (existing.assignedTo) set.commissionGhs = c.toFixed(2)
           // No referral commission when the referrer is also the assignee (no double-dip).
-          if (existing.referredBy && existing.referredBy !== existing.assignedTo) set.referralCommissionGhs = c.toFixed(2)
+          if (existing.referredBy && existing.referredBy !== existing.assignedTo) {
+            set.referralCommissionGhs = (Math.round(price * (await pctFor(existing.referredBy))) / 100).toFixed(2)
+          }
           else if (existing.referredBy) set.referralCommissionGhs = null
         } else return NextResponse.json({ error: 'Invalid price.' }, { status: 400 })
       }
@@ -503,24 +516,35 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: 'Enter the job price in GHS before assigning.' }, { status: 400 })
       }
       const [agent] = await db
-        .select({ id: users.id, name: users.name })
+        .select({ id: users.id, name: users.name, commissionRatePercent: users.commissionRatePercent, specialistRatePercent: users.specialistRatePercent })
         .from(users)
         .where(and(eq(users.id, agentId), eq(users.status, 'active'), inArray(users.role, CHAT_ROLES)))
         .limit(1)
       if (!agent) return NextResponse.json({ error: 'Pick an active agent.' }, { status: 400 })
 
       const [config] = await db.select({ pct: settings.commissionPercent }).from(settings).where(eq(settings.id, 1)).limit(1)
-      const pct = Number(config?.pct ?? 10)
-      const commission = Math.round(price * pct) / 100
+      const globalPct = Number(config?.pct ?? 10)
+      const agentPct = agent.commissionRatePercent != null && Number.isFinite(Number(agent.commissionRatePercent)) ? Number(agent.commissionRatePercent) : globalPct
+      const commission = Math.round(price * agentPct) / 100
       // Referral commission only when a DIFFERENT agent referred the client via their link.
       // An agent assigned to their own referral never double-dips.
-      const referral = existing.referredBy && existing.referredBy !== agent.id ? commission : 0
+      let referral = 0
+      if (existing.referredBy && existing.referredBy !== agent.id) {
+        const [referrer] = await db.select({ r: users.commissionRatePercent }).from(users).where(eq(users.id, existing.referredBy)).limit(1)
+        const refPct = referrer?.r != null && Number.isFinite(Number(referrer.r)) ? Number(referrer.r) : globalPct
+        referral = Math.round(price * refPct) / 100
+      }
       const specialistFee = suppliedAmount(body?.specialistFeeGhs)
       const quoteMargin = suppliedAmount(body?.quoteNetMarginGhs)
       if (Number.isNaN(specialistFee!)) return NextResponse.json({ error: 'Invalid specialist fee.' }, { status: 400 })
       if (Number.isNaN(quoteMargin!)) return NextResponse.json({ error: 'Invalid quote net margin.' }, { status: 400 })
-      const check = marginCheck(price, specialistFee || 0, commission + referral)
+      // Default specialist fee from the worker's per-person rate when none was supplied.
+      const defaultFee = body?.specialistFeeGhs === undefined && agent.specialistRatePercent != null && Number.isFinite(Number(agent.specialistRatePercent))
+        ? Math.round(price * Number(agent.specialistRatePercent)) / 100
+        : undefined
+      const check = marginCheck(price, specialistFee || defaultFee || 0, commission + referral)
       if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 })
+      const selfReferralReason = await detectSelfReferral({ referredBy: existing.referredBy, assignedTo: agent.id, clientContact: existing.clientContact })
 
       const [updated] = await db
         .update(submissions)
@@ -531,7 +555,8 @@ export async function PATCH(request: Request) {
           priceGhs: price.toFixed(2),
           commissionGhs: commission.toFixed(2),
           referralCommissionGhs: referral ? referral.toFixed(2) : null,
-          specialistFeeGhs: body?.specialistFeeGhs === undefined ? undefined : (specialistFee || 0).toFixed(2),
+          specialistFeeGhs: body?.specialistFeeGhs === undefined ? (defaultFee !== undefined ? defaultFee.toFixed(2) : undefined) : (specialistFee || 0).toFixed(2),
+          ...(selfReferralReason ? { selfReferralFlag: true, selfReferralReason } : {}),
           quoteNetMarginGhs: body?.quoteNetMarginGhs === undefined ? undefined : (quoteMargin || 0).toFixed(2),
         })
         .where(eq(submissions.id, id))
