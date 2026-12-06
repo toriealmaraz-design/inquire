@@ -8,6 +8,7 @@ import { TicketsBoard } from '@/components/admin/tickets-board'
 import { TicketsCalendar } from '@/components/admin/tickets-calendar'
 import { CannedRepliesSection } from '@/components/admin/canned-replies'
 import { TriagePanel } from '@/components/admin/triage-panel'
+import { BriefHelperPanel } from '@/components/admin/brief-helper'
 import { GUIDANCE_TEMPLATE_TITLE } from '@/lib/canned'
 import {
   EmptyState, ErrorState, LoadingState, Modal, StatusPill, dangerButton, formatDate, formatGhs,
@@ -697,6 +698,8 @@ function TicketDrawer({
                   </div>
                 )}
               </section>
+
+              <BriefHelperPanel ticketId={id} />
 
               <section className="grid gap-3 sm:grid-cols-2">
                 <label>
