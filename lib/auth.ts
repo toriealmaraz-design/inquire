@@ -38,6 +38,8 @@ export type AppUser = {
   referrerStatus?: string | null
   workerStatus?: string | null
   onboardedAt?: Date | null
+  workerProfile?: unknown
+  referrerProfile?: unknown
   profile?: unknown
 }
 
@@ -117,9 +119,12 @@ export async function getPageUser(): Promise<AppUser | null> {
   return user
 }
 
-// Approved staff (not the super admin) must finish the skills questionnaire first
+// Approved staff (not the super admin) must finish the skills questionnaire first.
+// Pending accounts that have not chosen participation modes yet also start here.
 export function needsOnboarding(user: AppUser) {
-  return user.status === 'active' && user.role !== 'super_admin' && !user.onboardedAt
+  if (user.role === 'super_admin') return false
+  if (user.status === 'active' && !user.onboardedAt) return true
+  return user.status === 'pending' && !user.onboardedAt && (user.referrerStatus || 'none') === 'none' && (user.workerStatus || 'none') === 'none'
 }
 
 // For API routes: any failure -> null (routes answer 403)
