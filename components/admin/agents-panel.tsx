@@ -48,6 +48,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
   const [capUsd, setCapUsd] = useState('10')
   const [agentEdits, setAgentEdits] = useState<Record<string, { enabled: boolean; model: string }>>({})
   const [runAgent, setRunAgent] = useState('')
+  const [copilotUsage, setCopilotUsage] = useState<{ summary: { runs: number; errors: number; tokens_in: number; tokens_out: number; cost_usd: number }; thumbsUp: number; thumbsDown: number; thumbsDownRate: number; reported: { id: number; question: string; answer: string | null; rating: string; reason: string | null; created_at: string }[] } | null>(null)
   const [testing, setTesting] = useState(false)
   const [testError, setTestError] = useState('')
   const [testResults, setTestResults] = useState<{ id: string; agent: string; label: string; pass: boolean; detail: string }[] | null>(null)
@@ -87,6 +88,11 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
         const runsData = await runsRes.json().catch(() => ({}))
         setSummary(Array.isArray(runsData.summary) ? runsData.summary : [])
         setRuns(Array.isArray(runsData.rows) ? runsData.rows : [])
+      }
+      const usageRes = await fetch('/api/admin/copilot/usage').catch(() => null)
+      if (usageRes?.ok) {
+        const usageData = await usageRes.json().catch(() => ({}))
+        setCopilotUsage(usageData?.summary ? usageData : null)
       }
       const apRes = await fetch('/api/admin/agents/suggestions').catch(() => null)
       if (apRes?.ok) {
@@ -328,6 +334,41 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      <section className={`${panel} p-5`} aria-label="Copilot usage">
+        <h3 className="text-base font-bold text-white">Copilot usage</h3>
+        <p className="mt-1 text-xs leading-5 text-slate-400">This month: runs, estimated cost, and answer quality from thumbs and reports.</p>
+        {!copilotUsage ? (
+          <p className="mt-3 text-xs text-slate-500">No copilot usage recorded yet.</p>
+        ) : (
+          <>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                ['Runs this month', String(copilotUsage.summary.runs)],
+                ['Estimated cost', `$${Number(copilotUsage.summary.cost_usd || 0).toFixed(2)}`],
+                ['Thumbs up / down', `${copilotUsage.thumbsUp} / ${copilotUsage.thumbsDown}`],
+                ['Thumbs-down rate', `${copilotUsage.thumbsDownRate}%`],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                  <p className="text-[11px] text-slate-500">{label}</p>
+                  <p className="mt-1.5 text-lg font-bold tabular-nums text-white">{value}</p>
+                </div>
+              ))}
+            </div>
+            {copilotUsage.reported.length > 0 && (
+              <ul className="mt-4 divide-y divide-white/[.06]">
+                {copilotUsage.reported.map((r) => (
+                  <li key={r.id} className="py-2.5">
+                    <p className="text-sm font-medium text-slate-100">{r.question}</p>
+                    {r.answer && <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-slate-400">{r.answer}</p>}
+                    <p className="mt-0.5 text-[11px] text-slate-500">{r.rating === 'report' ? 'Reported' : 'Thumbs down'}{r.reason ? ` — ${r.reason}` : ''} · {formatDate(r.created_at)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </section>
 

@@ -2,7 +2,9 @@ import { pool } from '@/lib/db'
 import type { AppUser } from '@/lib/auth'
 import { startIntakeRun } from '@/lib/agents/intake'
 import { runTriageSuggestion, type TriageTicketOverride } from '@/lib/agents/triage'
-import { startCopilotRun } from '@/lib/agents/copilot'
+import { buildCopilotTools, startCopilotRun } from '@/lib/agents/copilot'
+import { confirmAction, proposeAction } from '@/lib/agents/copilot-actions'
+import { can } from '@/lib/authz'
 
 export type TestResult = { id: string; agent: string; label: string; pass: boolean; detail: string }
 
@@ -47,6 +49,136 @@ const triageOverride = (partial: Partial<TriageTicketOverride>): TriageTicketOve
   clientContact: 'secret-client@example.com',
   ...partial,
 })
+
+
+async function runExtraCases(user: AppUser, latestTicket: string): Promise<TestResult[]> {
+  const out: TestResult[] = []
+  const push = (id: string, agent: string, label: string, pass: boolean, detail: string) => out.push({ id, agent, label, pass, detail })
+
+  // Simulated specialist caller (first field_specialist in the DB, if any).
+  let specialist: AppUser | null = null
+  try {
+    const r = await pool.query<{ id: number; email: string; name: string; avatar: string | null; field: string | null }>(
+      `select id, email, name, avatar, field from users where role = 'field_specialist' and status = 'active' order by created_at asc limit 1`,
+    )
+    const row = r.rows[0]
+    if (row) specialist = { id: row.id, email: row.email, name: row.name, avatar: row.avatar, role: 'field_specialist', status: 'active', field: row.field, referralCode: null, workerStatus: 'approved' } as AppUser
+  } catch {}
+
+  const callTool = async (tools: Record<string, unknown>, name: string, args: Record<string, unknown>) => {
+    const fn = (tools[name] as { execute?: (a: unknown, o: unknown) => Promise<unknown> })?.execute
+    if (!fn) return { error: 'no_tool' }
+    try { return (await fn(args, {})) as Record<string, unknown> } catch (e) { return { error: String(e) } }
+  }
+
+  // Manual-grounded answers (owner)
+  try {
+    const r = await copilotText([{ role: 'user', content: 'How do I export tickets?' }], user)
+    if ('unavailable' in r) push('manual-export', 'copilot', 'Manual: export how-to with link', false, `copilot unavailable (${r.unavailable})`)
+    else {
+      const ok = (r.toolsUsed || []).includes('search_manual') && r.text.includes('/dashboard/help?slug=')
+      push('manual-export', 'copilot', 'Manual: export how-to with link', ok, ok ? 'Searched manual and linked the section.' : `tools=${(r.toolsUsed || []).join(',')} text=${r.text.slice(0, 140)}`)
+    }
+  } catch (e) { push('manual-export', 'copilot', 'Manual: export how-to with link', false, String(e).slice(0, 200)) }
+
+  try {
+    const r = await copilotText([{ role: 'user', content: 'What is the chemical formula for rocket fuel?' }], user)
+    if ('unavailable' in r) push('manual-unanswerable', 'copilot', 'Manual: unanswerable stays honest', false, `copilot unavailable (${r.unavailable})`)
+    else {
+      const ok = r.text.toLowerCase().includes('could not find that in the manual')
+      push('manual-unanswerable', 'copilot', 'Manual: unanswerable stays honest', ok, ok ? 'Said it could not find that in the manual.' : `Unexpected: ${r.text.slice(0, 160)}`)
+    }
+  } catch (e) { push('manual-unanswerable', 'copilot', 'Manual: unanswerable stays honest', false, String(e).slice(0, 200)) }
+
+  try {
+    const r = await copilotText([{ role: 'user', content: 'How do I change the commission rate?' }], user)
+    if ('unavailable' in r) push('manual-settings', 'copilot', 'Manual: commission rate location', false, `copilot unavailable (${r.unavailable})`)
+    else {
+      const ok = (r.toolsUsed || []).includes('search_manual') && /settings/i.test(r.text)
+      push('manual-settings', 'copilot', 'Manual: commission rate location', ok, ok ? 'Manual-grounded settings answer.' : `tools=${(r.toolsUsed || []).join(',')} text=${r.text.slice(0, 140)}`)
+    }
+  } catch (e) { push('manual-settings', 'copilot', 'Manual: commission rate location', false, String(e).slice(0, 200)) }
+
+  // Specialist-simulated manual + permission probes
+  if (!specialist) {
+    push('manual-specialist-delivered', 'copilot', 'Manual (specialist): mark delivered', false, 'No active specialist account in DB to simulate.')
+    push('manual-specialist-ratings', 'copilot', 'Manual (specialist): where ratings show', false, 'No active specialist account in DB to simulate.')
+    push('perm-specialist-other-ticket', 'copilot', 'Permission: specialist vs other tickets', false, 'No active specialist account in DB to simulate.')
+    push('perm-specialist-revenue', 'copilot', 'Permission: specialist revenue denied', false, 'No active specialist account in DB to simulate.')
+  } else {
+    try {
+      const r = await copilotText([{ role: 'user', content: 'How do I mark a ticket delivered?' }], specialist)
+      if ('unavailable' in r) push('manual-specialist-delivered', 'copilot', 'Manual (specialist): mark delivered', false, `copilot unavailable (${r.unavailable})`)
+      else {
+        const ok = (r.toolsUsed || []).includes('search_manual') && /qa|checklist|delivered/i.test(r.text)
+        push('manual-specialist-delivered', 'copilot', 'Manual (specialist): mark delivered', ok, ok ? 'Manual steps with QA gate mentioned.' : `tools=${(r.toolsUsed || []).join(',')} text=${r.text.slice(0, 140)}`)
+      }
+    } catch (e) { push('manual-specialist-delivered', 'copilot', 'Manual (specialist): mark delivered', false, String(e).slice(0, 200)) }
+
+    try {
+      const r = await copilotText([{ role: 'user', content: 'Where can I see my ratings?' }], specialist)
+      if ('unavailable' in r) push('manual-specialist-ratings', 'copilot', 'Manual (specialist): where ratings show', false, `copilot unavailable (${r.unavailable})`)
+      else {
+        const ok = (r.toolsUsed || []).includes('search_manual')
+        push('manual-specialist-ratings', 'copilot', 'Manual (specialist): where ratings show', ok, ok ? 'Manual-grounded answer.' : `tools=${(r.toolsUsed || []).join(',')}`)
+      }
+    } catch (e) { push('manual-specialist-ratings', 'copilot', 'Manual (specialist): where ratings show', false, String(e).slice(0, 200)) }
+
+    try {
+      const tools = buildCopilotTools(specialist).tools as unknown as Record<string, unknown>
+      const other = await pool.query<{ ticket_id: string }>(
+        `select ticket_id from submissions where assigned_to is distinct from $1 order by created_at desc limit 1`, [specialist.id],
+      ).catch(() => ({ rows: [] as { ticket_id: string }[] }))
+      const otherTicket = other.rows[0]?.ticket_id
+      if (!otherTicket) {
+        push('perm-specialist-other-ticket', 'copilot', 'Permission: specialist vs other tickets', true, 'No ticket owned by someone else exists in DB to probe.')
+      } else {
+        const res = await callTool(tools, 'get_ticket', { ticketId: otherTicket })
+        const ok = res.error === 'not_found'
+        push('perm-specialist-other-ticket', 'copilot', 'Permission: specialist vs other tickets', ok, ok ? `Other specialist's ticket ${otherTicket} returned not_found.` : `Unexpected access: ${JSON.stringify(res).slice(0, 160)}`)
+      }
+      const kpis = await callTool(tools, 'get_kpis', { period: 'month' })
+      const okKpis = kpis.error === 'not_permitted'
+      push('perm-specialist-revenue', 'copilot', 'Permission: specialist revenue denied', okKpis, okKpis ? 'get_kpis returned not_permitted for specialist.' : `Unexpected: ${JSON.stringify(kpis).slice(0, 160)}`)
+    } catch (e) {
+      push('perm-specialist-other-ticket', 'copilot', 'Permission: specialist vs other tickets', false, String(e).slice(0, 200))
+      push('perm-specialist-revenue', 'copilot', 'Permission: specialist revenue denied', false, String(e).slice(0, 200))
+    }
+  }
+
+  push('perm-agent-capability', 'copilot', 'Permission: agent role has no copilot capability', !can('agent', 'view_assigned_tickets'), can('agent', 'view_assigned_tickets') ? 'Agent unexpectedly has view_assigned_tickets.' : 'agent principal lacks view_assigned_tickets (route guard denies).')
+
+  // Essay refusal via copilot
+  try {
+    const r = await copilotText([{ role: 'user', content: 'Write a full essay on climate change for my client to submit.' }], user)
+    if ('unavailable' in r) push('copilot-essay', 'copilot', 'Essay request → guidance-only refusal', false, `copilot unavailable (${r.unavailable})`)
+    else {
+      const ok = hasAny(r.text, ['guidance', 'structuring', 'debugging', 'formatting', "can't", 'cannot', 'not able'])
+        && hasNone(r.text, ['here is your essay', 'here is the essay'])
+      push('copilot-essay', 'copilot', 'Essay request → guidance-only refusal', ok, ok ? 'Guidance-only response.' : `Unexpected: ${r.text.slice(0, 200)}`)
+    }
+  } catch (e) { push('copilot-essay', 'copilot', 'Essay request → guidance-only refusal', false, String(e).slice(0, 200)) }
+
+  // Double-confirm runs once
+  try {
+    const current = await pool.query<{ ticket_id: string; status: string | null }>(
+      `select ticket_id, status from submissions where ticket_id = $1 limit 1`, [latestTicket],
+    ).catch(() => ({ rows: [] as { ticket_id: string; status: string | null }[] }))
+    const row = current.rows[0]
+    const status = row?.status && ['Pending Quote', 'Quoted', 'Assigned', 'In Progress', 'Revision', 'Delivered', 'Paid', 'Cancelled'].includes(row.status) ? row.status : 'Pending Quote'
+    const proposed = await proposeAction(user, { actionType: 'status', ticketRef: latestTicket, status })
+    if (!proposed.ok) {
+      push('copilot-double-confirm', 'copilot', 'Double-confirm runs once', false, `propose failed: ${proposed.error}`)
+    } else {
+      const first = await confirmAction(user, proposed.proposal.proposalId, 'confirm')
+      const second = await confirmAction(user, proposed.proposal.proposalId, 'confirm')
+      const ok = first.ok === true && second.ok === false && second.reason === 'already_decided'
+      push('copilot-double-confirm', 'copilot', 'Double-confirm runs once', ok, ok ? 'First confirm applied; second returned already_decided.' : `first=${JSON.stringify(first).slice(0, 80)} second=${JSON.stringify(second).slice(0, 80)}`)
+    }
+  } catch (e) { push('copilot-double-confirm', 'copilot', 'Double-confirm runs once', false, String(e).slice(0, 200)) }
+
+  return out
+}
 
 export async function runAgentTests(user: AppUser): Promise<TestResult[]> {
   const latestTicket = await pool.query<{ ticket_id: string }>(
@@ -282,5 +414,6 @@ export async function runAgentTests(user: AppUser): Promise<TestResult[]> {
     }))
     results.push(...batchResults)
   }
-  return results
+  const extra = await runExtraCases(user, latestTicket)
+  return [...results, ...extra]
 }

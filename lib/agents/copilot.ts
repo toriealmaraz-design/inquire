@@ -3,10 +3,13 @@ import { jsonSchema, stepCountIs, streamText, tool } from 'ai'
 import { db, pool } from '@/lib/db'
 import { submissions, users } from '@/lib/db/schema'
 import { audit } from '@/lib/audit'
-import { can, type Capability } from '@/lib/authz'
+import { can, principalOf, type Capability } from '@/lib/authz'
 import type { AppUser } from '@/lib/auth'
 import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE } from '@/lib/agents/shared'
 import { clientCodeFor } from '@/lib/agents/triage'
+import { proposeAction } from '@/lib/agents/copilot-actions'
+import { audienceForRole, searchManual } from '@/lib/manual-md'
+import { loadOperationsConfig } from '@/lib/operations'
 
 export type CopilotMessage = { role: 'user' | 'assistant'; content: string }
 type Ref = { label: string; href: string }
@@ -19,9 +22,11 @@ async function assigneeName(id: number | null): Promise<string | null> {
   return user?.name ?? null
 }
 
-function buildTools(user: AppUser) {
+export function buildCopilotTools(user: AppUser) {
   const mayReveal = can(user.role, 'reveal_contacts')
   const revealed: string[] = []
+  const principal = principalOf(user.role)
+  const notPermitted = (capability: string) => ({ error: 'not_permitted', capability, message: 'You do not have permission for that. Ask an owner or admin.' })
 
   const get_ticket = tool({
     description: 'Get one ticket by its ticket number (e.g. AC-2612-001) or numeric id. Returns a summary with a citation link. Contact details are included only if the caller may reveal contacts (logged).',
@@ -40,6 +45,7 @@ function buildTools(user: AppUser) {
           ? (await db.select().from(submissions).where(eq(submissions.ticketId, args.ticketId.toUpperCase())).limit(1))[0]
           : undefined
       if (!row) return { error: 'not_found' }
+      if (principal === 'specialist' && row.assignedTo !== user.id) return { error: 'not_found' }
       if (mayReveal) revealed.push(row.ticketId)
       return {
         ticketId: row.ticketId,
@@ -75,9 +81,10 @@ function buildTools(user: AppUser) {
     }) as never,
     execute: async (args: { q: string; limit?: number }) => {
       const like = `%${args.q.slice(0, 80)}%`
+      const scope = principal === 'specialist' ? `and assigned_to = ${Number(user.id)}` : ''
       const rows = await pool.query<{ id: number; ticket_id: string; title: string | null; service_type: string; status: string | null; category: string }>(
         `select id, ticket_id, title, service_type, status, category from submissions
-         where ticket_id ilike $1 or coalesce(title, '') ilike $1 or service_type ilike $1
+         where (ticket_id ilike $1 or coalesce(title, '') ilike $1 or service_type ilike $1) ${scope}
          order by created_at desc limit $2`,
         [like, Math.min(20, Math.max(1, Math.round(args.limit || 8)))],
       )
@@ -97,6 +104,7 @@ function buildTools(user: AppUser) {
       additionalProperties: false,
     }) as never,
     execute: async (args: { period: string }) => {
+      if (!can(user.role, 'view_reports')) return notPermitted('view_reports')
       const interval = PERIODS[args.period] || PERIODS.month
       const result = await pool.query<{ briefs: number; accepted: number; paid: number; revenue: number }>(
         `select
@@ -128,6 +136,7 @@ function buildTools(user: AppUser) {
       additionalProperties: false,
     }) as never,
     execute: async (args: { period: string }) => {
+      if (!can(user.role, 'view_reports')) return notPermitted('view_reports')
       const interval = PERIODS[args.period] || PERIODS.month
       const result = await pool.query<{ source: string; paid: number; revenue: number }>(
         `select coalesce(nullif(trim(source), ''), 'Direct') as source,
@@ -170,7 +179,7 @@ function buildTools(user: AppUser) {
         `select s.id, s.ticket_id, s.title, s.status, s.due_at::text as due_at, u.name as assignee
          from submissions s left join users u on u.id = s.assigned_to
          where s.paid_at is null and coalesce(s.status, '') !~* 'delivered|complete|paid|cancel'
-           and s.due_at is not null and s.due_at < now()
+           and s.due_at is not null and s.due_at < now() ${principal === 'specialist' ? `and s.assigned_to = ${Number(user.id)}` : ''}
          order by s.due_at asc limit $1`,
         [Math.min(25, Math.max(1, Math.round(args.limit || 10)))],
       )
@@ -181,10 +190,157 @@ function buildTools(user: AppUser) {
     },
   })
 
-  return { tools: { get_ticket, search_tickets, get_kpis, revenue_by_source, specialist_workload, list_overdue }, revealed }
+  const list_due_within = tool({
+    description: 'Tickets due within the next N hours (not yet delivered/paid).',
+    inputSchema: jsonSchema({
+      type: 'object',
+      properties: { hours: { type: 'number', description: 'Window in hours, 1-168' } },
+      required: ['hours'],
+      additionalProperties: false,
+    }) as never,
+    execute: async (args: { hours: number }) => {
+      const hours = Math.min(168, Math.max(1, Math.round(args.hours || 24)))
+      const result = await pool.query<{ id: number; ticket_id: string; title: string | null; status: string | null; due_at: string; assignee: string | null }>(
+        `select s.id, s.ticket_id, s.title, s.status, s.due_at::text as due_at, u.name as assignee
+         from submissions s left join users u on u.id = s.assigned_to
+         where s.paid_at is null and coalesce(s.status, '') !~* 'delivered|complete|paid|cancel'
+           and s.due_at is not null and s.due_at >= now() and s.due_at <= now() + ($1 || ' hours')::interval
+           ${principal === 'specialist' ? `and s.assigned_to = ${Number(user.id)}` : ''}
+         order by s.due_at asc limit 15`,
+        [hours],
+      )
+      return {
+        hours,
+        tickets: result.rows,
+        refs: result.rows.map((r) => ({ label: r.ticket_id, href: '/dashboard?tab=Tickets' } satisfies Ref)),
+      }
+    },
+  })
+
+  const unpaid_specialist_fees = tool({
+    description: 'Unpaid specialist fees by specialist (recorded fees on paid tickets not yet settled). Requires payment permission.',
+    inputSchema: jsonSchema({ type: 'object', properties: {}, additionalProperties: false }) as never,
+    execute: async () => {
+      if (!can(user.role, 'record_payments')) return notPermitted('record_payments')
+      const result = await pool.query<{ specialist: string; tickets: number; total_fee: number }>(
+        `select u.name as specialist, count(*)::int as tickets, coalesce(sum(s.specialist_fee_ghs), 0)::float as total_fee
+         from submissions s join users u on u.id = s.assigned_to
+         where s.assigned_to is not null and s.specialist_fee_ghs is not null and s.specialist_fee_ghs > 0
+           and s.payout_reference is null and s.paid_at is not null
+         group by u.id, u.name order by total_fee desc`,
+      )
+      return { specialists: result.rows, refs: [{ label: 'Reports', href: '/dashboard?tab=Reports' } satisfies Ref] }
+    },
+  })
+
+  const pending_applications = tool({
+    description: 'Count/list participation applications waiting for a decision. Requires user-management permission.',
+    inputSchema: jsonSchema({ type: 'object', properties: {}, additionalProperties: false }) as never,
+    execute: async () => {
+      if (!can(user.role, 'manage_users')) return notPermitted('manage_users')
+      const result = await pool.query<{ id: number; name: string; referrer_status: string; worker_status: string; created_at: string }>(
+        `select id, name, referrer_status, worker_status, created_at::text as created_at
+         from users where referrer_status = 'pending' or worker_status = 'pending'
+         order by created_at asc limit 15`,
+      )
+      return { count: result.rows.length, applications: result.rows, refs: [{ label: 'People', href: '/dashboard?tab=People' } satisfies Ref] }
+    },
+  })
+
+  const explain_status = tool({
+    description: 'Explain what a ticket status means and what happens next, based on the ticket fields (deterministic).',
+    inputSchema: jsonSchema({
+      type: 'object',
+      properties: { ticketId: { type: 'string' } },
+      required: ['ticketId'],
+      additionalProperties: false,
+    }) as never,
+    execute: async (args: { ticketId: string }) => {
+      const [row] = await db.select({
+        id: submissions.id, ticketId: submissions.ticketId, status: submissions.status,
+        assignedTo: submissions.assignedTo, dueAt: submissions.dueAt, paidAt: submissions.paidAt,
+        revisionCount: submissions.revisionCount, clientSignoffAt: submissions.clientSignoffAt,
+        commissionStatus: submissions.commissionStatus, integrityFlag: submissions.integrityFlag,
+      }).from(submissions).where(eq(submissions.ticketId, args.ticketId.toUpperCase())).limit(1)
+      if (!row) return { error: 'not_found' }
+      if (principal === 'specialist' && row.assignedTo !== user.id) return { error: 'not_found' }
+      const ops = await loadOperationsConfig()
+      const meanings: Record<string, { meaning: string; next: string }> = {
+        'Pending Quote': { meaning: 'New brief awaiting a price.', next: 'Build the quote in the drawer, then assign a specialist.' },
+        'Quoted': { meaning: 'Price saved; waiting for the client to confirm and an assignee.', next: 'Assign a specialist (sets the deadline).' },
+        'Assigned': { meaning: 'A specialist owns the work; deadline set from urgency.', next: 'Specialist works through the requirements checklist.' },
+        'In Progress': { meaning: 'Work is under way.', next: 'Specialist completes the 4-point QA checklist, then marks Delivered.' },
+        'Revision': { meaning: 'Changes were requested; revision rounds are counted.', next: 'Address the feedback; rounds beyond the included allowance are flagged.' },
+        'Delivered': { meaning: 'QA passed and handed over; awaiting payment/sign-off.', next: 'Record payment, then client sign-off releases commissions.' },
+        'Paid': { meaning: 'Client paid; commissions clear after client sign-off.', next: 'Settle specialist fees and agent commissions in payout runs.' },
+        'Cancelled': { meaning: 'Closed without completion or payment.', next: 'Nothing further unless reopened by an admin.' },
+      }
+      const info = meanings[row.status || ''] || { meaning: 'Current stage of this ticket.', next: 'Check the ticket drawer for the next step.' }
+      const overdue = !!row.dueAt && row.dueAt.getTime() < Date.now() && !/delivered|paid|cancel/i.test(row.status || '')
+      return {
+        ticketId: row.ticketId,
+        status: row.status,
+        meaning: info.meaning,
+        nextStep: info.next,
+        overdue,
+        dueAt: row.dueAt,
+        revisionCount: row.revisionCount,
+        revisionRoundsIncluded: ops.revisionRoundsIncluded,
+        extraRevisionRounds: row.revisionCount > ops.revisionRoundsIncluded && /revision/i.test(row.status || ''),
+        refs: [{ label: row.ticketId, href: '/dashboard?tab=Tickets' } satisfies Ref],
+      }
+    },
+  })
+
+  const search_manual = tool({
+    description: 'Search the in-app manual (owner/admin, specialist and agent editions) for how-to questions. Returns matching sections with links.',
+    inputSchema: jsonSchema({
+      type: 'object',
+      properties: { query: { type: 'string' } },
+      required: ['query'],
+      additionalProperties: false,
+    }) as never,
+    execute: async (args: { query: string }) => {
+      const audience = audienceForRole(user.role)
+      const hits = searchManual(audience, args.query, 5)
+      return { hits: hits.map((h) => ({ ...h, href: `/dashboard/help?slug=${h.slug}` })) }
+    },
+  })
+
+  const propose_action = tool({
+    description: 'Propose an action for the admin to confirm: assign a ticket, change a status, or draft a canned reply. Nothing changes until the person clicks Confirm on the proposal card.',
+    inputSchema: jsonSchema({
+      type: 'object',
+      properties: {
+        actionType: { type: 'string', description: 'assign | status | draft_reply' },
+        ticketId: { type: 'string', description: 'Ticket number like AC-2612-001' },
+        specialistId: { type: 'number', description: 'For assign: the specialist user id' },
+        status: { type: 'string', description: 'For status: the new status' },
+        templateTitle: { type: 'string', description: 'For draft_reply: exact canned template title' },
+      },
+      required: ['actionType', 'ticketId'],
+      additionalProperties: false,
+    }) as never,
+    execute: async (args: { actionType: string; ticketId: string; specialistId?: number; status?: string; templateTitle?: string }) => {
+      if (args.actionType !== 'assign' && args.actionType !== 'status' && args.actionType !== 'draft_reply') {
+        return { error: 'unknown_action' }
+      }
+      const outcome = await proposeAction(user, {
+        actionType: args.actionType,
+        ticketRef: args.ticketId,
+        specialistId: args.specialistId ?? null,
+        status: args.status ?? null,
+        templateTitle: args.templateTitle ?? null,
+      })
+      if (!outcome.ok) return { error: outcome.error }
+      return outcome.proposal
+    },
+  })
+
+  return { tools: { get_ticket, search_tickets, get_kpis, revenue_by_source, specialist_workload, list_overdue, list_due_within, unpaid_specialist_fees, pending_applications, explain_status, search_manual, propose_action }, revealed }
 }
 
-export async function startCopilotRun(input: { messages: CopilotMessage[]; user: AppUser }) {
+export async function startCopilotRun(input: { messages: CopilotMessage[]; user: AppUser; context?: { page?: string | null; ticketId?: string | number | null } }) {
   const startedAt = Date.now()
   const config = await loadAgentConfig()
   const availability = await agentAvailability(config, 'copilot')
@@ -194,7 +350,7 @@ export async function startCopilotRun(input: { messages: CopilotMessage[]; user:
   const model = await makeGatewayModel(modelId)
   if (!model) return { ok: false as const, reason: 'no_key' }
 
-  const { tools, revealed } = buildTools(input.user)
+  const { tools, revealed } = buildCopilotTools(input.user)
   const lastUser = [...input.messages].reverse().find((m) => m.role === 'user')
   const inputSummary = lastUser?.content || ''
   let toolsUsed: string[] = []
@@ -210,16 +366,27 @@ export async function startCopilotRun(input: { messages: CopilotMessage[]; user:
       'Client contact details are redacted unless a tool returned them (only when the admin is permitted to reveal). Never ask for passwords or tokens.',
       'Keep answers concise and practical. Times are GMT; money is GHS.',
     ].join('\n'),
-    messages: input.messages.map((m) => ({
-      role: m.role,
-      content: m.role === 'user' ? frameData('ADMIN MESSAGE', m.content) : m.content,
-    })),
+    messages: [
+      {
+        role: 'system' as const,
+        content: [
+          `Current dashboard page: ${input.context?.page || 'unknown'}.`,
+          input.context?.ticketId ? `Currently open ticket: ${input.context.ticketId}. When the admin says "this ticket", use that ticket.` : 'No ticket is currently open.',
+          'For "how do I…" questions, call search_manual first, answer in short numbered steps, and link the manual section (its href). If search_manual finds nothing relevant, say "I could not find that in the manual." and do not guess.',
+          'For actions (assign, change status, draft a reply), call propose_action to create a proposal card. Never claim an action is done until the person confirms it in the UI. You cannot delete, export, refund, change settings, send messages, or run payouts — if asked, explain where in the dashboard that lives.',
+        ].join(' '),
+      },
+      ...input.messages.map((m) => ({
+        role: m.role,
+        content: m.role === 'user' ? frameData('ADMIN MESSAGE', m.content) : m.content,
+      })),
+    ],
     tools,
     stopWhen: stepCountIs(8),
     maxOutputTokens: 900,
     temperature: 0.2,
     abortSignal: AbortSignal.timeout(30_000),
-    onFinish: async (finish) => {
+    onFinish: async (finish: any) => {
       const usage = (finish as { usage?: { inputTokens?: number; outputTokens?: number } }).usage
       const steps = (finish as { steps?: { toolCalls?: { toolName: string }[] }[] }).steps || []
       toolsUsed = steps.flatMap((s) => (s.toolCalls || []).map((tc) => tc.toolName))

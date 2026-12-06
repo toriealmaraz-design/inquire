@@ -187,6 +187,7 @@ const glass = 'border border-white/15 bg-white/[0.075] shadow-2xl shadow-black/2
 export function DashboardClient({ user, permissions }: { user: User; permissions: DashboardPermissions }) {
   const [tab, setTab] = useState('Overview')
   const [copilotOpen, setCopilotOpen] = useState(false)
+  const [openTicketId, setOpenTicketId] = useState<number | null>(null)
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab')
     if (t) setTab(t)
@@ -329,6 +330,15 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
     const onOpen = () => setCopilotOpen(true)
     window.addEventListener('nexus:copilot', onOpen)
     return () => window.removeEventListener('nexus:copilot', onOpen)
+  }, [])
+
+  useEffect(() => {
+    const onTicket = (e: Event) => {
+      const id = (e as CustomEvent<{ id?: number | null }>).detail?.id
+      setOpenTicketId(typeof id === 'number' ? id : null)
+    }
+    window.addEventListener('nexus:ticket-open', onTicket)
+    return () => window.removeEventListener('nexus:ticket-open', onTicket)
   }, [])
 
   // Keyboard shortcuts: single letters jump between sections (when not typing), ? opens the palette.
@@ -576,7 +586,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
       onSelect={setTab}
       user={user}
       onSignOut={handleSignOut}
-      topbarExtra={isSpecialist ? undefined : (
+      topbarExtra={(
         <button type="button" onClick={() => setCopilotOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-3 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]">
           <Bot className="size-4" /> Copilot
         </button>
@@ -592,7 +602,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
         </>
       }
     >
-          {!isSpecialist && <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} />}
+          <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} page={tab} ticketId={openTicketId} />
           <div className="mt-6"><PushPrompt showTest /></div>
         <RoleWatcher role={user.role} status={user.status} field={user.field} />
         {(isSuperAdmin || isSubAdmin) && <SupportPresence userId={String(user.id ?? user.email)} />}

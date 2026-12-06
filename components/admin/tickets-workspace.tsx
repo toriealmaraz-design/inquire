@@ -147,6 +147,10 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
   useEffect(() => { load() }, [load])
 
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent('nexus:ticket-open', { detail: { id: openId } }))
+  }, [openId])
+
+  useEffect(() => {
     fetch('/api/admin/settings')
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => { if (data?.operationsConfig?.revisionRoundsIncluded !== undefined) setIncludedRounds(Number(data.operationsConfig.revisionRoundsIncluded)) })

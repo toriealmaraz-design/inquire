@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 export async function POST(request: Request) {
-  const allowed = await guard('manage_tickets')
+  const allowed = await guard('view_assigned_tickets')
   if (!allowed.ok) return allowed.response
   const { user } = allowed
 
@@ -27,8 +27,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Copilot rate limit reached. Please wait a little and try again.' }, { status: 429 })
   }
 
+  const context = (body?.context && typeof body.context === 'object' ? body.context : {}) as { page?: unknown; ticketId?: unknown }
   try {
-    const started = await startCopilotRun({ messages, user })
+    const started = await startCopilotRun({
+      messages,
+      user,
+      context: {
+        page: typeof context.page === 'string' ? context.page.slice(0, 60) : null,
+        ticketId: typeof context.ticketId === 'string' || typeof context.ticketId === 'number' ? context.ticketId : null,
+      },
+    })
     if (!started.ok) {
       return NextResponse.json({ error: 'Copilot unavailable right now.', reason: started.reason }, { status: 503 })
     }
