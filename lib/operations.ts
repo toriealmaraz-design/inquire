@@ -7,11 +7,17 @@ export type OperationsConfig = {
   revisionRoundsIncluded: number
   /** Months after a ticket closes before its personal details are anonymized. */
   anonymizeClosedAfterMonths: number
+  /** Highest referrer commission % an admin may set per person. */
+  commissionRateMaxPercent: number
+  /** Highest specialist fee default (% of price) an admin may set per person. */
+  specialistRateMaxPercent: number
 }
 
 export const defaultOperationsConfig: OperationsConfig = {
   revisionRoundsIncluded: 2,
   anonymizeClosedAfterMonths: 12,
+  commissionRateMaxPercent: 25,
+  specialistRateMaxPercent: 70,
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
@@ -26,6 +32,8 @@ export function sanitizeOperationsConfig(raw: unknown): OperationsConfig {
   return {
     revisionRoundsIncluded: clampInt(value.revisionRoundsIncluded, defaultOperationsConfig.revisionRoundsIncluded, 0, 20),
     anonymizeClosedAfterMonths: clampInt(value.anonymizeClosedAfterMonths, defaultOperationsConfig.anonymizeClosedAfterMonths, 1, 60),
+    commissionRateMaxPercent: clampInt(value.commissionRateMaxPercent, defaultOperationsConfig.commissionRateMaxPercent, 0, 100),
+    specialistRateMaxPercent: clampInt(value.specialistRateMaxPercent, defaultOperationsConfig.specialistRateMaxPercent, 0, 100),
   }
 }
 

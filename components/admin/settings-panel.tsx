@@ -171,6 +171,14 @@ export function SettingsPanel() {
                 <input type="number" min={1} max={60} step={1} value={operations?.anonymizeClosedAfterMonths ?? 12} onChange={(event) => operations && setOperations({ ...operations, anonymizeClosedAfterMonths: Number(event.target.value) })} className={`${input} mt-1`} />
                 <span className="mt-1 block text-[11px] leading-4 text-slate-500">Applied by the weekly cleanup: contact and brief text are removed, totals are kept.</span>
               </label>
+              <label>
+                <span className={label}>Max referrer commission per person (%)</span>
+                <input type="number" min={0} max={100} step={1} value={operations?.commissionRateMaxPercent ?? 25} onChange={(event) => operations && setOperations({ ...operations, commissionRateMaxPercent: Number(event.target.value) })} className={`${input} mt-1`} />
+              </label>
+              <label>
+                <span className={label}>Max specialist rate per person (% of price)</span>
+                <input type="number" min={0} max={100} step={1} value={operations?.specialistRateMaxPercent ?? 70} onChange={(event) => operations && setOperations({ ...operations, specialistRateMaxPercent: Number(event.target.value) })} className={`${input} mt-1`} />
+              </label>
             </div>
           </section>
 

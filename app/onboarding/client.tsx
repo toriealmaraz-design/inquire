@@ -64,7 +64,7 @@ function Label({ children, hint }: { children: React.ReactNode; hint?: string })
   )
 }
 
-export function OnboardingClient({ name, initial, editing, referrerStatus = 'none', workerStatus = 'none', workerInitial = null, referrerInitial = null, payoutLast3 = null }: {
+export function OnboardingClient({ name, initial, editing, referrerStatus = 'none', workerStatus = 'none', workerInitial = null, referrerInitial = null, payoutLast3 = null, applicationNote = null }: {
   name: string
   initial: Profile | null
   editing: boolean
@@ -73,6 +73,7 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
   workerInitial?: Profile | null
   referrerInitial?: Profile | null
   payoutLast3?: string | null
+  applicationNote?: string | null
 }) {
   const init = (k: string, d: unknown) => (initial && initial[k] !== undefined ? initial[k] : d)
   const wInit = (k: string, d: unknown) => (workerInitial && workerInitial[k] !== undefined ? workerInitial[k] : d)
@@ -301,6 +302,11 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
         </div>
 
         <div className={`${glass} mt-6 rounded-[2rem] p-6 sm:p-8`}>
+          {applicationNote && step === 'mode' && (
+            <p role="status" className="mb-4 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-4 py-3 text-xs leading-5 text-amber-100">
+              Message from the admin team: {applicationNote}
+            </p>
+          )}
           {step === 'mode' && (
             <div className="grid gap-3 sm:grid-cols-2">
               {modeCard('referrer', 'Referrer', 'Share my link and earn commission on paid jobs that come through it.', 'Needs: a profile and payout details. Approved automatically once your email is verified.', Share2)}

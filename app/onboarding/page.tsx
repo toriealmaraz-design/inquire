@@ -27,6 +27,7 @@ export default async function OnboardingPage() {
       workerInitial={(user.workerProfile as Record<string, unknown>) || null}
       referrerInitial={(user.referrerProfile as Record<string, unknown>) || null}
       payoutLast3={payoutLast3}
+      applicationNote={user.applicationNote || null}
     />
   )
 }

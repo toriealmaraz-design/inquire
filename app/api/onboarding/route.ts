@@ -204,7 +204,8 @@ export async function POST(request: Request) {
 
   const derived = await recomputeAccess(user.id)
 
-  if (first) {
+  const newlyPending = updates.workerStatus === 'pending' || updates.referrerStatus === 'pending'
+  if (first || newlyPending) {
     try {
       const admins = await db.select({ id: users.id }).from(users)
         .where(eq(users.role, 'super_admin'))

@@ -34,6 +34,7 @@ import { InsightsPanels } from '@/components/admin/insights-panels'
 import { SpecialistPayoutsPanel } from '@/components/admin/payouts-panel'
 import { RatingsPanel } from '@/components/admin/ratings-panel'
 import { AgentsPanel } from '@/components/admin/agents-panel'
+import { PeoplePanel } from '@/components/admin/people-panel'
 import { CopilotPanel } from '@/components/admin/copilot-panel'
 import { MorningDigestCard } from '@/components/admin/morning-digest-card'
 import { ExportsPanel } from '@/components/admin/exports-panel'
@@ -309,6 +310,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
         'Exports',
         'Inboxes',
         'Audit log',
+        'People',
         ...(isSuperAdmin ? ['User Management'] : []),
         'Submissions',
         'Chats',
@@ -532,6 +534,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
     'Audit log': 'Who did what, when, and from which IP.',
     'Pricing & alerts': 'Edit lane rates, deadline multipliers, and notification options.',
     'Agents': 'AI agents: API key, kill switch, spend cap, runs and approvals.',
+    'People': 'Applications and participation modes: approve, suspend, rates.',
     'My tickets': 'Tickets assigned to you. Update status and share handoff notes.',
   }
   const navIcons: Record<string, typeof BarChart3> = {
@@ -554,6 +557,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
     Feedback: Star,
     'Pricing & alerts': Settings2,
     'Agents': Bot,
+    'People': Users,
   }
   const navItems = nav.map((label) => ({
     label,
@@ -661,6 +665,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}
           {tab === 'Pricing & alerts' && hasCap('manage_settings') && <SettingsPanel />}
           {tab === 'Agents' && hasCap('manage_settings') && <AgentsPanel canEdit={permissions.principal === 'owner'} />}
+          {tab === 'People' && hasCap('manage_users') && <PeoplePanel />}
 
           {/* User Management Tab (Super Admin only) */}
           {tab === 'User Management' && isSuperAdmin && (
