@@ -25,6 +25,7 @@ import { QaChecklist } from '@/components/admin/qa-checklist'
 import { FlaggedContacts, type Flag } from '@/components/admin/flagged-contacts'
 import { MarginSimulator } from '@/components/admin/margin-simulator'
 import { WeeklySnapshot } from '@/components/admin/weekly-snapshot'
+import { openCommandBar } from '@/components/command-bar'
 import { MomoBatch } from '@/components/admin/momo-batch'
 import { TicketsWorkspace } from '@/components/admin/tickets-workspace'
 import { ClientsPanel } from '@/components/admin/clients-panel'
@@ -314,6 +315,23 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
         ...(isSuperAdmin ? ['Settings'] : []),
         'Pricing & alerts',
       ]
+
+  const navKey = nav.join('|')
+
+  // Keyboard shortcuts: single letters jump between sections (when not typing), ? opens the palette.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      if (event.key === '?') { openCommandBar(); return }
+      const map: Record<string, string> = { o: 'Overview', t: 'Tickets', c: 'Clients', r: 'Reports', e: 'Exports', i: 'Inboxes', a: 'Audit log' }
+      const label = map[event.key.toLowerCase()]
+      if (label && navKey.split('|').includes(label)) setTab(label)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navKey])
 
   useEffect(() => {
     const fetchData = async () => {

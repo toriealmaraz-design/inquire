@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Eye, Loader2, Search, Trash2, Users, X } from 'lucide-react'
 import {
   EmptyState, ErrorState, LoadingState, Modal, dangerButton, formatDate, formatGhs, input, label, panel, primaryButton, secondaryButton,
@@ -27,6 +27,10 @@ export function ClientsPanel({ canReveal, canDelete = false }: { canReveal: bool
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [openCode, setOpenCode] = useState<string | null>(null)
+  const [savedViews, setSavedViews] = useState<{ id: number; name: string; query: { q?: string } }[]>([])
+  const [viewName, setViewName] = useState('')
+  const [viewNotice, setViewNotice] = useState('')
+  const deepLinked = useRef(false)
   const [deleteCode, setDeleteCode] = useState<string | null>(null)
 
   const load = useCallback(async (query = q) => {
@@ -45,7 +49,41 @@ export function ClientsPanel({ canReveal, canDelete = false }: { canReveal: bool
     }
   }, [q])
 
-  useEffect(() => { load('') }, [load])
+  const loadSavedViews = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/filters?scope=clients')
+      const data = response.ok ? await response.json().catch(() => []) : []
+      setSavedViews(Array.isArray(data) ? data : [])
+    } catch {}
+  }, [])
+
+  useEffect(() => { loadSavedViews() }, [loadSavedViews])
+
+  useEffect(() => {
+    if (deepLinked.current) return
+    deepLinked.current = true
+    const linked = new URLSearchParams(window.location.search).get('q') || ''
+    if (linked) setQ(linked)
+    load(linked)
+  }, [load])
+
+  const saveView = async () => {
+    if (!viewName.trim()) { setViewNotice('Name the view first.'); return }
+    try {
+      const response = await fetch('/api/admin/filters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: viewName.trim(), scope: 'clients', query: { q } }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not save the view.')
+      setViewName('')
+      setViewNotice('View saved.')
+      loadSavedViews()
+    } catch (caught) {
+      setViewNotice(caught instanceof Error ? caught.message : 'Could not save the view.')
+    }
+  }
 
   return (
     <div className="mt-6 flex flex-col gap-4">
@@ -62,6 +100,24 @@ export function ClientsPanel({ canReveal, canDelete = false }: { canReveal: bool
             </span>
             <button type="submit" className={secondaryButton}>Search</button>
           </form>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="client-saved-view">Saved views</label>
+          <select
+            id="client-saved-view"
+            defaultValue=""
+            onChange={(event) => {
+              const view = savedViews.find((v) => String(v.id) === event.target.value)
+              if (view) { setQ(view.query.q || ''); load(view.query.q || '') }
+            }}
+            className={`${input} !w-52`}
+          >
+            <option value="">Saved views…</option>
+            {savedViews.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
+          </select>
+          <input value={viewName} onChange={(e) => setViewName(e.target.value)} placeholder="View name" aria-label="Saved view name" className={`${input} !w-44`} />
+          <button type="button" onClick={saveView} className={secondaryButton}>Save view</button>
+          {viewNotice && <span role="status" className="text-xs text-cyan-200">{viewNotice}</span>}
         </div>
       </section>
 

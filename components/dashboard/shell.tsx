@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ArrowUpRight, HelpCircle, Home, LogOut, Menu, X } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
+import { NotificationBell } from '@/components/notification-bell'
 
 export type DashboardNavItem = {
   label: string
@@ -190,6 +191,7 @@ export function DashboardShell({
               <span className="hidden items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/[.07] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-emerald-200 sm:inline-flex">
                 <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> Live
               </span>
+              <NotificationBell showSummary />
               {topbarExtra}
               {user.image ? (
                 // eslint-disable-next-line @next/next/no-img-element

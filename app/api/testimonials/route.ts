@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
-import { desc, eq } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { testimonials } from '@/lib/db/schema'
+import { testimonials, users } from '@/lib/db/schema'
+import { notifyUsers } from '@/lib/notify'
 import { getStaffUser } from '@/lib/auth'
 import { can } from '@/lib/authz'
 
@@ -42,6 +43,20 @@ export async function POST(request: Request) {
   }
   try {
     await db.insert(testimonials).values({ name, role: role || null, rating, body: text, status: 'pending' })
+    try {
+      const staff = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(inArray(users.role, ['super_admin', 'admin', 'academic_lead', 'it_graphics_lead']))
+      await notifyUsers(staff.map((u) => u.id), {
+        title: 'New feedback to review',
+        body: text.slice(0, 120),
+        url: '/dashboard?tab=Inboxes',
+        tag: 'feedback',
+      })
+    } catch (error) {
+      console.error('Feedback notification failed:', error)
+    }
     return NextResponse.json({ ok: true }, { status: 201 })
   } catch (error) {
     console.error('Testimonial insert failed:', error)

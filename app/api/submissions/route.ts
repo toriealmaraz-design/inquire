@@ -11,6 +11,7 @@ import { OVERRIDE_RATE, netMargin, roundGhs, subAgentOverride } from '@/lib/comm
 import { missingQaChecks, parseQaChecklist } from '@/components/admin/qa-checklist-keys'
 import { canonicalUrgency } from '@/components/intake/pricing'
 import { sendPush } from '@/lib/push'
+import { notifyUsers } from '@/lib/notify'
 import { detectIntegrityIssue } from '@/lib/integrity'
 import { TERMS_VERSION } from '@/lib/consent'
 
@@ -274,6 +275,12 @@ export async function POST(request: Request) {
         .select({ id: users.id })
         .from(users)
         .where(and(eq(users.status, 'active'), inArray(users.role, ADMIN_ROLES), or(eq(users.role, 'super_admin'), eq(users.field, category))))
+      await notifyUsers(admins.map((a) => a.id), {
+        title: `New brief: ${briefTitle({ title: clean(body.title, 120), briefDetails: clean(body.briefDetails, 1600), serviceType })}`,
+        body: `${created.ticketId} · ${fieldLabel(category)} · ${clean(body.scope, 50)} · ${canonicalUrgency(clean(body.urgency, 50))}`,
+        url: '/dashboard?tab=Tickets',
+        tag: 'brief',
+      })
       await Promise.all([
         sendPush(
           { userIds: admins.map((a) => a.id) },

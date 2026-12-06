@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck, Trash2 } from 'lucide-react'
 
 type Item = { id: number; title: string; body: string | null; url: string | null; read: boolean; createdAt: string }
+type Summary = { briefs: number; overdue: number; dueSoon: number; feedback: number | null; chat: number }
 
 function ago(iso: string) {
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000)
@@ -18,9 +19,10 @@ function ago(iso: string) {
  * and instantly when a push arrives (the service worker pings open tabs).
  * Also shows the unread count in the browser tab title.
  */
-export function NotificationBell({ className = '' }: { className?: string }) {
+export function NotificationBell({ className = '', showSummary = false }: { className?: string; showSummary?: boolean }) {
   const [items, setItems] = useState<Item[]>([])
   const [unread, setUnread] = useState(0)
+  const [summary, setSummary] = useState<Summary | null>(null)
   const [open, setOpen] = useState(false)
   const [pulse, setPulse] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -34,6 +36,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
       const d = await r.json()
       setItems(d.items || [])
       setUnread(d.unread || 0)
+      if (d.summary) setSummary(d.summary)
       if ((d.unread || 0) > lastUnread.current) {
         setPulse(true)
         setTimeout(() => setPulse(false), 1500)
@@ -113,6 +116,25 @@ export function NotificationBell({ className = '' }: { className?: string }) {
               {items.some((i) => i.read) && <button onClick={() => mark({ clear: true })} className="flex items-center gap-1 text-slate-400 hover:text-rose-300"><Trash2 className="size-3.5" /> Clear read</button>}
             </div>
           </div>
+          {showSummary && summary && (
+            <nav className="flex flex-wrap gap-1.5 border-b border-white/10 px-3 py-2.5" aria-label="Attention counts">
+              {[
+                { label: 'New briefs (24h)', count: summary.briefs, href: '/dashboard?tab=Tickets' },
+                { label: 'Overdue', count: summary.overdue, href: '/dashboard?tab=Tickets' },
+                { label: 'Due soon (48h)', count: summary.dueSoon, href: '/dashboard?tab=Tickets' },
+                ...(summary.feedback === null ? [] : [{ label: 'Feedback to review', count: summary.feedback, href: '/dashboard?tab=Inboxes' }]),
+                { label: 'Unread chat', count: summary.chat, href: '/dashboard?tab=Chats' },
+              ].map((chip) => (
+                <a
+                  key={chip.label}
+                  href={chip.href}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold ${chip.count > 0 ? 'border-cyan-300/40 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/20' : 'border-white/10 bg-white/[0.03] text-slate-400 hover:text-slate-200'}`}
+                >
+                  {chip.label} <span className="tabular-nums font-bold">{chip.count}</span>
+                </a>
+              ))}
+            </nav>
+          )}
           <ul className="max-h-[60vh] overflow-y-auto">
             {items.length === 0 ? (
               <li className="px-4 py-10 text-center text-sm text-slate-500">You&apos;re all caught up.</li>

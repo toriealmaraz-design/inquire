@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { ArrowRight, CircleHelp, FileText, KeyRound, MessageCircle, Route, Search, Sparkles } from 'lucide-react'
+import { ArrowRight, BarChart3, CircleHelp, ClipboardList, Download, FileText, Inbox, KeyRound, LayoutDashboard, MessageCircle, Route, Search, Sparkles, Ticket, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { isDashboardPath } from '@/lib/dashboard-route'
 
@@ -29,13 +29,21 @@ const COMMANDS: Command[] = [
   { id: 'workflow', label: 'How it works', hint: 'The path from brief to delivery', href: '/workflow', icon: Route, keywords: 'workflow process steps how it works' },
   { id: 'faq', label: 'Frequently asked questions', hint: 'Answers before you ask', href: '/faq', icon: CircleHelp, keywords: 'faq frequently asked questions help answer payment deposit' },
   { id: 'signin', label: 'Staff sign in', hint: 'Agent and admin console', href: '/auth/signin', icon: KeyRound, keywords: 'staff agent admin login sign in console' },
+  { id: 'dash-overview', label: 'Overview', hint: 'Dashboard command centre', href: '/dashboard?tab=Overview', icon: LayoutDashboard, keywords: 'dashboard overview home command centre' },
+  { id: 'dash-tickets', label: 'Tickets', hint: 'All briefs, quotes and deliveries', href: '/dashboard?tab=Tickets', icon: Ticket, keywords: 'tickets briefs board calendar queue work' },
+  { id: 'dash-clients', label: 'Clients', hint: 'Client codes and history', href: '/dashboard?tab=Clients', icon: Users, keywords: 'clients customers contacts codes history' },
+  { id: 'dash-specialists', label: 'Specialists', hint: 'Workload and performance', href: '/dashboard?tab=Specialists', icon: ClipboardList, keywords: 'specialists team workload performance' },
+  { id: 'dash-reports', label: 'Reports', hint: 'Revenue, sources, margin, payouts', href: '/dashboard?tab=Reports', icon: BarChart3, keywords: 'reports revenue sources margin payouts ratings insight' },
+  { id: 'dash-exports', label: 'Exports', hint: 'CSV and JSON data exports', href: '/dashboard?tab=Exports', icon: Download, keywords: 'exports csv json download data backup' },
+  { id: 'dash-inboxes', label: 'Inboxes', hint: 'Feedback and chat', href: '/dashboard?tab=Inboxes', icon: Inbox, keywords: 'inboxes feedback chat messages unread' },
+  { id: 'dash-audit', label: 'Audit log', hint: 'Who did what, and when', href: '/dashboard?tab=Audit%20log', icon: ClipboardList, keywords: 'audit log activity history who' },
 ]
 
 /** Keyboard-first site navigation. Opens with ⌘K / Ctrl+K or the Nexus HUD chip. */
 export function CommandBar() {
   const router = useRouter()
   const pathname = usePathname()
-  const hidden = isDashboardPath(pathname)
+  const onDashboard = isDashboardPath(pathname)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -50,7 +58,6 @@ export function CommandBar() {
   }, [])
 
   useEffect(() => {
-    if (hidden) return
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -69,15 +76,7 @@ export function CommandBar() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener(COMMAND_EVENT, onOpen)
     }
-  }, [hidden])
-
-  useEffect(() => {
-    if (hidden) {
-      setOpen(false)
-      setQuery('')
-      setActive(0)
-    }
-  }, [hidden])
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -90,15 +89,38 @@ export function CommandBar() {
     }
   }, [open])
 
+  const [adminResults, setAdminResults] = useState<Command[]>([])
+
+  useEffect(() => {
+    if (!open || !onDashboard) { setAdminResults([]); return }
+    const needle = query.trim()
+    if (needle.length < 2) { setAdminResults([]); return }
+    let alive = true
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/admin/search?q=${encodeURIComponent(needle)}`)
+        if (!response.ok || !alive) return
+        const data = await response.json().catch(() => ({}))
+        if (!alive) return
+        const mapped: Command[] = [
+          ...(Array.isArray(data.tickets) ? data.tickets : []).map((t: { id: string; label: string; hint: string; href: string }) => ({ id: t.id, label: t.label, hint: t.hint, href: t.href, icon: Ticket, keywords: '' })),
+          ...(Array.isArray(data.clients) ? data.clients : []).map((c: { id: string; label: string; hint: string; href: string }) => ({ id: c.id, label: c.label, hint: c.hint, href: c.href, icon: Users, keywords: '' })),
+        ]
+        setAdminResults(mapped)
+      } catch {}
+    }, 200)
+    return () => { alive = false; clearTimeout(timer) }
+  }, [open, onDashboard, query])
+
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) return COMMANDS
-    return COMMANDS.filter((command) => `${command.label} ${command.hint} ${command.keywords}`.toLowerCase().includes(needle))
-  }, [query])
+    const pages = !needle ? COMMANDS : COMMANDS.filter((command) => `${command.label} ${command.hint} ${command.keywords}`.toLowerCase().includes(needle))
+    return [...pages, ...adminResults].slice(0, 12)
+  }, [query, adminResults])
 
   useEffect(() => setActive(0), [query])
 
-  if (hidden || !open) return null
+  if (!open) return null
 
   const go = (command: Command) => {
     setOpen(false)
@@ -137,7 +159,7 @@ export function CommandBar() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="Search commands, tickets, help…"
+            placeholder={onDashboard ? 'Search tickets, clients, pages…' : 'Search commands, tickets, help…'}
             aria-label="Search commands"
             aria-activedescendant={results[active] ? `command-${results[active].id}` : undefined}
             className="h-8 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
@@ -176,7 +198,7 @@ export function CommandBar() {
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-3 text-[11px] text-slate-500">
-          <span>Arrow keys to move · Enter to open</span>
+          <span>{onDashboard ? 'Shortcuts: O overview · T tickets · C clients · R reports · E exports · I inboxes · A audit · ? palette' : 'Arrow keys to move · Enter to open'}</span>
           <span className="flex items-center gap-1">
             <kbd className="rounded border border-white/10 px-1.5 py-0.5">↑</kbd>
             <kbd className="rounded border border-white/10 px-1.5 py-0.5">↓</kbd>

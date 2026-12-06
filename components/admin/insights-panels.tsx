@@ -282,6 +282,37 @@ export function InsightsPanels() {
   const [draftFrom, setDraftFrom] = useState(isoDaysAgo(56))
   const [draftTo, setDraftTo] = useState(isoDaysAgo(0))
   const [range, setRange] = useState<Range>({ from: draftFrom, to: draftTo })
+  const [savedRanges, setSavedRanges] = useState<{ id: number; name: string; query: { from?: string; to?: string } }[]>([])
+  const [rangeName, setRangeName] = useState('')
+  const [rangeNotice, setRangeNotice] = useState('')
+
+  const loadSavedRanges = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/filters?scope=reports')
+      const data = response.ok ? await response.json().catch(() => []) : []
+      setSavedRanges(Array.isArray(data) ? data : [])
+    } catch {}
+  }, [])
+
+  useEffect(() => { loadSavedRanges() }, [loadSavedRanges])
+
+  const saveRange = async () => {
+    if (!rangeName.trim()) { setRangeNotice('Name the view first.'); return }
+    try {
+      const response = await fetch('/api/admin/filters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: rangeName.trim(), scope: 'reports', query: { from: draftFrom, to: draftTo } }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not save the view.')
+      setRangeName('')
+      setRangeNotice('View saved.')
+      loadSavedRanges()
+    } catch (caught) {
+      setRangeNotice(caught instanceof Error ? caught.message : 'Could not save the view.')
+    }
+  }
 
   return (
     <div className="mt-4 flex flex-col gap-4">
@@ -294,6 +325,28 @@ export function InsightsPanels() {
           <div className="flex items-end">
             <button type="button" onClick={() => setRange({ from: draftFrom, to: draftTo })} className={secondaryButton}>Apply dates</button>
           </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="reports-saved-view">Saved views</label>
+          <select
+            id="reports-saved-view"
+            defaultValue=""
+            onChange={(event) => {
+              const view = savedRanges.find((v) => String(v.id) === event.target.value)
+              if (view?.query.from && view?.query.to) {
+                setDraftFrom(view.query.from)
+                setDraftTo(view.query.to)
+                setRange({ from: view.query.from, to: view.query.to })
+              }
+            }}
+            className={`${input} !w-52`}
+          >
+            <option value="">Saved views…</option>
+            {savedRanges.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
+          </select>
+          <input value={rangeName} onChange={(e) => setRangeName(e.target.value)} placeholder="View name" aria-label="Saved view name" className={`${input} !w-44`} />
+          <button type="button" onClick={saveRange} className={secondaryButton}>Save view</button>
+          {rangeNotice && <span role="status" className="text-xs text-cyan-200">{rangeNotice}</span>}
         </div>
       </section>
       <SourcesPanel range={range} />
