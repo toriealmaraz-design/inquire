@@ -394,6 +394,30 @@ export const referralClicks = pgTable('referral_clicks', {
 export type PayoutDetail = typeof payoutDetails.$inferSelect
 export type ReferralClick = typeof referralClicks.$inferSelect
 
+// Manual "Was this helpful?" feedback + copilot thumbs/reports (Part A/B).
+export const manualFeedback = pgTable('manual_feedback', {
+  id: serial('id').primaryKey(),
+  slug: varchar('slug', { length: 80 }).notNull(),
+  audience: varchar('audience', { length: 20 }).notNull(),
+  helpful: boolean('helpful').notNull(),
+  reason: text('reason'),
+  userId: integer('user_id').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const copilotFeedback = pgTable('copilot_feedback', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  question: text('question').notNull(),
+  answer: text('answer'),
+  rating: varchar('rating', { length: 20 }).notNull(), // thumbs_up | thumbs_down | report
+  reason: text('reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type ManualFeedback = typeof manualFeedback.$inferSelect
+export type CopilotFeedback = typeof copilotFeedback.$inferSelect
+
 // AI agent run log (one row per model run; best-effort writes).
 export const agentRuns = pgTable('agent_runs', {
   id: serial('id').primaryKey(),

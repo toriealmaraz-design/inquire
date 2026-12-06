@@ -902,3 +902,34 @@ on conflict (user_id) do nothing;
 update public.users
 set profile = profile - 'momoNumber' - 'momoNetwork'
 where profile is not null and profile ? 'momoNumber';
+
+-- ---------------------------------------------------------------------------
+-- 20. Manual + copilot feedback. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create table if not exists public.manual_feedback (
+  id serial primary key,
+  slug varchar(80) not null,
+  audience varchar(20) not null,
+  helpful boolean not null,
+  reason text,
+  user_id integer references public.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.copilot_feedback (
+  id serial primary key,
+  user_id integer references public.users(id) on delete set null,
+  question text not null,
+  answer text,
+  rating varchar(20) not null,
+  reason text,
+  created_at timestamptz not null default now()
+);
+alter table public.manual_feedback enable row level security;
+alter table public.copilot_feedback enable row level security;
+grant select on public.manual_feedback, public.copilot_feedback to authenticated;
+drop policy if exists manual_feedback_select_staff on public.manual_feedback;
+create policy manual_feedback_select_staff on public.manual_feedback for select to authenticated
+  using (public.is_staff());
+drop policy if exists copilot_feedback_select_staff on public.copilot_feedback;
+create policy copilot_feedback_select_staff on public.copilot_feedback for select to authenticated
+  using (public.is_staff());

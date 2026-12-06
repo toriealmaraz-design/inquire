@@ -2,9 +2,33 @@
 
 import { useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { ArrowUpRight, HelpCircle, Home, LogOut, Menu, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, HelpCircle, Home, LogOut, Menu, X } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
 import { NotificationBell } from '@/components/notification-bell'
+import { ManualDrawer } from '@/components/admin/manual-drawer'
+
+const TAB_HELP: Record<string, string> = {
+  Overview: 'quick-start',
+  Tickets: 'ticket-lifecycle',
+  'My tickets': 'ticket-lifecycle',
+  Clients: 'reports-exports-data',
+  Specialists: 'money',
+  Reports: 'reports-exports-data',
+  Exports: 'reports-exports-data',
+  Inboxes: 'chat-notifications-shortcuts',
+  'Audit log': 'security',
+  People: 'participation-modes',
+  Agents: 'security',
+  'User Management': 'participation-modes',
+  Submissions: 'ticket-lifecycle',
+  Chats: 'chat-notifications-shortcuts',
+  Complaints: 'troubleshooting',
+  Feedback: 'chat-notifications-shortcuts',
+  Leaderboard: 'money',
+  Announcements: 'chat-notifications-shortcuts',
+  Settings: 'settings-reference',
+  'Pricing & alerts': 'settings-reference',
+}
 
 export type DashboardNavItem = {
   label: string
@@ -65,6 +89,8 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [manualOpen, setManualOpen] = useState(false)
+  const [manualSlug, setManualSlug] = useState('quick-start')
 
   const select = (label: string) => {
     onSelect(label)
@@ -191,6 +217,14 @@ export function DashboardShell({
               <span className="hidden items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/[.07] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-emerald-200 sm:inline-flex">
                 <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> Live
               </span>
+              <button
+                type="button"
+                onClick={() => { setManualSlug(TAB_HELP[active] || 'quick-start'); setManualOpen(true) }}
+                aria-label={`Help for ${active}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.075] px-3 text-xs font-semibold text-slate-300 backdrop-blur-2xl transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]"
+              >
+                <BookOpen className="size-4" /> <span className="hidden sm:inline">Help</span>
+              </button>
               <NotificationBell showSummary />
               {topbarExtra}
               {user.image ? (
@@ -202,6 +236,7 @@ export function DashboardShell({
             </div>
           </div>
         </header>
+        <ManualDrawer open={manualOpen} initialSlug={manualSlug} onClose={() => setManualOpen(false)} />
 
         <main className="mx-auto w-full max-w-[1400px] px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
           <section className="relative overflow-hidden rounded-3xl border border-[#1B2A40] bg-[#0A0F1C]/80 p-5 shadow-[0_24px_80px_-48px_rgba(0,240,255,0.5)] sm:p-6 lg:p-7">

@@ -7,6 +7,12 @@ const nextConfig = {
     unoptimized: true,
   },
   devIndicators: false,
+  outputFileTracingIncludes: {
+    '/api/manual': ['./content/manual/**/*.md'],
+    '/api/manual/page': ['./content/manual/**/*.md'],
+    '/api/manual/pdf': ['./content/manual/**/*.md'],
+    '/dashboard/help': ['./content/manual/**/*.md'],
+  },
 }
 
 export default nextConfig

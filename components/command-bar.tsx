@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { ArrowRight, BarChart3, CircleHelp, ClipboardList, Download, FileText, Inbox, KeyRound, LayoutDashboard, MessageCircle, Route, Search, Sparkles, Ticket, Users } from 'lucide-react'
+import { ArrowRight, BarChart3, BookOpen, CircleHelp, ClipboardList, Download, FileText, Inbox, KeyRound, LayoutDashboard, MessageCircle, Route, Search, Sparkles, Ticket, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { isDashboardPath } from '@/lib/dashboard-route'
 
@@ -91,6 +91,31 @@ export function CommandBar() {
   }, [open])
 
   const [adminResults, setAdminResults] = useState<Command[]>([])
+  const [manualResults, setManualResults] = useState<Command[]>([])
+
+  useEffect(() => {
+    if (!open) { setManualResults([]); return }
+    const needle = query.trim()
+    if (needle.length < 2) { setManualResults([]); return }
+    let alive = true
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/manual?q=${encodeURIComponent(needle)}`)
+        if (!response.ok || !alive) return
+        const data = await response.json().catch(() => ({}))
+        if (!alive) return
+        setManualResults((Array.isArray(data.results) ? data.results : []).map((hit: { slug: string; title: string; excerpt: string }) => ({
+          id: `manual-${hit.slug}`,
+          label: hit.title,
+          hint: `Manual · ${hit.excerpt.slice(0, 80)}`,
+          href: `/dashboard/help?slug=${encodeURIComponent(hit.slug)}`,
+          icon: BookOpen,
+          keywords: '',
+        })))
+      } catch {}
+    }, 250)
+    return () => { alive = false; clearTimeout(timer) }
+  }, [open, query])
 
   useEffect(() => {
     if (!open || !onDashboard) { setAdminResults([]); return }
@@ -116,8 +141,8 @@ export function CommandBar() {
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const pages = !needle ? COMMANDS : COMMANDS.filter((command) => `${command.label} ${command.hint} ${command.keywords}`.toLowerCase().includes(needle))
-    return [...pages.filter((c) => onDashboard || c.id !== 'copilot'), ...adminResults].slice(0, 12)
-  }, [query, adminResults])
+    return [...pages.filter((c) => onDashboard || c.id !== 'copilot'), ...adminResults, ...manualResults].slice(0, 12)
+  }, [query, adminResults, manualResults])
 
   useEffect(() => setActive(0), [query])
 
