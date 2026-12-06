@@ -23,7 +23,7 @@ const AGENT_LABELS: Record<AgentId, { name: string; desc: string; built: boolean
   intake: { name: 'Intake agent', desc: 'Public chat widget: services, quotes, draft briefs, handoff', built: true },
   triage: { name: 'Triage agent', desc: 'Suggests lane, price, specialist on new briefs', built: true },
   copilot: { name: 'Admin copilot', desc: 'Read-only dashboard Q&A with citations', built: true },
-  digest: { name: 'Morning digest', desc: 'Daily 07:30 GMT summary on Overview', built: false },
+  digest: { name: 'Morning digest', desc: 'Daily 07:30 GMT summary on Overview', built: true },
   helper: { name: 'Specialist helper', desc: 'Brief checklist for specialists (later)', built: false },
 }
 const AGENT_IDS = Object.keys(AGENT_LABELS) as AgentId[]

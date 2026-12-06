@@ -35,6 +35,7 @@ import { SpecialistPayoutsPanel } from '@/components/admin/payouts-panel'
 import { RatingsPanel } from '@/components/admin/ratings-panel'
 import { AgentsPanel } from '@/components/admin/agents-panel'
 import { CopilotPanel } from '@/components/admin/copilot-panel'
+import { MorningDigestCard } from '@/components/admin/morning-digest-card'
 import { ExportsPanel } from '@/components/admin/exports-panel'
 import { InboxesPanel } from '@/components/admin/inboxes-panel'
 import { AuditPanel } from '@/components/admin/audit-panel'
@@ -595,6 +596,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {/* Overview Tab: command center (staff roles) */}
           {tab === 'Overview' && !isSpecialist && (
             <>
+              <MorningDigestCard canRun={hasCap('manage_settings')} />
               <AlertsPanel onOpenTicket={() => setTab('Tickets')} />
               <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard label="Open briefs" value={openBriefs} hint="Awaiting quote, assignment, or delivery" icon={FileText} tone="cyan" pill="queue" />
