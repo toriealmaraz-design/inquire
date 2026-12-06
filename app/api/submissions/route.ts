@@ -213,25 +213,36 @@ export async function POST(request: Request) {
       }
     }
 
+    // Intake source tracking: explicit utm values win; an agent referral
+    // code attributes the brief to that agent's link; otherwise Direct.
+    const source = clean(body.source, 80) || (ref ? 'Agent referral' : 'Direct')
+    const campaign = clean(body.campaign, 120) || null
+
     // Track-based ticket number from the database, for example AC-2610-007 (matches TICKET_RE / tracker)
     const { rows: [num] } = await db.execute(sql`select public.next_ticket_id(${category}) as id`)
     const ticketId = String((num as { id: string }).id)
-    const [created] = await db
-      .insert(submissions)
-      .values({
-        ticketId,
-        category,
-        serviceType,
-        title: briefTitle({ title: clean(body.title, 120), briefDetails: clean(body.briefDetails, 1600), serviceType }),
-        scope: clean(body.scope, 50),
-        urgency: clean(body.urgency, 50),
-        clientContact: clean(body.clientContact, 50),
-        briefDetails: clean(body.briefDetails, 1600),
-        fileUrls: clean(body.fileUrls, 1000),
-        referredBy,
-        uplineAgentId,
-      })
-      .returning({ id: submissions.id, ticketId: submissions.ticketId })
+    const baseValues = {
+      ticketId,
+      category,
+      serviceType,
+      title: briefTitle({ title: clean(body.title, 120), briefDetails: clean(body.briefDetails, 1600), serviceType }),
+      scope: clean(body.scope, 50),
+      urgency: clean(body.urgency, 50),
+      clientContact: clean(body.clientContact, 50),
+      briefDetails: clean(body.briefDetails, 1600),
+      fileUrls: clean(body.fileUrls, 1000),
+      referredBy,
+      uplineAgentId,
+    }
+    // Fall back to the pre-§14 shape if the source columns have not been
+    // applied yet, so intake never breaks on a missing column.
+    let created: { id: number; ticketId: string } | undefined
+    try {
+      ;[created] = await db.insert(submissions).values({ ...baseValues, source, campaign }).returning({ id: submissions.id, ticketId: submissions.ticketId })
+    } catch (insertError) {
+      if (!/source|campaign/.test(String((insertError as Error)?.message || insertError))) throw insertError
+      ;[created] = await db.insert(submissions).values(baseValues).returning({ id: submissions.id, ticketId: submissions.ticketId })
+    }
     if (!created) throw new Error('Insert failed')
 
     // Tell the super admin + admins of this field, and the referring agent

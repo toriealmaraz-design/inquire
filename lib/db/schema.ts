@@ -127,6 +127,9 @@ export const submissions = pgTable('submissions', {
   quoteBreakdown: jsonb('quote_breakdown'),
   quoteSentAt: timestamp('quote_sent_at'),
   paymentMethod: varchar('payment_method', { length: 40 }),
+  // Intake source tracking (utm_source / utm_campaign / agent ref).
+  source: varchar('source', { length: 80 }),
+  campaign: varchar('campaign', { length: 120 }),
   createdAt: timestamp('created_at').defaultNow(),
 })
 

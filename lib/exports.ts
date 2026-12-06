@@ -60,6 +60,8 @@ export const EXPORT_META: Record<ExportType, Meta> = {
       { key: 'payment_method', label: 'Payment method' },
       { key: 'paid_at', label: 'Paid at' },
       { key: 'due_at', label: 'Due at' },
+      { key: 'source', label: 'Source' },
+      { key: 'campaign', label: 'Campaign' },
       { key: 'created_at', label: 'Created at' },
     ],
   },
@@ -262,7 +264,7 @@ const QUERIES: Record<ExportType, (filters: ExportFilters) => { text: string; va
     return {
       text: `select s.ticket_id, s.category, s.service_type, s.title, s.scope, s.urgency, s.status,
         a.name as assigned_to_name, s.price_ghs::text as price_ghs, s.payment_method,
-        s.paid_at, s.due_at, s.created_at
+        s.paid_at, s.due_at, s.source, s.campaign, s.created_at
         from submissions s left join users a on a.id = s.assigned_to
         ${where.sql} order by s.created_at desc nulls last`,
       values: where.params,

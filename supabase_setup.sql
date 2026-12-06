@@ -688,3 +688,11 @@ create policy saved_filters_own_all on public.saved_filters for all to authentic
 --   select tablename, rowsecurity from pg_tables
 --   where schemaname = 'public' order by tablename;
 -- Every table above should show rowsecurity = true.
+
+-- ---------------------------------------------------------------------------
+-- 14. Group 1 (business insight): intake source tracking. Idempotent.
+-- ---------------------------------------------------------------------------
+alter table public.submissions add column if not exists source varchar(80);
+alter table public.submissions add column if not exists campaign varchar(120);
+create index if not exists submissions_source_idx on public.submissions(source);
+create index if not exists submissions_created_idx on public.submissions(created_at desc);

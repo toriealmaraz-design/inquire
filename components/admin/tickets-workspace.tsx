@@ -34,6 +34,9 @@ type TicketRow = {
   quoteBreakdown?: Record<string, unknown> | null
   quoteSentAt?: string | null
   paymentMethod?: string | null
+  specialistFeeGhs?: string | null
+  commissionGhs?: string | null
+  referralCommissionGhs?: string | null
 }
 
 type Staff = { id: number; name: string; email: string; role: string | null }
@@ -417,6 +420,7 @@ function TicketDrawer({
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
+  const [specialistFee, setSpecialistFee] = useState('')
   const [note, setNote] = useState('')
   const [payment, setPayment] = useState({ amount: '', method: 'Mobile Money', reference: '' })
   const fileRef = useRef<HTMLInputElement>(null)
@@ -431,6 +435,7 @@ function TicketDrawer({
       setDetail(data)
       setStatus(data.ticket?.status || '')
       setAssignedTo(data.ticket?.assignedTo ? String(data.ticket.assignedTo) : '')
+      setSpecialistFee(data.ticket?.specialistFeeGhs ? String(Number(data.ticket.specialistFeeGhs)) : '')
       setPayment((current) => ({ ...current, amount: data.ticket?.priceGhs || current.amount }))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not load this ticket.')
@@ -593,6 +598,28 @@ function TicketDrawer({
                   </label>
                 )}
               </section>
+
+              {canManage && (
+                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <h3 className="text-xs font-bold uppercase tracking-[.14em] text-slate-400">Specialist payout</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">What the assigned specialist earns on this ticket. Net margin = price − payout − commissions.</p>
+                  <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <label className="min-w-[180px] flex-1">
+                      <span className={label}>Payout (GHS)</span>
+                      <input type="number" min="0" step="0.01" value={specialistFee} onChange={(event) => setSpecialistFee(event.target.value)} placeholder="0.00" className={`${input} mt-1`} />
+                    </label>
+                    <button type="button" disabled={busy} onClick={() => patch({ specialistFeeGhs: specialistFee.trim() === '' ? 0 : Number(specialistFee) }, 'Specialist payout saved.')} className={secondaryButton}><Check className="size-4" /> Save payout</button>
+                  </div>
+                  {ticket.priceGhs && (
+                    <p className="mt-2 text-xs text-slate-400">
+                      Net margin on this ticket:{' '}
+                      <span className="font-semibold text-slate-200">
+                        {formatGhs(Math.max(0, Number(ticket.priceGhs || 0) - Number(specialistFee || ticket.specialistFeeGhs || 0) - Number(ticket.commissionGhs || 0) - Number(ticket.referralCommissionGhs || 0)))}
+                      </span>
+                    </p>
+                  )}
+                </section>
+              )}
 
               {canManage && (
                 <QuoteBuilder

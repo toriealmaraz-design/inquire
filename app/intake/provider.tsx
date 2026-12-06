@@ -56,6 +56,7 @@ type IntakeContextValue = Draft & {
 const STORAGE_KEY = 'inquire_intake_draft'
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const REF_KEY = 'inquire_ref'
+const SOURCE_KEY = 'inquire_source'
 const REF_DAYS = 30
 
 const defaults: Draft = {
@@ -86,6 +87,26 @@ function readReferral(): string {
   return ''
 }
 
+function readSource(): { source: string; campaign: string } {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SOURCE_KEY) || 'null')
+    if (saved && Date.now() - saved.at < REF_DAYS * 86_400_000) {
+      return { source: typeof saved.source === 'string' ? saved.source : '', campaign: typeof saved.campaign === 'string' ? saved.campaign : '' }
+    }
+  } catch {}
+  return { source: '', campaign: '' }
+}
+
+function rememberSource() {
+  const params = new URLSearchParams(window.location.search)
+  const source = (params.get('utm_source') || '').trim().slice(0, 80)
+  const campaign = (params.get('utm_campaign') || '').trim().slice(0, 120)
+  if (!source && !campaign) return
+  try {
+    localStorage.setItem(SOURCE_KEY, JSON.stringify({ source, campaign, at: Date.now() }))
+  } catch {}
+}
+
 function rememberReferral() {
   const ref = new URLSearchParams(window.location.search).get('ref')
   if (!ref || !/^[A-Za-z0-9]{4,20}$/.test(ref)) return
@@ -107,6 +128,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     rememberReferral()
+    rememberSource()
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY)
       if (raw) {
@@ -249,6 +271,8 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
           briefDetails: `${details}\n\nConsultation estimate: GHS ${quote.low}–${quote.high}; ${quote.academicLevel}; ${quote.citationAudit ? 'citation audit included' : 'no citation audit'}. Final quote confirmed after review.`,
           fileUrls: fileUrls.join(','),
           ref: readReferral(),
+          source: readSource().source,
+          campaign: readSource().campaign,
         }),
       })
       const data = await response.json().catch(() => ({}))

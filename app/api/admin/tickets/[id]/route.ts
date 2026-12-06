@@ -30,6 +30,9 @@ async function loadTicket(id: number) {
       assignedAt: submissions.assignedAt,
       dueAt: submissions.dueAt,
       priceGhs: submissions.priceGhs,
+      specialistFeeGhs: submissions.specialistFeeGhs,
+      commissionGhs: submissions.commissionGhs,
+      referralCommissionGhs: submissions.referralCommissionGhs,
       paidAt: submissions.paidAt,
       paymentMethod: submissions.paymentMethod,
       quoteLane: submissions.quoteLane,
@@ -198,6 +201,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         updates.quoteSentAt = new Date()
         await recordTicketEvent({ submissionId: id, actor: user, type: 'quote_sent', detail: `GHS ${result.total} sent to client` })
         changes.push('quote_sent')
+      }
+    }
+
+    if (body.specialistFeeGhs !== undefined && can(user.role, 'manage_tickets')) {
+      const fee = Number(body.specialistFeeGhs)
+      if (!Number.isFinite(fee) || fee < 0 || fee > 1_000_000) {
+        return NextResponse.json({ error: 'Specialist payout must be GHS 0 or more.' }, { status: 400 })
+      }
+      const rounded = fee.toFixed(2)
+      if (ticket.specialistFeeGhs !== rounded) {
+        updates.specialistFeeGhs = rounded
+        changes.push('specialist_fee')
+        await recordTicketEvent({ submissionId: id, actor: user, type: 'specialist_fee', toValue: `GHS ${rounded}` })
       }
     }
 
