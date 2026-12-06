@@ -4,6 +4,7 @@ import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { Send, ArrowLeft, Paperclip, CheckCheck, Check, FileText, Download, Loader2, AlertCircle, X, Pencil, Mic, Square, Search, ChevronDown, MoreVertical, CornerUpLeft, Trash2 } from 'lucide-react'
 import { WebCall } from '@/components/web-call'
+import { TypingBubble, SENT_BUBBLE, RECEIVED_BUBBLE } from '@/components/chat/chat-bits'
 import { Lightbox } from '@/components/lightbox'
 import { BrandLogo } from '@/components/branding'
 import { createClient } from '@/lib/supabase/client'
@@ -518,19 +519,19 @@ export default function ChatPage() {
             <ArrowLeft className="size-5" />
           </a>
           <div className="relative">
-            <BrandLogo width={40} height={40} className="size-10 rounded-full object-cover" />
+            <BrandLogo width={40} height={40} className="size-10 rounded-full object-cover ring-2 ring-cyan-300/30" />
             <span className={`absolute bottom-0 right-0 size-3 rounded-full border-2 border-[#0a1929] ${online ? 'bg-emerald-400' : 'bg-slate-500'}`} />
           </div>
           <div className="min-w-0 flex-1">
             <AnimatedHeading as="h1" className="truncate text-sm font-semibold">Gemini Nexus Support</AnimatedHeading>
             <p className={`truncate text-xs ${peerTyping ? 'text-cyan-300' : online ? 'text-emerald-400' : 'text-slate-400'}`} aria-live="polite">{statusText}</p>
           </div>
-          <button onClick={() => { setShowSearch((v) => !v); setSearch('') }} aria-label="Search messages" className="rounded-full p-2 text-slate-400 hover:bg-white/5 hover:text-cyan-300"><Search className="size-4" /></button>
+          <button onClick={() => { setShowSearch((v) => !v); setSearch('') }} aria-label="Search messages" className="flex size-11 items-center justify-center rounded-full text-slate-400 hover:bg-white/5 hover:text-cyan-300"><Search className="size-4" /></button>
           <WebCall conversationId={convoId} role="client" peerLabel="Gemini Nexus Support" />
           <button
             onClick={() => setEditingName((v) => !v)}
             aria-expanded={editingName}
-            className="flex max-w-[40%] items-center gap-1 truncate rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:bg-white/5"
+            className="flex min-h-11 max-w-[40%] items-center gap-1 truncate rounded-full border border-white/10 px-3 text-xs text-slate-300 hover:bg-white/5"
           >
             <Pencil className="size-3 shrink-0" /> <span className="truncate">{profile?.named ? profile.name : 'Add your name'}</span>
           </button>
@@ -574,7 +575,7 @@ export default function ChatPage() {
         <div className="mx-auto flex max-w-3xl flex-col gap-2">
           {messages.length === 0 && (
             <div className="flex justify-start">
-              <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[#0f2847] px-3 py-2 shadow-md sm:max-w-[70%]">
+              <div className={`max-w-[85%] rounded-2xl rounded-bl-md px-3.5 py-2.5 sm:max-w-[70%] ${RECEIVED_BUBBLE}`}>
                 <p className="mb-0.5 text-[11px] font-semibold text-cyan-300">Nexus Assistant</p>
                 <p className="text-sm leading-relaxed">
                   {(() => {
@@ -600,7 +601,7 @@ export default function ChatPage() {
                     key={q}
                     onClick={() => send(q)}
                     disabled={sending}
-                    className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1.5 text-xs text-cyan-100 hover:bg-cyan-300/20 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center rounded-full border border-cyan-300/30 bg-cyan-300/10 px-4 text-xs font-medium text-cyan-100 hover:bg-cyan-300/20 disabled:opacity-50"
                   >
                     {q}
                   </button>
@@ -612,9 +613,9 @@ export default function ChatPage() {
           {groups.map((g) => (
             <div key={g.day} className="flex flex-col gap-2">
               <div className="my-2 flex justify-center">
-                <span className="rounded-lg bg-[#0f2847] px-3 py-1 text-[11px] text-slate-400">{g.day}</span>
+                <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-[11px] text-slate-300">{g.day}</span>
               </div>
-              {g.items.map((m) => {
+              {g.items.map((m, idx, arr) => {
                 const mine = m.sender === 'user'
                 const deleted = !!m.deletedAt
                 const file = deleted ? null : parseFile(m.text)
@@ -622,14 +623,22 @@ export default function ChatPage() {
                 const replied = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null
                 const reactions = m.reactions ? Object.entries(m.reactions).filter(([, arr]) => arr.length) : []
                 const canEdit = mine && !deleted && !file && !audio
+                const prevMsg = arr[idx - 1]
+                const nextMsg = arr[idx + 1]
+                const groupedWithPrev = !!prevMsg && prevMsg.sender === m.sender && !deleted
+                const groupedWithNext = !!nextMsg && nextMsg.sender === m.sender
                 return (
-                  <div key={m.id} className={`group flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                  <div key={m.id} className={`group flex ${mine ? 'justify-end' : 'justify-start'} ${groupedWithPrev ? '-mt-1' : ''}`}>
                     <div
-                      className={`relative max-w-[85%] rounded-2xl px-3 py-2 shadow-md sm:max-w-[70%] ${
-                        mine ? 'rounded-br-md bg-[#0c5f4a]' : 'rounded-bl-md bg-[#0f2847]'
+                      className={`relative max-w-[85%] px-3.5 py-2.5 sm:max-w-[70%] ${
+                        mine ? SENT_BUBBLE : RECEIVED_BUBBLE
+                      } ${
+                        mine
+                          ? groupedWithNext ? 'rounded-2xl' : 'rounded-2xl rounded-br-md'
+                          : groupedWithNext ? 'rounded-2xl' : 'rounded-2xl rounded-bl-md'
                       } ${m.pending ? 'opacity-70' : ''}`}
                     >
-                      {!mine && !deleted && <p className="mb-0.5 text-[11px] font-semibold text-cyan-300">{m.bot ? 'Nexus Assistant · auto-reply' : 'Gemini Nexus'}</p>}
+                      {!mine && !deleted && !groupedWithPrev && <p className="mb-0.5 text-[11px] font-semibold text-cyan-300">{m.bot ? 'Nexus Assistant · auto-reply' : 'Gemini Nexus'}</p>}
                       {replied && (
                         <div className="mb-1 rounded border-l-2 border-cyan-300/60 bg-black/20 px-2 py-1 text-[11px] text-slate-300">
                           <span className="block font-semibold text-cyan-200">{replied.sender === 'user' ? 'You' : 'Gemini Nexus'}</span>
@@ -712,9 +721,11 @@ export default function ChatPage() {
             </div>
           ))}
 
+          {peerTyping && <TypingBubble label="Gemini Nexus is typing" />}
+
           {uploadName && (
             <div className="flex justify-end">
-              <div className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-br-md bg-[#0c5f4a]/70 px-3 py-2.5 text-sm">
+              <div className={`flex max-w-[85%] items-center gap-2 rounded-2xl rounded-br-md px-3.5 py-2.5 text-sm ${SENT_BUBBLE} opacity-80`}>
                 <Loader2 className="size-4 shrink-0 animate-spin" /> <span className="truncate">Uploading {uploadName}…</span>
               </div>
             </div>
@@ -742,7 +753,7 @@ export default function ChatPage() {
             <button onClick={() => { setReplyTo(null); setEditing(null); setInput('') }} aria-label="Cancel" className="rounded-full p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X className="size-4" /></button>
           </div>
         )}
-        <div className="mx-auto flex max-w-3xl items-end gap-2">
+        <div className="mx-auto flex max-w-3xl items-end gap-1.5 rounded-[28px] border border-white/10 bg-[#0F2847] px-2 py-1.5 transition focus-within:border-cyan-400/40">
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleFile} />
           <button
             onClick={() => fileInputRef.current?.click()}
@@ -766,7 +777,7 @@ export default function ChatPage() {
             aria-label="Message"
             rows={1}
             maxLength={4000}
-            className="min-h-11 flex-1 resize-none rounded-2xl border border-white/10 bg-[#0f2847] px-4 py-3 text-sm outline-none placeholder:text-slate-500 focus:border-cyan-500/50"
+            className="min-h-11 flex-1 resize-none bg-transparent px-2 py-3 text-sm text-white outline-none placeholder:text-slate-500"
           />
           <button
             onClick={toggleRecording}
@@ -780,7 +791,7 @@ export default function ChatPage() {
             onClick={() => send()}
             disabled={sending || !input.trim()}
             aria-label="Send message"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:bg-slate-700 disabled:text-slate-400"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-300 to-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:opacity-50"
           >
             {sending ? <Loader2 className="size-5 animate-spin" /> : <Send className="size-5" />}
           </button>

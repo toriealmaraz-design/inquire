@@ -1,7 +1,7 @@
 'use client'
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { Fragment, useState, useRef, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { uploadStorageFile } from '@/lib/client-upload'
@@ -14,6 +14,7 @@ import { RoleWatcher } from '@/components/role-watcher'
 import { Send, ArrowLeft, Paperclip, LogOut, Users, CheckCheck, BookOpen, Search, ChevronDown, X, MoreVertical, CornerUpLeft, CornerUpRight, Trash2, Pencil } from 'lucide-react'
 import { WebCall } from '@/components/web-call'
 import { Lightbox } from '@/components/lightbox'
+import { InitialsAvatar, TypingBubble, SENT_BUBBLE, RECEIVED_BUBBLE } from '@/components/chat/chat-bits'
 
 type User = {
   id?: string
@@ -64,6 +65,13 @@ type Conversation = {
 
 function fmtTime(iso: string) {
   return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
+function dayLabelOf(iso: string) {
+  const d = new Date(iso)
+  if (d.toDateString() === new Date().toDateString()) return 'Today'
+  if (d.toDateString() === new Date(Date.now() - 86_400_000).toDateString()) return 'Yesterday'
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 function rowToMessage(r: DbMessage): Message {
@@ -127,6 +135,7 @@ export function AgentChatClient({ user }: { user: User }) {
   const [unseen, setUnseen] = useState(0)
   const [showSearch, setShowSearch] = useState(false)
   const [search, setSearch] = useState('')
+  const [convoSearch, setConvoSearch] = useState('')
   const [menuFor, setMenuFor] = useState<number | null>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [editing, setEditing] = useState<Message | null>(null)
@@ -387,6 +396,11 @@ export function AgentChatClient({ user }: { user: User }) {
 
   const activeConvoData = conversations.find((c) => c.id === activeConvo)
 
+  const visibleConversations = conversations.filter((c) => {
+    const q = convoSearch.trim().toLowerCase()
+    return !q || c.clientName.toLowerCase().includes(q) || c.lastMessage.toLowerCase().includes(q)
+  })
+
   return (
     <main className="flex h-[100dvh] overflow-hidden bg-[#06121d]">
       {/* Sidebar - conversation list */}
@@ -396,13 +410,11 @@ export function AgentChatClient({ user }: { user: User }) {
             {user.image ? (
               <img src={user.image} alt="" className="size-10 rounded-full" />
             ) : (
-              <div className="size-10 rounded-full bg-cyan-500 flex items-center justify-center text-white font-bold">
-                {user.name?.[0] || 'A'}
-              </div>
+              <InitialsAvatar name={user.name || 'Agent'} className="size-10 text-sm" />
             )}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-white truncate" title={user.name || ''}>{user.name}</p>
-              <p className="text-[10px] text-cyan-300 uppercase">{user.role?.replace('_', ' ')}</p>
+              <p className="text-xs capitalize text-slate-400">{user.role?.replace('_', ' ')}</p>
             </div>
             <a href="/help" title="How to use" aria-label="Help manual" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
               <BookOpen className="size-4" />
@@ -415,30 +427,42 @@ export function AgentChatClient({ user }: { user: User }) {
         <SupportPresence userId={String(user.id)} showVisitors />
         <RoleWatcher role={user.role} field={user.field} />
 
-        <div className="flex-1 overflow-y-auto">
-          {conversations.length === 0 && (
-            <div className="p-6 text-center text-xs text-slate-500">No conversations yet. When a client messages from the Live Chat, it appears here.</div>
+        <div className="border-b border-white/10 px-3 py-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            <input value={convoSearch} onChange={(e) => setConvoSearch(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className="h-11 w-full rounded-full border border-white/10 bg-white/[0.04] pl-9 pr-9 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400/50" />
+            {convoSearch && <button onClick={() => setConvoSearch('')} aria-label="Clear search" className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white"><X className="size-4" /></button>}
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto py-1">
+          {visibleConversations.length === 0 && (
+            <div className="p-6 text-center text-xs leading-5 text-slate-500">{convoSearch.trim() ? 'No conversations match your search.' : 'No conversations yet. When a client messages from the Live Chat, it appears here.'}</div>
           )}
-          {conversations.map((c) => (
+          {visibleConversations.map((c) => (
             <button
               key={c.id}
               onClick={() => setActiveConvo(c.id)}
-              className={`w-full p-4 text-left border-b border-white/5 hover:bg-white/5 ${
-                activeConvo === c.id ? 'bg-white/10' : ''
+              aria-current={activeConvo === c.id}
+              className={`mx-2 my-1 flex w-[calc(100%-1rem)] items-center gap-3 rounded-2xl px-3 py-3 text-left transition ${
+                activeConvo === c.id ? 'bg-cyan-400/10 ring-1 ring-cyan-300/25' : 'hover:bg-white/[0.04]'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-white">{c.clientName}</span>
-                <span className="text-[10px] text-slate-500">{c.time}</span>
-              </div>
-              <div className="flex items-center justify-between mt-1">
-                <p className="text-xs text-slate-400 truncate pr-2" title={c.lastMessage}>{c.lastMessage}</p>
-                {c.unread > 0 && (
-                  <span className="shrink-0 size-5 rounded-full bg-cyan-500 flex items-center justify-center text-[10px] text-white font-bold">
-                    {c.unread}
-                  </span>
-                )}
-              </div>
+              <InitialsAvatar name={c.clientName} className={`size-11 text-sm ${c.unread > 0 ? 'ring-2 ring-cyan-300/60' : ''}`} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className={`truncate text-sm ${activeConvo === c.id || c.unread > 0 ? 'font-semibold text-white' : 'font-medium text-slate-200'}`}>{c.clientName}</span>
+                  <span className={`shrink-0 text-[11px] ${c.unread > 0 ? 'font-semibold text-cyan-300' : 'text-slate-500'}`}>{c.time}</span>
+                </span>
+                <span className="mt-0.5 flex items-center justify-between gap-2">
+                  <span className={`truncate text-xs ${c.unread > 0 ? 'font-medium text-slate-200' : 'text-slate-400'}`} title={c.lastMessage}>{c.lastMessage}</span>
+                  {c.unread > 0 && (
+                    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-cyan-400 px-1.5 text-[11px] font-bold text-slate-950">
+                      {c.unread}
+                    </span>
+                  )}
+                </span>
+              </span>
             </button>
           ))}
         </div>
@@ -447,14 +471,14 @@ export function AgentChatClient({ user }: { user: User }) {
           {isAdmin && (
             <a
               href="/dashboard"
-              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg bg-white/10 text-xs text-slate-300 hover:bg-white/20"
+              className="flex-1 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white/10 text-xs text-slate-300 hover:bg-white/20"
             >
               <Users className="size-4" /> Dashboard
             </a>
           )}
           <button
             onClick={handleSignOut}
-            className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg bg-white/10 text-xs text-slate-300 hover:bg-white/20"
+            className="flex-1 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white/10 text-xs text-slate-300 hover:bg-white/20"
           >
             <LogOut className="size-4" /> Sign out
           </button>
@@ -469,12 +493,13 @@ export function AgentChatClient({ user }: { user: User }) {
             <button onClick={() => setActiveConvo(null)} aria-label="Back to conversations" className="-ml-1 rounded-full p-1 text-slate-400 hover:bg-white/10 lg:hidden">
               <ArrowLeft className="size-5" />
             </button>
-            <div className="size-10 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold">
-              C
+            <div className="relative shrink-0">
+              <InitialsAvatar name={activeConvoData?.clientName || 'Client'} />
+              <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-[#0a1929] bg-emerald-400" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <p className="truncate font-medium text-white" title={activeConvoData?.clientName || ''}>{activeConvoData?.clientName}</p>
-              <p className={`text-xs ${peerTyping ? 'text-cyan-300' : 'text-emerald-400'}`}>{peerTyping ? 'typing…' : 'Live'}</p>
+              <p className={`text-xs ${peerTyping ? 'text-cyan-300' : 'text-emerald-400'}`}>{peerTyping ? 'typing…' : 'Active now'}</p>
             </div>
             <div className="ml-auto flex items-center gap-1">
               <button onClick={() => { setShowSearch((v) => !v); setSearch('') }} aria-label="Search messages" className="rounded-full p-2 text-slate-400 hover:bg-white/10 hover:text-cyan-300"><Search className="size-4" /></button>
@@ -499,7 +524,7 @@ export function AgentChatClient({ user }: { user: User }) {
             style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'0.02\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }}
           >
             <div className="flex flex-col gap-2 max-w-2xl mx-auto">
-              {messages.filter((m) => !search.trim() || m.text.toLowerCase().includes(search.trim().toLowerCase())).map((m) => {
+              {messages.filter((m) => !search.trim() || m.text.toLowerCase().includes(search.trim().toLowerCase())).map((m, idx, arr) => {
                 const deleted = !!m.deletedAt
                 const img = deleted || !isAdminUser ? null : imageOf(m.text)
                 const mineA = m.sender === 'agent'
@@ -507,16 +532,28 @@ export function AgentChatClient({ user }: { user: User }) {
                 const reactions = m.reactions ? Object.entries(m.reactions).filter(([, arr]) => arr.length) : []
                 const canEdit = mineA && !deleted && !img && !m.text.startsWith('📎') && !m.text.startsWith('🎙️')
                 const canDelete = !deleted && (mineA || user.role === 'super_admin')
+                const prevMsg = arr[idx - 1]
+                const nextMsg = arr[idx + 1]
+                const groupedWithPrev = !!prevMsg && prevMsg.sender === m.sender && !deleted && dayLabelOf(prevMsg.createdAt) === dayLabelOf(m.createdAt)
+                const groupedWithNext = !!nextMsg && nextMsg.sender === m.sender && dayLabelOf(nextMsg.createdAt) === dayLabelOf(m.createdAt)
+                const showDay = !prevMsg || dayLabelOf(prevMsg.createdAt) !== dayLabelOf(m.createdAt)
                 return (
+                <Fragment key={m.id}>
+                {showDay && (
+                  <div className="my-2 flex justify-center">
+                    <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-[11px] text-slate-300">{dayLabelOf(m.createdAt)}</span>
+                  </div>
+                )}
                 <div
-                  key={m.id}
-                  className={`group flex ${m.sender === 'agent' ? 'justify-end' : 'justify-start'}`}
+                  className={`group flex ${m.sender === 'agent' ? 'justify-end' : 'justify-start'} ${groupedWithPrev ? '-mt-1' : ''}`}
                 >
                   <div
-                    className={`relative max-w-[85%] break-words sm:max-w-[70%] rounded-lg px-3 py-2 shadow-md ${
+                    className={`relative max-w-[85%] break-words px-3.5 py-2.5 sm:max-w-[70%] ${
+                      m.sender === 'agent' ? SENT_BUBBLE : RECEIVED_BUBBLE
+                    } ${
                       m.sender === 'agent'
-                        ? 'bg-[#0c5f4a] text-white rounded-tr-none'
-                        : 'bg-[#0f2847] text-slate-100 rounded-tl-none'
+                        ? groupedWithNext ? 'rounded-2xl' : 'rounded-2xl rounded-br-md'
+                        : groupedWithNext ? 'rounded-2xl' : 'rounded-2xl rounded-bl-md'
                     }`}
                   >
                     {m.bot && !deleted && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-200/80">Auto-reply</p>}
@@ -576,8 +613,10 @@ export function AgentChatClient({ user }: { user: User }) {
                     )}
                   </div>
                 </div>
+                </Fragment>
                 )
               })}
+              {peerTyping && <TypingBubble label={`${activeConvoData?.clientName || 'Client'} is typing`} />}
             </div>
           </div>
 
@@ -599,26 +638,25 @@ export function AgentChatClient({ user }: { user: User }) {
                 <button onClick={() => { setReplyTo(null); setEditing(null); setInput('') }} aria-label="Cancel" className="rounded-full p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X className="size-4" /></button>
               </div>
             )}
-            <div className="flex items-end gap-2 max-w-2xl mx-auto">
-              {isAdminUser && <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="p-2 text-slate-400 hover:text-cyan-300 disabled:opacity-50">
+            <div className="mx-auto flex max-w-2xl items-end gap-1.5 rounded-[28px] border border-white/10 bg-[#0F2847] px-2 py-1.5 transition focus-within:border-cyan-400/40">
+              {isAdminUser && <button onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Attach a file" className="flex size-11 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-white/5 hover:text-cyan-300 disabled:opacity-50">
                 <Paperclip className="size-5" />
               </button>}
               <input ref={fileInputRef} type="file" className="hidden" onChange={handleFile} />
-              <div className="flex-1 rounded-2xl bg-[#0f2847] border border-white/10">
-                <textarea
-                  value={input}
-                  onChange={(e) => { setInput(e.target.value); emitTyping() }}
-                  onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), send())}
-                  placeholder="Type a message"
-                  rows={1}
-                  className="w-full resize-none bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500"
-                  style={{ minHeight: '44px', maxHeight: '120px' }}
-                />
-              </div>
+              <textarea
+                value={input}
+                onChange={(e) => { setInput(e.target.value); emitTyping() }}
+                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), send())}
+                placeholder="Type a message"
+                aria-label="Message"
+                rows={1}
+                className="max-h-[120px] min-h-11 flex-1 resize-none bg-transparent px-2 py-3 text-sm text-white outline-none placeholder:text-slate-500"
+              />
               <button
                 onClick={send}
-                disabled={sending}
-                className="flex size-10 items-center justify-center rounded-full bg-cyan-500 text-white hover:bg-cyan-400 disabled:opacity-50"
+                disabled={sending || !input.trim()}
+                aria-label="Send message"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-300 to-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:opacity-50"
               >
                 <Send className="size-5" />
               </button>
@@ -626,10 +664,13 @@ export function AgentChatClient({ user }: { user: User }) {
           </div>
         </div>
       ) : (
-        <div className="hidden flex-1 items-center justify-center text-slate-500 lg:flex">
-          <div className="text-center">
-            <Users className="size-16 mx-auto mb-4 opacity-50" />
-            <p>Select a conversation to start chatting</p>
+        <div className="hidden flex-1 items-center justify-center lg:flex">
+          <div className="max-w-sm px-6 text-center">
+            <div className="mx-auto flex size-20 items-center justify-center rounded-3xl bg-cyan-400/10 ring-1 ring-cyan-300/30">
+              <Users className="size-9 text-cyan-300" />
+            </div>
+            <AnimatedHeading as="h2" className="mt-5 text-lg font-semibold text-slate-100">Gemini Nexus Messages</AnimatedHeading>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Select a conversation to start chatting. Client messages from Live Chat appear here in real time.</p>
           </div>
         </div>
       )}
