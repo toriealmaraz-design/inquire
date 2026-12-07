@@ -6,7 +6,7 @@ import { agentSuggestions, cannedReplies, submissions, users } from '@/lib/db/sc
 import { computeQuote, loadPricingConfig } from '@/lib/quote'
 import { detectIntegrityIssue } from '@/lib/integrity'
 import { DEFAULT_CANNED_REPLIES, fillCanned } from '@/lib/canned'
-import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE } from '@/lib/agents/shared'
+import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type ServedRef } from '@/lib/agents/shared'
 
 export function clientCodeFor(contact: string | null | undefined, id: number): string {
   const key = contact?.trim() ? contact.trim() : `unknown-${id}`
@@ -67,7 +67,8 @@ export async function runTriageSuggestion(submissionId: number, opts?: { actorUs
   if (!availability.ok) return { ok: false as const, reason: availability.reason || 'unavailable' }
 
   const modelId = config.agents.triage.model
-  const model = await makeGatewayModel(modelId)
+  const served: ServedRef = { current: modelId }
+  const model = await makeGatewayModel(modelId, 'triage', served)
   if (!model) return { ok: false as const, reason: 'no_key' }
 
   try {
@@ -191,7 +192,7 @@ export async function runTriageSuggestion(submissionId: number, opts?: { actorUs
       inputSummary: `${opts?.dryRun ? 'TEST ' : ''}${ticket.ticketId} · ${ticket.serviceType}`,
       tools: ['read_brief', 'list_specialists_with_workload', 'save_triage_suggestion'],
       outputSummary: `${payload.lane} · ${payload.complexity} · ${payload.specialistName || 'no specialist'} · GHS ${payload.priceLow}–${payload.priceHigh}`,
-      model: modelId,
+      model: served.current,
       tokensIn: usage?.inputTokens ?? null,
       tokensOut: usage?.outputTokens ?? null,
       durationMs: Date.now() - startedAt,
@@ -205,7 +206,7 @@ export async function runTriageSuggestion(submissionId: number, opts?: { actorUs
       agent: 'triage',
       userId: opts?.actorUserId ?? null,
       inputSummary: `submission ${submissionId}`,
-      model: modelId,
+      model: served.current,
       durationMs: Date.now() - startedAt,
       status: 'error',
       error: error instanceof Error ? error.message : 'unknown error',

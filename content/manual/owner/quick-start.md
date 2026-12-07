@@ -21,7 +21,7 @@ Where to click:
 - **New brief**: header button **New brief** (top right of the dashboard).
 - **Ticket details**: click a ticket ID anywhere in the Tickets table.
 - **Money owed to specialists**: Reports tab → **Specialist payouts**.
-- **Agent AI settings**: Agents tab (API key, kill switch, spend cap).
+- **Agent AI settings**: Agents tab (free-tier provider keys, kill switch, spend cap, copilot tier cap).
 
 ## Roles at a glance
 

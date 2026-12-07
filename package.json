@@ -8,10 +8,16 @@
     "build": "node scripts/check-role-usage.mjs && node scripts/check-roles-stage1.mjs && next build",
     "check:roles": "node scripts/check-role-usage.mjs",
     "test:roles": "node scripts/check-roles-stage1.mjs",
+    "test:ai": "node --experimental-strip-types scripts/check-ai-gateway.mjs",
     "typecheck": "tsc --noEmit",
     "start": "next start"
   },
   "dependencies": {
+    "@ai-sdk/cerebras": "^3.0.101",
+    "@ai-sdk/google": "^4.0.133",
+    "@ai-sdk/groq": "^4.0.91",
+    "@ai-sdk/mistral": "^4.0.95",
+    "@ai-sdk/openai-compatible": "^3.0.100",
     "@aws-sdk/client-s3": "^3.1178.0",
     "@aws-sdk/s3-request-presigner": "^3.1178.0",
     "@base-ui/react": "^1.5.0",

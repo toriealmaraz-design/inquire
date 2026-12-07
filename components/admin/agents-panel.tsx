@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Bot, Check, KeyRound, Loader2, ShieldOff, Trash2 } from 'lucide-react'
+import { Bot, Check, KeyRound, Loader2, ShieldOff, Trash2, X } from 'lucide-react'
 import { ChatbotSettings } from '@/components/chatbot-settings'
 import { EmptyState, ErrorState, LoadingState, dangerButton, formatDate, input, label, panel, primaryButton, secondaryButton } from '@/components/admin/ui'
 import type { AgentConfig, AgentId } from '@/lib/agents/shared'
+import { allCatalogModelIds } from '@/lib/ai/catalog'
 
-type ConfigResponse = { config: AgentConfig; defaults: AgentConfig; keySet: boolean; keySource: string | null; keyLast4: string | null }
+type ProviderKeyStatus = { provider: string; label: string; keyHint: string; envLast4s: string[]; vaultLast4s: string[]; needsReentry: boolean; unlocked: boolean }
+type ConfigResponse = { config: AgentConfig; defaults: AgentConfig; keySet: boolean; keySource: string | null; keyLast4: string | null; providers?: ProviderKeyStatus[]; vaultUnlocked?: boolean; needsReentry?: boolean }
 type SummaryRow = { agent: string; month_runs: number; month_errors: number; month_cost: number; last_run: string | null }
 type ApprovalRow = {
   id: number; agent: string; kind: string; submission_id: number; ticket_id: string; status: string
@@ -43,10 +45,12 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const [keyInput, setKeyInput] = useState('')
+  const [keyInputs, setKeyInputs] = useState<Record<string, string>>({})
+  const [keyTestState, setKeyTestState] = useState<Record<string, string>>({})
+  const [testingProvider, setTestingProvider] = useState('')
   const [globalEnabled, setGlobalEnabled] = useState(true)
   const [capUsd, setCapUsd] = useState('10')
-  const [agentEdits, setAgentEdits] = useState<Record<string, { enabled: boolean; model: string }>>({})
+  const [agentEdits, setAgentEdits] = useState<Record<string, { enabled: boolean; model: string; tierCap?: string }>>({})
   const [runAgent, setRunAgent] = useState('')
   const [copilotUsage, setCopilotUsage] = useState<{ summary: { runs: number; errors: number; tokens_in: number; tokens_out: number; cost_usd: number }; thumbsUp: number; thumbsDown: number; thumbsDownRate: number; reported: { id: number; question: string; answer: string | null; rating: string; reason: string | null; created_at: string }[] } | null>(null)
   const [testing, setTesting] = useState(false)
@@ -134,19 +138,27 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
     }
   }
 
-  const saveKey = async () => {
+  const applyProviderStatus = (data: { providers?: ProviderKeyStatus[] }) => {
+    if (Array.isArray(data.providers)) {
+      setConfigData((current) => (current ? { ...current, providers: data.providers } : current))
+    }
+  }
+
+  const addKey = async (provider: string) => {
+    const apiKey = (keyInputs[provider] || '').trim()
     setBusy(true)
     setNotice('')
     try {
       const response = await fetch('/api/admin/agents/key', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey: keyInput }),
+        body: JSON.stringify({ provider, apiKey }),
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Could not save the key.')
-      setKeyInput('')
-      setNotice('API key saved on the server. It is never shown in the dashboard.')
+      setKeyInputs((cur) => ({ ...cur, [provider]: '' }))
+      setNotice('Key saved encrypted on the server. It is never shown in the dashboard.')
+      applyProviderStatus(data)
       load()
     } catch (caught) {
       setNotice(caught instanceof Error ? caught.message : 'Could not save the key.')
@@ -155,20 +167,47 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
     }
   }
 
-  const clearKey = async () => {
-    if (!window.confirm('Remove the saved API key? Agents will fall back to built-in answers until a new key is saved.')) return
+  const removeKey = async (provider: string, last4?: string) => {
+    const label = last4 ? `the saved key ending ${last4}` : 'all saved vault keys for this provider'
+    if (!window.confirm(`Remove ${label}? Env-var keys (if any) are not affected.`)) return
     setBusy(true)
     setNotice('')
     try {
-      const response = await fetch('/api/admin/agents/key', { method: 'DELETE' })
+      const response = await fetch('/api/admin/agents/key', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, ...(last4 ? { last4 } : {}) }),
+      })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Could not remove the key.')
-      setNotice('API key removed.')
+      setNotice('Saved key removed.')
+      applyProviderStatus(data)
       load()
     } catch (caught) {
       setNotice(caught instanceof Error ? caught.message : 'Could not remove the key.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const testKey = async (provider: string) => {
+    setTestingProvider(provider)
+    setKeyTestState((cur) => ({ ...cur, [provider]: 'Testing…' }))
+    try {
+      const response = await fetch('/api/admin/agents/key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, apiKey: (keyInputs[provider] || '').trim() || undefined }),
+      })
+      const data = await response.json().catch(() => ({}))
+      setKeyTestState((cur) => ({
+        ...cur,
+        [provider]: response.ok && data.ok ? 'Key works.' : `Key test failed${data.error ? `: ${data.error}` : ''}`,
+      }))
+    } catch {
+      setKeyTestState((cur) => ({ ...cur, [provider]: 'Key test failed — network error.' }))
+    } finally {
+      setTestingProvider('')
     }
   }
 
@@ -179,7 +218,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
   const summaryByAgent = new Map(summary.map((r) => [r.agent, r]))
   const monthCost = summary.reduce((sum, r) => sum + Number(r.month_cost || 0), 0)
   const keyStatus = configData.keySet
-    ? `Configured${configData.keySource === 'env' ? ' via server environment' : ''}${configData.keyLast4 ? ` ····${configData.keyLast4}` : ''}`
+    ? 'Configured for at least one provider (see rows below)'
     : 'Not configured — agents stay in built-in FAQ mode'
 
   return (
@@ -189,7 +228,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-white"><KeyRound className="size-4 text-cyan-300" /> API key &amp; controls</h2>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
-              Status: <strong className="text-slate-200">{keyStatus}</strong>. The key is stored server-side only (never sent to the browser after saving). Estimated spend this month: <strong className="text-slate-200">${monthCost.toFixed(2)}</strong>.
+              Status: <strong className="text-slate-200">{keyStatus}</strong>. Keys are encrypted on the server and never shown after saving. Only free-tier models run — paid model ids are refused when settings are saved. Estimated spend this month: <strong className="text-slate-200">${monthCost.toFixed(2)}</strong> (free models cost $0).
             </p>
           </div>
           <span className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-xs font-bold ${configData.config.enabled ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-200' : 'border-rose-300/30 bg-rose-300/10 text-rose-200'}`}>
@@ -201,17 +240,52 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
 
         {canEdit ? (
           <>
-            <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
-              <label>
-                <span className={label}>AI gateway API key (owner only)</span>
-                <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder={configData.keySet ? 'Paste a new key to replace the current one' : 'Paste your Vercel AI Gateway key'} autoComplete="off" className={`${input} mt-1`} />
-              </label>
-              <div className="flex items-end gap-2">
-                <button type="button" disabled={busy || keyInput.trim().length < 10} onClick={saveKey} className={primaryButton}><Check className="size-4" /> Save key</button>
-                {configData.keySet && configData.keySource === 'database' && (
-                  <button type="button" disabled={busy} onClick={clearKey} className={dangerButton}><Trash2 className="size-4" /> Remove</button>
-                )}
-              </div>
+            <datalist id="free-agent-models">
+              {allCatalogModelIds().map((id) => <option key={id} value={id} />)}
+            </datalist>
+            {configData.vaultUnlocked === false && (
+              <p role="alert" className="mt-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs leading-5 text-amber-100">
+                Server encryption key is not set (AI_ENCRYPTION_KEY). Saved keys cannot be stored until it is added in Vercel → Settings → Environment Variables and the app is redeployed. Keys set as env vars still work meanwhile.
+              </p>
+            )}
+            <div className="mt-4 flex flex-col gap-2">
+              {(configData.providers || []).map((prov) => (
+                <div key={prov.provider} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-white">{prov.label}</p>
+                    {prov.envLast4s.map((last4) => (
+                      <span key={`env-${last4}`} className="inline-flex min-h-11 items-center rounded-full border border-cyan-300/25 bg-cyan-300/10 px-2 text-[11px] font-bold text-cyan-200">Env ····{last4}</span>
+                    ))}
+                    {prov.vaultLast4s.map((last4) => (
+                      <span key={`vault-${last4}`} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-emerald-300/25 bg-emerald-300/10 pl-2 pr-1 text-[11px] font-bold text-emerald-200">
+                        Saved ····{last4}
+                        <button type="button" disabled={busy} onClick={() => removeKey(prov.provider, last4)} aria-label={`Remove saved ${prov.label} key ending ${last4}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-emerald-200 hover:bg-white/10"><X className="size-3.5" /></button>
+                      </span>
+                    ))}
+                    {!prov.envLast4s.length && !prov.vaultLast4s.length && <span className="text-[11px] text-slate-500">Not configured</span>}
+                    {prov.needsReentry && <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[11px] font-bold text-amber-200">Saved keys need re-entry (encryption key changed)</span>}
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">{prov.keyHint} Stored encrypted; you can save several keys and the gateway rotates through them.</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
+                    <label>
+                      <span className={label}>API key — {prov.label} (owner only)</span>
+                      <input type="password" value={keyInputs[prov.provider] || ''} onChange={(e) => setKeyInputs((cur) => ({ ...cur, [prov.provider]: e.target.value }))} placeholder="Paste API key" autoComplete="off" className={`${input} mt-1`} />
+                    </label>
+                    <div className="flex items-end">
+                      <button type="button" disabled={busy || (keyInputs[prov.provider] || '').trim().length < 10} onClick={() => addKey(prov.provider)} className={primaryButton}><Check className="size-4" /> Save key</button>
+                    </div>
+                    <div className="flex items-end">
+                      <button type="button" disabled={testingProvider === prov.provider} onClick={() => testKey(prov.provider)} className={secondaryButton}>{testingProvider === prov.provider ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Test key</button>
+                    </div>
+                    {prov.vaultLast4s.length > 0 && (
+                      <div className="flex items-end">
+                        <button type="button" disabled={busy} onClick={() => removeKey(prov.provider)} className={dangerButton}><Trash2 className="size-4" /> Remove saved</button>
+                      </div>
+                    )}
+                  </div>
+                  {keyTestState[prov.provider] && <p role="status" className="mt-2 text-xs text-slate-300">{keyTestState[prov.provider]}</p>}
+                </div>
+              ))}
             </div>
 
             <div className="mt-4 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
@@ -230,15 +304,25 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
                 const meta = AGENT_LABELS[id]
                 const edit = agentEdits[id] || { enabled: true, model: '' }
                 return (
-                  <div key={id} className="grid items-end gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3 sm:grid-cols-[1fr_220px_auto]">
+                  <div key={id} className={`grid items-end gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3 ${id === 'copilot' ? 'sm:grid-cols-[1fr_220px_210px_auto]' : 'sm:grid-cols-[1fr_220px_auto]'}`}>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white">{meta.name} {!meta.built && <span className="ml-1 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Planned</span>}</p>
                       <p className="mt-0.5 text-xs text-slate-400">{meta.desc}</p>
                     </div>
                     <label>
-                      <span className={label}>Model</span>
-                      <input value={edit.model} onChange={(e) => setAgentEdits((cur) => ({ ...cur, [id]: { ...edit, model: e.target.value } }))} className={`${input} mt-1`} />
+                      <span className={label}>Model (free tier only)</span>
+                      <input value={edit.model} list="free-agent-models" onChange={(e) => setAgentEdits((cur) => ({ ...cur, [id]: { ...edit, model: e.target.value } }))} className={`${input} mt-1`} />
                     </label>
+                    {id === 'copilot' && (
+                      <label>
+                        <span className={label}>Copilot tier cap</span>
+                        <select value={edit.tierCap || 'act'} onChange={(e) => setAgentEdits((cur) => ({ ...cur, [id]: { ...edit, tierCap: e.target.value } }))} className={`${input} mt-1`}>
+                          <option value="read" className="bg-slate-900">Read — answers only</option>
+                          <option value="draft" className="bg-slate-900">Draft — replies + own status</option>
+                          <option value="act" className="bg-slate-900">Act — assign/status proposals</option>
+                        </select>
+                      </label>
+                    )}
                     <label className="flex min-h-11 cursor-pointer items-center gap-2 px-2 text-sm text-slate-200">
                       <input type="checkbox" checked={edit.enabled} onChange={(e) => setAgentEdits((cur) => ({ ...cur, [id]: { ...edit, enabled: e.target.checked } }))} className="size-4 accent-cyan-400" />
                       On

@@ -1,7 +1,7 @@
 ---
 title: Troubleshooting
 audience: owner
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-07
 order: 11
 ---
 
@@ -28,4 +28,4 @@ Ask for the exact ticket number from their confirmation (format `AC-2610-001`) a
 
 ## “The copilot/digest says unavailable”
 
-Check Agents tab: API key set? Kill switch off? Monthly cap reached? Agent toggled on? The dashboard itself keeps working regardless.
+Check Agents tab: is at least one provider key configured (Env or Saved chip)? Use **Test key** on the provider row to see the provider's own error. Kill switch off? Monthly cap reached? Agent toggled on? If a row says “Saved keys need re-entry”, the server encryption key changed — set AI_ENCRYPTION_KEY back, redeploy, or paste the keys again (see Settings reference → AI keys). The dashboard itself keeps working regardless.

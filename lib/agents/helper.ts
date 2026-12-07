@@ -3,7 +3,7 @@ import { generateText, jsonSchema, stepCountIs, tool } from 'ai'
 import { db } from '@/lib/db'
 import { submissions } from '@/lib/db/schema'
 import type { AppUser } from '@/lib/auth'
-import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE } from '@/lib/agents/shared'
+import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type ServedRef } from '@/lib/agents/shared'
 
 /**
  * Specialist helper: summarises one ticket's brief into a requirements
@@ -17,7 +17,8 @@ export async function runBriefSummary(input: { submissionId: number; user: AppUs
   if (!availability.ok) return { ok: false as const, reason: availability.reason || 'unavailable' }
 
   const modelId = config.agents.helper.model
-  const model = await makeGatewayModel(modelId)
+  const served: ServedRef = { current: modelId }
+  const model = await makeGatewayModel(modelId, 'helper', served)
   if (!model) return { ok: false as const, reason: 'no_key' }
 
   const [ticket] = await db.select({
@@ -89,7 +90,7 @@ export async function runBriefSummary(input: { submissionId: number; user: AppUs
       inputSummary: `${ticket.ticketId} · ${ticket.serviceType}`,
       tools: ['read_brief'],
       outputSummary: text.slice(0, 200),
-      model: modelId,
+      model: served.current,
       tokensIn: usage?.inputTokens ?? null,
       tokensOut: usage?.outputTokens ?? null,
       durationMs: Date.now() - startedAt,
@@ -103,7 +104,7 @@ export async function runBriefSummary(input: { submissionId: number; user: AppUs
       agent: 'helper',
       userId: input.user.id,
       inputSummary: `${ticket.ticketId}`,
-      model: modelId,
+      model: served.current,
       durationMs: Date.now() - startedAt,
       status: 'error',
       error: error instanceof Error ? error.message : 'unknown error',

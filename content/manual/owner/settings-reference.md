@@ -1,7 +1,7 @@
 ---
 title: Settings reference
 audience: owner
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-07
 order: 9
 ---
 
@@ -27,4 +27,17 @@ Settings → Pricing & alerts (owner/admin). One line per setting:
 - **Max specialist rate per person (% of price)** — cap for default fee suggestions (default 70).
 - **Upline override** — 15%-of-margin second-level commission; off by default (regulatory caution).
 
-Agents tab settings (separate): AI API key (owner only, stored server-side), global kill switch, monthly spend cap (USD), per-agent on/off + model.
+Agents tab settings (separate): AI provider keys (owner only — Google AI Studio, Groq, Cerebras, Mistral, OpenRouter, NVIDIA), global kill switch, monthly spend cap (USD), per-agent on/off + model, and the copilot tier cap.
+
+## AI keys and free models
+
+- **Free only.** Every agent runs on free-tier models. If a paid model id is typed into a model box, saving replaces it with that agent's free default. OpenRouter accepts only model ids ending in `:free`.
+- **Saving a key.** Paste a provider key in its row and choose **Save key**. Keys are encrypted on the server (AES-256-GCM) and only the last 4 characters are ever shown. You can save several keys per provider — the gateway rotates through them and fails over to the next provider when one is rate-limited or down.
+- **Test key.** Paste a key and choose **Test key** to check it live without saving, or test the first saved key. A failed test shows the provider's error (never the key).
+- **Env-var keys.** Instead of the vault you can set free keys as server env vars (for example `GROQ_API_KEY`, or comma-separated pools like `AI_KEYS_GROQ`). Env keys are tried first and show as “Env” chips; they cannot be removed from the dashboard.
+- **Encryption key (AI_ENCRYPTION_KEY).** Vault encryption needs this env var set (any long random string) plus a redeploy. Without it, saving keys is refused with an explanation and env-var keys still work.
+- **Rotating keys.** Save the new key, test it, then remove the old chip (the × on its “Saved” chip). To roll back, save the old key again.
+- **“Saved keys need re-entry”.** This appears when AI_ENCRYPTION_KEY was changed or removed, so previously saved keys can no longer be decrypted (by design — they are not recoverable). Set the correct encryption key and redeploy, or paste the provider keys again and re-save them. Nothing crashes meanwhile: env keys keep working and agents without any key stay in built-in FAQ mode.
+- **Removing everything.** “Remove saved” deletes that provider's vault keys. The legacy single gateway key from older versions is ignored by the new gateway — re-enter keys per provider.
+- **Monthly spend cap.** Free models estimate $0, so the cap only bites if legacy paid estimates exist in the run log. The global kill switch still pauses every agent instantly.
+- **Copilot tier cap.** Read = answers only. Draft = also draft replies and status proposals on own tickets (specialists). Act = also assign/status proposals for confirmation (admins/owner). No tier can delete, export, refund, change settings, send messages, or run payouts.

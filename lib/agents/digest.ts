@@ -4,7 +4,7 @@ import { db, pool } from '@/lib/db'
 import { morningDigests } from '@/lib/db/schema'
 import { sendEmail, emailConfigured } from '@/lib/email'
 import { loadNotificationConfig } from '@/lib/notifications'
-import { agentAvailability, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE } from '@/lib/agents/shared'
+import { agentAvailability, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type ServedRef } from '@/lib/agents/shared'
 
 type DigestTicket = {
   ticket_id: string
@@ -38,7 +38,8 @@ export async function runMorningDigest(opts?: { userId?: number | null }) {
   if (!availability.ok) return { ok: false as const, reason: availability.reason || 'unavailable' }
 
   const modelId = config.agents.digest.model
-  const model = await makeGatewayModel(modelId)
+  const served: ServedRef = { current: modelId }
+  const model = await makeGatewayModel(modelId, 'digest', served)
   if (!model) return { ok: false as const, reason: 'no_key' }
 
   try {
@@ -139,7 +140,7 @@ export async function runMorningDigest(opts?: { userId?: number | null }) {
       inputSummary: `morning digest ${digestDate} (cron/manual)`,
       tools: ['list_overdue', 'list_due_within_24h', 'get_kpis'],
       outputSummary: content.slice(0, 200),
-      model: modelId,
+      model: served.current,
       tokensIn: usage?.inputTokens ?? null,
       tokensOut: usage?.outputTokens ?? null,
       durationMs: Date.now() - startedAt,
@@ -153,7 +154,7 @@ export async function runMorningDigest(opts?: { userId?: number | null }) {
       agent: 'digest',
       userId: opts?.userId ?? null,
       inputSummary: 'morning digest',
-      model: modelId,
+      model: served.current,
       durationMs: Date.now() - startedAt,
       status: 'error',
       error: error instanceof Error ? error.message : 'unknown error',

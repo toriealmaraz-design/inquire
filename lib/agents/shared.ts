@@ -1,31 +1,40 @@
-import { createGateway } from 'ai'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { agentRuns, agentSecrets, settings } from '@/lib/db/schema'
+import { agentRuns, settings } from '@/lib/db/schema'
+import { AI_PROVIDER_IDS, defaultModelForAgent, isFreeModel } from '@/lib/ai/catalog'
+import { getProviderKeys, hasAnyProviderKey } from '@/lib/ai/vault'
+
+export { makeGatewayModel, type ServedRef } from '@/lib/ai/gateway'
 
 export type AgentId = 'intake' | 'triage' | 'copilot' | 'digest' | 'helper'
+
+export type CopilotTier = 'read' | 'draft' | 'act'
+
+export const COPILOT_TIERS: CopilotTier[] = ['read', 'draft', 'act']
+
+export function copilotTierRank(tier: CopilotTier): number {
+  return COPILOT_TIERS.indexOf(tier)
+}
 
 export type AgentConfig = {
   /** Global kill switch: when false, every agent reports unavailable. */
   enabled: boolean
-  /** Monthly spend cap in USD (estimated). 0 = no cap. */
+  /** Monthly spend cap in USD (estimated). 0 = no cap. Free models estimate at $0. */
   monthlyCapUsd: number
-  agents: Record<AgentId, { enabled: boolean; model: string }>
+  agents: Record<AgentId, { enabled: boolean; model: string; tierCap?: CopilotTier }>
 }
 
 export const AGENT_IDS: AgentId[] = ['intake', 'triage', 'copilot', 'digest', 'helper']
-
-const DEFAULT_MODEL = 'google/gemini-3.6-flash'
 
 export const defaultAgentConfig: AgentConfig = {
   enabled: true,
   monthlyCapUsd: 10,
   agents: {
-    intake: { enabled: true, model: DEFAULT_MODEL },
-    triage: { enabled: true, model: DEFAULT_MODEL },
-    copilot: { enabled: true, model: DEFAULT_MODEL },
-    digest: { enabled: true, model: DEFAULT_MODEL },
-    helper: { enabled: true, model: DEFAULT_MODEL },
+    intake: { enabled: true, model: defaultModelForAgent('intake') },
+    triage: { enabled: true, model: defaultModelForAgent('triage') },
+    copilot: { enabled: true, model: defaultModelForAgent('copilot'), tierCap: 'act' },
+    digest: { enabled: true, model: defaultModelForAgent('digest') },
+    helper: { enabled: true, model: defaultModelForAgent('helper') },
   },
 }
 
@@ -38,10 +47,16 @@ export function sanitizeAgentConfig(raw: unknown): AgentConfig {
   if (Number.isFinite(cap)) base.monthlyCapUsd = Math.min(10000, Math.max(0, cap))
   if (value.agents && typeof value.agents === 'object') {
     for (const id of AGENT_IDS) {
-      const entry = (value.agents as Record<string, unknown>)[id] as { enabled?: unknown; model?: unknown } | undefined
+      const entry = (value.agents as Record<string, unknown>)[id] as { enabled?: unknown; model?: unknown; tierCap?: unknown } | undefined
       if (!entry || typeof entry !== 'object') continue
       if (entry.enabled !== undefined) base.agents[id].enabled = entry.enabled === true
-      if (typeof entry.model === 'string' && entry.model.trim()) base.agents[id].model = entry.model.trim().slice(0, 120)
+      // Zero-cost rule: non-free model ids are refused and snapped back to the agent default.
+      if (typeof entry.model === 'string' && entry.model.trim() && isFreeModel(entry.model.trim())) {
+        base.agents[id].model = entry.model.trim().slice(0, 160)
+      }
+      if (entry.tierCap !== undefined && COPILOT_TIERS.includes(entry.tierCap as CopilotTier)) {
+        base.agents[id].tierCap = entry.tierCap as CopilotTier
+      }
     }
   }
   return base
@@ -58,24 +73,17 @@ export async function loadAgentConfig(): Promise<AgentConfig> {
 }
 
 /**
- * Gateway API key resolution (server-only): environment variable wins,
- * otherwise the key stored by the owner in the Agents page
- * (agent_secrets — no browser role can read that table).
+ * First configured provider key (server-only), kept for compatibility with
+ * older callers. Resolution order lives in lib/ai/vault: env pools first,
+ * then the encrypted vault. The legacy plaintext `gateway_api_key` row is
+ * no longer read.
  */
 export async function getGatewayApiKey(): Promise<string | null> {
-  if (process.env.AI_GATEWAY_API_KEY) return process.env.AI_GATEWAY_API_KEY
-  try {
-    const [row] = await db.select({ value: agentSecrets.value }).from(agentSecrets).where(eq(agentSecrets.key, 'gateway_api_key')).limit(1)
-    return row?.value?.trim() ? row.value.trim() : null
-  } catch {
-    return null
+  for (const provider of AI_PROVIDER_IDS) {
+    const keys = await getProviderKeys(provider).catch(() => [] as string[])
+    if (keys[0]) return keys[0]
   }
-}
-
-export async function makeGatewayModel(modelId: string) {
-  const apiKey = await getGatewayApiKey()
-  if (!apiKey) return null
-  return createGateway({ apiKey })(modelId)
+  return null
 }
 
 export async function monthlySpendUsd(): Promise<number> {
@@ -95,7 +103,7 @@ export type AgentAvailability = { ok: boolean; reason?: string; key?: boolean }
 export async function agentAvailability(config: AgentConfig, agent: AgentId): Promise<AgentAvailability> {
   if (!config.enabled) return { ok: false, reason: 'kill_switch' }
   if (!config.agents[agent].enabled) return { ok: false, reason: 'agent_disabled' }
-  const key = await getGatewayApiKey()
+  const key = await hasAnyProviderKey().catch(() => false)
   if (!key) return { ok: false, reason: 'no_key', key: false }
   if (config.monthlyCapUsd > 0 && (await monthlySpendUsd()) >= config.monthlyCapUsd) {
     return { ok: false, reason: 'budget_exceeded', key: true }
@@ -113,6 +121,8 @@ const PRICE_TABLE: [string, number, number][] = [
 const DEFAULT_PRICE: [number, number] = [1.0, 5.0]
 
 export function estimateCostUsd(model: string, tokensIn: number, tokensOut: number): string {
+  // Free-tier models cost nothing; the table below only covers legacy rows.
+  if (isFreeModel(model)) return '0.000000'
   const entry = PRICE_TABLE.find(([needle]) => model.toLowerCase().includes(needle))
   const [pin, pout] = entry ? [entry[1], entry[2]] : DEFAULT_PRICE
   const cost = (tokensIn * pin + tokensOut * pout) / 1_000_000

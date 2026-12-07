@@ -5,13 +5,33 @@ import { submissions, users } from '@/lib/db/schema'
 import { audit } from '@/lib/audit'
 import { can, principalOf, type Capability } from '@/lib/authz'
 import type { AppUser } from '@/lib/auth'
-import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE } from '@/lib/agents/shared'
+import { agentAvailability, copilotTierRank, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type CopilotTier, type ServedRef } from '@/lib/agents/shared'
+import { hasGranular, loadEffectivePermissions, rolesEngineEnabled } from '@/lib/authz-db'
 import { clientCodeFor } from '@/lib/agents/triage'
 import { proposeAction } from '@/lib/agents/copilot-actions'
 import { audienceForRole, searchManual } from '@/lib/manual-md'
 import { loadOperationsConfig } from '@/lib/operations'
 
 export type CopilotMessage = { role: 'user' | 'assistant'; content: string }
+
+/**
+ * Copilot tiers (least to most powerful):
+ *  - read:  answer questions with read-only tools (no propose_action tool).
+ *  - draft: + draft-reply proposals, and status proposals on own tickets.
+ *  - act:   + assign/status proposals for confirmation (admin/owner).
+ * The effective tier is the user's tier capped by the owner-set
+ * config.agents.copilot.tierCap. Nothing executes without human confirm.
+ */
+export function copilotTierForUser(user: AppUser): CopilotTier {
+  if (can(user.role, 'manage_tickets')) return 'act'
+  if (principalOf(user.role) === 'specialist') return 'draft'
+  return 'read'
+}
+
+export function capCopilotTier(userTier: CopilotTier, cap?: CopilotTier | null): CopilotTier {
+  if (!cap) return userTier
+  return copilotTierRank(userTier) <= copilotTierRank(cap) ? userTier : cap
+}
 type Ref = { label: string; href: string }
 
 const PERIODS: Record<string, string> = { today: '1 day', week: '7 days', month: '30 days' }
@@ -22,7 +42,7 @@ async function assigneeName(id: number | null): Promise<string | null> {
   return user?.name ?? null
 }
 
-export function buildCopilotTools(user: AppUser) {
+export function buildCopilotTools(user: AppUser, tier: CopilotTier = copilotTierForUser(user)) {
   const mayReveal = can(user.role, 'reveal_contacts')
   const revealed: string[] = []
   const principal = principalOf(user.role)
@@ -325,6 +345,8 @@ export function buildCopilotTools(user: AppUser) {
       if (args.actionType !== 'assign' && args.actionType !== 'status' && args.actionType !== 'draft_reply') {
         return { error: 'unknown_action' }
       }
+      if (tier === 'read') return notPermitted('ai.copilot')
+      if (tier === 'draft' && args.actionType === 'assign') return notPermitted('tickets.assign')
       const outcome = await proposeAction(user, {
         actionType: args.actionType,
         ticketRef: args.ticketId,
@@ -337,7 +359,12 @@ export function buildCopilotTools(user: AppUser) {
     },
   })
 
-  return { tools: { get_ticket, search_tickets, get_kpis, revenue_by_source, specialist_workload, list_overdue, list_due_within, unpaid_specialist_fees, pending_applications, explain_status, search_manual, propose_action }, revealed }
+  const tools = {
+    get_ticket, search_tickets, get_kpis, revenue_by_source, specialist_workload, list_overdue, list_due_within,
+    unpaid_specialist_fees, pending_applications, explain_status, search_manual,
+    ...(tier !== 'read' ? { propose_action } : {}),
+  }
+  return { tools, revealed }
 }
 
 export async function startCopilotRun(input: { messages: CopilotMessage[]; user: AppUser; context?: { page?: string | null; ticketId?: string | number | null } }) {
@@ -347,10 +374,18 @@ export async function startCopilotRun(input: { messages: CopilotMessage[]; user:
   if (!availability.ok) return { ok: false as const, reason: availability.reason || 'unavailable' }
 
   const modelId = config.agents.copilot.model
-  const model = await makeGatewayModel(modelId)
+  const served: ServedRef = { current: modelId }
+  const model = await makeGatewayModel(modelId, 'copilot', served)
   if (!model) return { ok: false as const, reason: 'no_key' }
 
-  const { tools, revealed } = buildCopilotTools(input.user)
+  let tier = copilotTierForUser(input.user)
+  if (await rolesEngineEnabled().catch(() => false)) {
+    const perms = await loadEffectivePermissions(input.user.id, input.user.role).catch(() => null)
+    if (perms) tier = hasGranular(perms, 'tickets.assign') ? 'act' : hasGranular(perms, 'tickets.view') ? 'draft' : 'read'
+  }
+  tier = capCopilotTier(tier, config.agents.copilot.tierCap)
+
+  const { tools, revealed } = buildCopilotTools(input.user, tier)
   const lastUser = [...input.messages].reverse().find((m) => m.role === 'user')
   const inputSummary = lastUser?.content || ''
   let toolsUsed: string[] = []
@@ -360,7 +395,7 @@ export async function startCopilotRun(input: { messages: CopilotMessage[]; user:
     system: [
       'You are the Gemini Nexus admin copilot. You are an AI assistant inside the staff dashboard.',
       UNTRUSTED_RULE,
-      'You are READ-ONLY. You cannot export data, delete data, change records, or send messages. If asked to do any of those, politely explain you cannot, and tell the admin exactly where in the dashboard that action lives (for example: Exports tab for downloads, the ticket drawer for edits, Clients tab for data tools).',
+      'You cannot change records directly, export data, delete data, or send messages. The only write path is propose_action (when available at this user\'s tier), which creates a proposal card a person must confirm — nothing is applied until they do. If asked for anything else, politely explain you cannot, and tell the admin exactly where in the dashboard that action lives (for example: Exports tab for downloads, the ticket drawer for edits, Clients tab for data tools).',
       'Every number you state must come from a tool call in this conversation — never estimate or invent figures.',
       'Cite your sources: mention ticket IDs as markdown links like [AC-2612-001](/dashboard?tab=Tickets), and name the figure/period for aggregates. Use a small markdown table for comparisons of 3+ rows.',
       'Client contact details are redacted unless a tool returned them (only when the admin is permitted to reveal). Never ask for passwords or tokens.',
@@ -373,6 +408,7 @@ export async function startCopilotRun(input: { messages: CopilotMessage[]; user:
           `Current dashboard page: ${input.context?.page || 'unknown'}.`,
           input.context?.ticketId ? `Currently open ticket: ${input.context.ticketId}. When the admin says "this ticket", use that ticket.` : 'No ticket is currently open.',
           'For "how do I…" questions, call search_manual first, answer in short numbered steps, and link the manual section (its href). If search_manual finds nothing relevant, say "I could not find that in the manual." and do not guess.',
+          `This user's copilot tier is "${tier}" (${tier === 'read' ? 'read-only tools; do not offer actions' : tier === 'draft' ? 'draft replies and own-ticket status proposals only; assignments need an admin' : 'assignment and status proposals allowed for confirmation'}).`,
           'For actions (assign, change status, draft a reply), call propose_action to create a proposal card. Never claim an action is done until the person confirms it in the UI. You cannot delete, export, refund, change settings, send messages, or run payouts — if asked, explain where in the dashboard that lives.',
         ].join(' '),
       },
@@ -405,7 +441,7 @@ export async function startCopilotRun(input: { messages: CopilotMessage[]; user:
         inputSummary,
         tools: toolsUsed,
         outputSummary: (finish as { text?: string }).text || null,
-        model: modelId,
+        model: served.current,
         tokensIn: usage?.inputTokens ?? null,
         tokensOut: usage?.outputTokens ?? null,
         durationMs: Date.now() - startedAt,

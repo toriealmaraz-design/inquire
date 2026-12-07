@@ -7,7 +7,7 @@ import { computeQuote, loadPricingConfig } from '@/lib/quote'
 import { detectIntegrityIssue } from '@/lib/integrity'
 import { TERMS_VERSION } from '@/lib/consent'
 import { consumeRateLimit } from '@/lib/rate-limit'
-import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type AgentConfig } from '@/lib/agents/shared'
+import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type AgentConfig, type ServedRef } from '@/lib/agents/shared'
 
 export type IntakeMessage = { role: 'user' | 'assistant'; content: string }
 
@@ -102,7 +102,8 @@ export async function startIntakeRun(input: { messages: IntakeMessage[]; ip: str
   if (!availability.ok) return { ok: false as const, reason: availability.reason || 'unavailable' }
 
   const modelId = config.agents.intake.model
-  const model = await makeGatewayModel(modelId)
+  const served: ServedRef = { current: modelId }
+  const model = await makeGatewayModel(modelId, 'intake', served)
   if (!model) return { ok: false as const, reason: 'no_key' }
 
   const pricing = await loadPricingConfig()
@@ -225,7 +226,7 @@ export async function startIntakeRun(input: { messages: IntakeMessage[]; ip: str
         inputSummary,
         tools: steps.flatMap((s) => (s.toolCalls || []).map((tc) => tc.toolName)),
         outputSummary: (finish as { text?: string }).text || null,
-        model: modelId,
+        model: served.current,
         tokensIn: usage?.inputTokens ?? null,
         tokensOut: usage?.outputTokens ?? null,
         durationMs: Date.now() - startedAt,
