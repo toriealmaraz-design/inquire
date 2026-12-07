@@ -45,6 +45,7 @@ check(has(presign, 'expectedFamily'), 'presign must enforce the deliverable type
 check(has(presign, 'already attached to this ticket (same checksum)'), 'presign must dedupe by checksum')
 check(has(presign, 'maxTicketBytes'), 'presign must enforce the per-ticket total cap')
 check(!has(presign, 'getPublicUrl'), 'presign must not hand out permanent public URLs')
+check(has(read('lib/storage/r2.ts'), 'createSignedUploadUrl'), 'Supabase-mode deliverable uploads must use signed upload URLs/tokens (private bucket)')
 const complete = read('app/api/admin/tickets/[id]/deliverables/complete/route.ts')
 check(has(complete, 'statStoredObject'), 'complete must verify the stored object size')
 check(has(complete, 'verifyFileContent'), 'complete must verify content by magic bytes')

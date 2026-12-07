@@ -141,8 +141,17 @@ export function DeliverablesPanel(props: Props) {
       const fileId = presign.fileId as number
       if (presign.mode === 'r2') {
         await xhrUpload(presign.url, presign.method || 'PUT', file, { ...(presign.headers || {}), 'Content-Type': file.type || 'application/octet-stream' }, (pct) => setPhase('uploading', pct))
+      } else if (presign.mode === 'supabase' && presign.token) {
+        const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '')
+        if (!base) throw new Error('Storage is not configured on this deployment.')
+        await xhrUpload(
+          `${base}/storage/v1/object/upload/${presign.bucket}/${presign.path}`,
+          'PUT', file,
+          { Authorization: `Bearer ${presign.token}`, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
+          (pct) => setPhase('uploading', pct),
+        )
       } else if (presign.mode === 'supabase') {
-        const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+        const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '')
         const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
         if (!base || !anon) throw new Error('Storage is not configured on this deployment.')
         await xhrUpload(

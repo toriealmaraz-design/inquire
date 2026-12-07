@@ -14,7 +14,7 @@ export type UploadScope = 'uploads' | 'site-assets' | 'deliverables'
 export type UploadTicketInput = { name: string; type: string; size: number; scope: UploadScope }
 export type UploadTicket =
   | { mode: 'r2'; url: string; key: string; fileUrl: string; method: 'PUT'; headers: Record<string, string>; expiresIn: 900 }
-  | { mode: 'supabase'; bucket: UploadScope; path: string }
+  | { mode: 'supabase'; bucket: UploadScope; path: string; token?: string }
 
 export const R2_EXPIRES_IN = 900
 export const MAX_FILE_BYTES = 15 * 1024 * 1024
@@ -127,7 +127,17 @@ export async function createUploadTicket(input: UploadTicketInput, maxBytes?: nu
 
   if (!isR2Configured()) {
     // Supabase paths are relative to the bucket; the bucket is the key prefix.
-    return { mode: 'supabase', bucket: scope, path: key.slice(scope.length + 1) }
+    const path = key.slice(scope.length + 1)
+    if (scope === 'deliverables') {
+      // Private bucket: the browser needs a short-lived signed upload token
+      // (minted server-side with the service-role key) — anon uploads are denied.
+      const admin = await supabaseAdminClient()
+      if (!admin) throw new StorageInputError('Deliverables storage is not configured: set the R2_* variables or SUPABASE_SERVICE_ROLE_KEY on the server.')
+      const { data, error } = await admin.storage.from('deliverables').createSignedUploadUrl(path)
+      if (error || !data?.token) throw new Error('Could not prepare the upload.')
+      return { mode: 'supabase', bucket: scope, path, token: data.token }
+    }
+    return { mode: 'supabase', bucket: scope, path }
   }
 
   const { PutObjectCommand } = await import('@aws-sdk/client-s3')
