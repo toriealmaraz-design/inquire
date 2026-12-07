@@ -24,6 +24,8 @@ type PersonRow = {
   referral_earnings_ghs: number
   ratings_count: number
   avg_rating: number | null
+  nominated_at: string | null
+  nomination_reason: string | null
 }
 
 const FULL_QUERY = `
@@ -31,6 +33,8 @@ const FULL_QUERY = `
     u.referrer_status, u.worker_status,
     u.commission_rate_percent::text as commission_rate_percent,
     u.specialist_rate_percent::text as specialist_rate_percent,
+    u.nominated_at::text as nominated_at,
+    u.nomination_reason,
     (select count(*)::int from submissions s where s.assigned_to = u.id and s.paid_at is null
       and coalesce(s.status, '') !~* 'delivered|complete|paid|cancel') as active_tickets,
     (select coalesce(sum(s.specialist_fee_ghs), 0)::float from submissions s
@@ -103,6 +107,8 @@ export async function GET() {
         referral_earnings_ghs: referralById.get(u.id)?.earnings ?? 0,
         ratings_count: ratingsById.get(u.id)?.ratings_count ?? 0,
         avg_rating: ratingsById.get(u.id)?.avg_rating ?? null,
+        nominated_at: null,
+        nomination_reason: null,
       }))
       return NextResponse.json({ rows, degraded: true, missing })
     } catch (fallbackError) {

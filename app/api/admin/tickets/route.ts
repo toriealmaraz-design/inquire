@@ -50,6 +50,14 @@ export async function GET(request: Request) {
 
   const where = conditions.length ? and(...conditions) : undefined
 
+  const assignableQuery = can(user.role, 'assign_tickets')
+    ? db
+        .select({ id: users.id, name: users.name, email: users.email, role: users.role })
+        .from(users)
+        .where(and(eq(users.status, 'active'), inArray(users.role, ['field_specialist', 'admin', 'academic_lead', 'it_graphics_lead', 'super_admin'])))
+        .orderBy(users.name)
+    : Promise.resolve([])
+
   try {
     const [rows, countResult, assignable] = await Promise.all([
       db
@@ -94,19 +102,76 @@ export async function GET(request: Request) {
         .limit(limit)
         .offset(offset),
       db.select({ count: sql<number>`count(*)::int` }).from(submissions).where(where),
-      can(user.role, 'assign_tickets')
-        ? db
-            .select({ id: users.id, name: users.name, email: users.email, role: users.role })
-            .from(users)
-            .where(and(eq(users.status, 'active'), inArray(users.role, ['field_specialist', 'admin', 'academic_lead', 'it_graphics_lead', 'super_admin'])))
-            .orderBy(users.name)
-        : Promise.resolve([]),
+      assignableQuery,
     ])
 
     return NextResponse.json({ rows, total: Number(countResult[0]?.count ?? 0), assignable })
   } catch (error) {
-    console.error('Ticket list failed:', error)
-    return NextResponse.json({ error: 'Could not load tickets.' }, { status: 500 })
+    const errCode = (error as { code?: string; cause?: { code?: string; message?: string } })?.cause?.code
+      || (error as { code?: string })?.code
+    const errMsg = String((error as { cause?: { message?: string } })?.cause?.message || (error as Error)?.message || '')
+    if (errCode !== '42703' && !/does not exist/.test(errMsg)) {
+      console.error('Ticket list failed:', error)
+      return NextResponse.json({ error: 'Could not load tickets.' }, { status: 500 })
+    }
+    const missing = errMsg.match(/column (?:[\w.]+\.)?(\w+) does not exist/)?.[1] || 'unknown column'
+    console.error(`Tickets degraded mode (missing column ${missing}):`, error)
+    try {
+      const coreConditions: SQL[] = []
+      if (principal === 'specialist') coreConditions.push(eq(submissions.assignedTo, user.id))
+      if (q) {
+        const needle = `%${q}%`
+        coreConditions.push(or(
+          ilike(submissions.ticketId, needle),
+          ilike(submissions.title, needle),
+          ilike(submissions.serviceType, needle),
+        ) as SQL)
+      }
+      if (status) coreConditions.push(eq(submissions.status, status))
+      if (lane) coreConditions.push(eq(submissions.category, lane))
+      if (Number.isInteger(specialist) && specialist > 0) coreConditions.push(eq(submissions.assignedTo, specialist))
+      const coreWhere = coreConditions.length ? and(...coreConditions) : undefined
+      const [coreRows, coreCount, assignable] = await Promise.all([
+        db.select({
+          id: submissions.id,
+          ticketId: submissions.ticketId,
+          category: submissions.category,
+          serviceType: submissions.serviceType,
+          title: submissions.title,
+          scope: submissions.scope,
+          urgency: submissions.urgency,
+          status: submissions.status,
+          assignedTo: submissions.assignedTo,
+          assigneeName: assignee.name,
+          priceGhs: submissions.priceGhs,
+          paidAt: submissions.paidAt,
+          createdAt: submissions.createdAt,
+        }).from(submissions)
+          .leftJoin(assignee, eq(submissions.assignedTo, assignee.id))
+          .where(coreWhere)
+          .orderBy(desc(submissions.createdAt))
+          .limit(limit)
+          .offset(offset),
+        db.select({ count: sql<number>`count(*)::int` }).from(submissions).where(coreWhere),
+        assignableQuery,
+      ])
+      const rows = coreRows.map((r) => ({
+        ...r,
+        clientContact: null, briefDetails: null, fileUrls: null, dueAt: null,
+        quoteLane: null, quoteHours: null, quotePages: null, quoteDeadline: null,
+        quoteBreakdown: null, quoteSentAt: null, paymentMethod: null,
+        specialistFeeGhs: null, commissionGhs: null, referralCommissionGhs: null,
+        revisionCount: 0, integrityFlag: false, integrityReason: null,
+        refundStatus: 'none', refundAmountGhs: null, source: null, campaign: null,
+        consentAt: null, consentVersion: null, referredBy: null,
+        selfReferralFlag: false, selfReferralReason: null,
+        integrityReviewedAt: null, integrityReviewedBy: null,
+      }))
+      return NextResponse.json({ rows, total: Number(coreCount[0]?.count ?? 0), assignable, degraded: true, missing })
+    } catch (fallbackError) {
+      console.error('Ticket list degraded fallback failed:', fallbackError)
+      return NextResponse.json({ error: 'Could not load tickets.' }, { status: 500 })
+    }
   }
 }
 

@@ -183,8 +183,58 @@ export async function GET() {
       .limit(100)
     return NextResponse.json(rows.map((row) => ({ ...row, staleFlag: staleNote(row) })))
   } catch (error) {
-    console.error('Submissions fetch failed:', error)
-    return NextResponse.json({ error: 'Could not load submissions.' }, { status: 500 })
+    const errCode = (error as { code?: string; cause?: { code?: string; message?: string } })?.cause?.code
+      || (error as { code?: string })?.code
+    const errMsg = String((error as { cause?: { message?: string } })?.cause?.message || (error as Error)?.message || '')
+    if (errCode !== '42703' && !/does not exist/.test(errMsg)) {
+      console.error('Submissions fetch failed:', error)
+      return NextResponse.json({ error: 'Could not load submissions.' }, { status: 500 })
+    }
+    const missing = errMsg.match(/column (?:[\w.]+\.)?(\w+) does not exist/)?.[1] || 'unknown column'
+    console.error(`Submissions degraded mode (missing column ${missing}):`, error)
+    try {
+      const coreRows = await db
+        .select({
+          id: submissions.id,
+          ticketId: submissions.ticketId,
+          category: submissions.category,
+          serviceType: submissions.serviceType,
+          title: submissions.title,
+          scope: submissions.scope,
+          urgency: submissions.urgency,
+          clientContact: submissions.clientContact,
+          briefDetails: submissions.briefDetails,
+          fileUrls: submissions.fileUrls,
+          status: submissions.status,
+          referredBy: submissions.referredBy,
+          referrerName: referrer.name,
+          assignedTo: submissions.assignedTo,
+          assigneeName: assignee.name,
+          priceGhs: submissions.priceGhs,
+          paidAt: submissions.paidAt,
+          revisionCount: submissions.revisionCount,
+          createdAt: submissions.createdAt,
+        })
+        .from(submissions)
+        .where(principalOf(user.role) === 'specialist' ? eq(submissions.assignedTo, user.id) : undefined)
+        .leftJoin(referrer, eq(submissions.referredBy, referrer.id))
+        .leftJoin(assignee, eq(submissions.assignedTo, assignee.id))
+        .orderBy(desc(submissions.createdAt))
+        .limit(100)
+      const rows = coreRows.map((row) => ({
+        ...row,
+        commissionGhs: null, referralCommissionGhs: null, clientSignoffAt: null,
+        commissionStatus: 'PENDING', overrideGhs: null, assignedAt: null,
+        handoffNote: null, handoffAt: null, qaChecklist: null, qaSignedOffAt: null,
+        specialistFeeGhs: null, quoteNetMarginGhs: null, payoutReference: null,
+        settlementDate: null, dueAt: null, refundStatus: 'none', refundAmountGhs: null,
+        staleFlag: staleNote({ ...row, assignedAt: null }),
+      }))
+      return NextResponse.json(rows)
+    } catch (fallbackError) {
+      console.error('Submissions degraded fallback failed:', fallbackError)
+      return NextResponse.json({ error: 'Could not load submissions.' }, { status: 500 })
+    }
   }
 }
 

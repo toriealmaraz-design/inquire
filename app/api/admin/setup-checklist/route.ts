@@ -4,6 +4,7 @@ import { guard } from '@/lib/authz-server'
 import { createClient } from '@/lib/supabase/server'
 import { emailConfigured } from '@/lib/email'
 import { loadNotificationConfig } from '@/lib/notifications'
+import { EXPECTED_COLUMNS } from '@/lib/schema-expected'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -42,6 +43,35 @@ export async function GET() {
   } catch (error) {
     console.error('Setup checklist DB probe failed:', error)
     checks.push({ id: 'sql', label: 'Database schema probes', ok: null, detail: 'Database unreachable from the server' })
+  }
+
+  try {
+    const cols = await pool.query<{ key: string }>(
+      `select table_name || '.' || column_name as key from information_schema.columns
+       where table_schema = 'public' and table_name = any($1::text[])`,
+      [Object.keys(EXPECTED_COLUMNS)],
+    )
+    const present = new Set(cols.rows.map((r) => r.key))
+    const missing: string[] = []
+    for (const [table, columns] of Object.entries(EXPECTED_COLUMNS)) {
+      for (const col of columns) if (!present.has(`${table}.${col}`)) missing.push(`${table}.${col}`)
+    }
+    checks.push({
+      id: 'schema-health',
+      label: 'Schema health (all expected core columns present)',
+      ok: missing.length === 0,
+      detail: missing.length ? `${missing.length} missing: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '…' : ''} — run SQL §21` : 'All expected columns present',
+    })
+  } catch {
+    checks.push({ id: 'schema-health', label: 'Schema health (all expected core columns present)', ok: null, detail: 'Database unreachable' })
+  }
+
+  try {
+    const mig = await pool.query<{ n: number }>(`select count(*)::int as n from schema_migrations`)
+    const recorded = Number(mig.rows[0]?.n || 0)
+    checks.push({ id: 'migrations', label: 'Schema migrations recorded (§21 ledger)', ok: recorded >= 10, detail: `${recorded} section(s) recorded` })
+  } catch {
+    checks.push({ id: 'migrations', label: 'Schema migrations recorded (§21 ledger)', ok: false, detail: 'schema_migrations table missing — run SQL §21' })
   }
 
   let mfaOk: boolean | null = null

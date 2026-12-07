@@ -76,6 +76,7 @@ type Detail = {
   files: FileRow[]
   clientCode?: string | null
   revisionRoundsIncluded?: number
+  degraded?: string
   assignable: Staff[]
 }
 
@@ -105,6 +106,7 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
   const [filters, setFilters] = useState<Filters>(EMPTY)
   const [draft, setDraft] = useState<Filters>(EMPTY)
   const [loading, setLoading] = useState(true)
+  const [degraded, setDegraded] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [openId, setOpenId] = useState<number | null>(null)
@@ -134,6 +136,7 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
       const response = await fetch(`/api/admin/tickets?${params.toString()}`)
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Could not load tickets.')
+      setDegraded(data.degraded ? String(data.missing || 'unknown column') : null)
       setRows(Array.isArray(data.rows) ? data.rows : [])
       setTotal(Number(data.total ?? 0))
       setAssignable(Array.isArray(data.assignable) ? data.assignable : [])
@@ -370,6 +373,11 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
             <button type="button" onClick={saveFilter} className={`${secondaryButton} !min-h-9 !px-3 !text-xs`}><Save className="size-3.5" /> Save</button>
           </span>
         </div>
+        {degraded && (
+          <p role="alert" className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-xs leading-5 text-amber-100">
+            Running in degraded mode: schema out of date (missing column: {degraded}). Some ticket fields are unavailable — run SQL §21 in Supabase, then reload.
+          </p>
+        )}
         {notice && <p role="status" className="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-xs text-cyan-100">{notice}</p>}
       </section>
 
@@ -671,6 +679,11 @@ function TicketDrawer({
           {notice && <p role="status" className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-xs text-cyan-100">{notice}</p>}
           {loading ? <LoadingState label="Loading ticket…" /> : error ? <ErrorState message={error} onRetry={load} /> : ticket ? (
             <>
+              {detail?.degraded && (
+                <p role="alert" className="rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-xs leading-5 text-amber-100">
+                  Running in degraded mode: schema out of date (missing column: {detail.degraded}). Some fields are unavailable — run SQL §21 in Supabase.
+                </p>
+              )}
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                 <h3 className="text-xs font-bold uppercase tracking-[.14em] text-slate-400">Brief</h3>
                 <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">

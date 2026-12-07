@@ -77,10 +77,10 @@ const MEDAL_STYLES = [
 type TierName = keyof typeof TIER_STYLES
 
 export const defaultReferralLeaderboardConfig: ReferralLeaderboardConfig = {
-  headline: 'Top Referrers Win a $100 Gift Card This Month',
-  subheadline: 'Refer friends to climb the leaderboard and claim your prize.',
+  headline: 'Top referrers may be invited to join the admin team',
+  subheadline: 'Refer friends to climb the leaderboard. Rankings update live — no prizes, just recognition.',
   monthLabel: 'July 2026',
-  prizeDescription: 'Prize: $100 Gift Card',
+  prizeDescription: '',
   referrers: [
     { name: 'Sarah K.', referrals: 24 },
     { name: 'Mike T.', referrals: 18 },
@@ -287,15 +287,17 @@ export function ReferralLeaderboard({
             {data.subheadline}
           </p>
 
-          <div
-            className="mt-3 flex items-center gap-2"
-            {...elementProps('prize', 'badge', 'Prize row', styleOverrides)}
-          >
-            <Gift className="size-4 text-[hsl(var(--rl-gold))]" aria-hidden />
-            <span className="inline-flex items-center rounded-full bg-[hsl(var(--rl-gold))] px-3 py-1 text-sm font-bold text-[hsl(38,80%,12%)]">
-              {data.prizeDescription}
-            </span>
-          </div>
+          {data.prizeDescription ? (
+            <div
+              className="mt-3 flex items-center gap-2"
+              {...elementProps('prize', 'badge', 'Prize row', styleOverrides)}
+            >
+              <Gift className="size-4 text-[hsl(var(--rl-gold))]" aria-hidden />
+              <span className="inline-flex items-center rounded-full bg-[hsl(var(--rl-gold))] px-3 py-1 text-sm font-bold text-[hsl(38,80%,12%)]">
+                {data.prizeDescription}
+              </span>
+            </div>
+          ) : null}
         </header>
 
         <div role="table" aria-label="Top five referrers this month" aria-busy={refreshing}>

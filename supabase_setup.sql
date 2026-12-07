@@ -933,3 +933,121 @@ create policy manual_feedback_select_staff on public.manual_feedback for select 
 drop policy if exists copilot_feedback_select_staff on public.copilot_feedback;
 create policy copilot_feedback_select_staff on public.copilot_feedback for select to authenticated
   using (public.is_staff());
+
+-- ---------------------------------------------------------------------------
+-- 21. Stage 0 self-heal: re-assert every core column the code selects
+--     (covers databases created from older dumps), schema_migrations ledger,
+--     leaderboard nomination fields. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create table if not exists public.schema_migrations (
+  section varchar(10) primary key,
+  applied_at timestamptz not null default now()
+);
+alter table public.schema_migrations enable row level security;
+revoke all on public.schema_migrations from anon, authenticated;
+
+alter table public.submissions add column if not exists ticket_id varchar(20);
+alter table public.submissions add column if not exists category varchar(50);
+alter table public.submissions add column if not exists service_type varchar(100);
+alter table public.submissions add column if not exists title varchar(120);
+alter table public.submissions add column if not exists scope varchar(50);
+alter table public.submissions add column if not exists urgency varchar(50);
+alter table public.submissions add column if not exists client_contact varchar(50);
+alter table public.submissions add column if not exists brief_details text;
+alter table public.submissions add column if not exists file_urls text;
+alter table public.submissions add column if not exists status varchar(30);
+alter table public.submissions add column if not exists assigned_to integer;
+alter table public.submissions add column if not exists referred_by integer;
+alter table public.submissions add column if not exists price_ghs numeric(10,2);
+alter table public.submissions add column if not exists commission_ghs numeric(10,2);
+alter table public.submissions add column if not exists referral_commission_ghs numeric(10,2);
+alter table public.submissions add column if not exists upline_agent_id integer;
+alter table public.submissions add column if not exists revision_count integer;
+alter table public.submissions add column if not exists client_signoff_at timestamp;
+alter table public.submissions add column if not exists commission_status varchar(20);
+alter table public.submissions add column if not exists override_ghs numeric(10,2);
+alter table public.submissions add column if not exists assigned_at timestamp;
+alter table public.submissions add column if not exists paid_at timestamp;
+alter table public.submissions add column if not exists handoff_note text;
+alter table public.submissions add column if not exists handoff_at timestamp;
+alter table public.submissions add column if not exists qa_checklist jsonb;
+alter table public.submissions add column if not exists qa_signed_off_at timestamp;
+alter table public.submissions add column if not exists specialist_fee_ghs numeric(10,2);
+alter table public.submissions add column if not exists quote_net_margin_ghs numeric(10,2);
+alter table public.submissions add column if not exists payout_reference varchar(120);
+alter table public.submissions add column if not exists settlement_date timestamp;
+alter table public.submissions add column if not exists due_at timestamp;
+alter table public.submissions add column if not exists quote_lane varchar(100);
+alter table public.submissions add column if not exists quote_hours numeric(6,2);
+alter table public.submissions add column if not exists quote_pages numeric(6,2);
+alter table public.submissions add column if not exists quote_deadline varchar(80);
+alter table public.submissions add column if not exists quote_breakdown jsonb;
+alter table public.submissions add column if not exists quote_sent_at timestamp;
+alter table public.submissions add column if not exists payment_method varchar(40);
+alter table public.submissions add column if not exists source varchar(80);
+alter table public.submissions add column if not exists campaign varchar(120);
+alter table public.submissions add column if not exists integrity_flag boolean not null default false;
+alter table public.submissions add column if not exists integrity_reason text;
+alter table public.submissions add column if not exists integrity_reviewed_at timestamptz;
+alter table public.submissions add column if not exists integrity_reviewed_by integer;
+alter table public.submissions add column if not exists refund_status varchar(20);
+alter table public.submissions add column if not exists refund_amount_ghs numeric(10,2);
+alter table public.submissions add column if not exists refund_reason text;
+alter table public.submissions add column if not exists refunded_at timestamptz;
+alter table public.submissions add column if not exists refunded_by integer;
+alter table public.submissions add column if not exists consent_at timestamptz;
+alter table public.submissions add column if not exists consent_version varchar(20);
+alter table public.submissions add column if not exists self_referral_flag boolean not null default false;
+alter table public.submissions add column if not exists self_referral_reason text;
+alter table public.submissions add column if not exists created_at timestamp;
+alter table public.users add column if not exists auth_id varchar(255);
+alter table public.users add column if not exists email varchar(255);
+alter table public.users add column if not exists name varchar(255);
+alter table public.users add column if not exists avatar text;
+alter table public.users add column if not exists role varchar(50);
+alter table public.users add column if not exists status varchar(20);
+alter table public.users add column if not exists field varchar(30);
+alter table public.users add column if not exists referral_code varchar(20);
+alter table public.users add column if not exists parent_agent_id integer;
+alter table public.users add column if not exists profile jsonb;
+alter table public.users add column if not exists onboarded_at timestamp;
+alter table public.users add column if not exists signup_notified boolean not null default false;
+alter table public.users add column if not exists referrer_status varchar(20);
+alter table public.users add column if not exists worker_status varchar(20);
+alter table public.users add column if not exists worker_profile jsonb;
+alter table public.users add column if not exists referrer_profile jsonb;
+alter table public.users add column if not exists commission_rate_percent numeric(5,2);
+alter table public.users add column if not exists specialist_rate_percent numeric(5,2);
+alter table public.users add column if not exists application_note text;
+alter table public.users add column if not exists created_at timestamp;
+alter table public.users add column if not exists updated_at timestamp;
+alter table public.settings add column if not exists whatsapp_number varchar(20);
+alter table public.settings add column if not exists telegram_username varchar(50);
+alter table public.settings add column if not exists instagram_username varchar(50);
+alter table public.settings add column if not exists snapchat_username varchar(50);
+alter table public.settings add column if not exists contact_email varchar(120);
+alter table public.settings add column if not exists telegram_bot_token text;
+alter table public.settings add column if not exists telegram_chat_id varchar(50);
+alter table public.settings add column if not exists file_retention_days integer;
+alter table public.settings add column if not exists chat_greeting text;
+alter table public.settings add column if not exists chat_away_message text;
+alter table public.settings add column if not exists visit_alert_at timestamptz;
+alter table public.settings add column if not exists auto_reply_enabled boolean not null default false;
+alter table public.settings add column if not exists commission_percent numeric(5,2);
+alter table public.settings add column if not exists vapid_public_key text;
+alter table public.settings add column if not exists vapid_private_key text;
+alter table public.settings add column if not exists logo_url text;
+alter table public.settings add column if not exists favicon_url text;
+alter table public.settings add column if not exists operations_config jsonb;
+alter table public.settings add column if not exists agent_config jsonb;
+alter table public.settings add column if not exists pricing_config jsonb;
+alter table public.settings add column if not exists notification_config jsonb;
+alter table public.settings add column if not exists updated_at timestamp;
+
+alter table public.users add column if not exists nominated_at timestamptz;
+alter table public.users add column if not exists nominated_by integer references public.users(id) on delete set null;
+alter table public.users add column if not exists nomination_reason text;
+
+insert into public.schema_migrations (section) values
+  ('12'), ('13'), ('14'), ('15'), ('16'), ('17'), ('18'), ('19'), ('20'), ('21')
+on conflict (section) do nothing;

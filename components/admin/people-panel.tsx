@@ -43,6 +43,8 @@ type Person = {
   referral_earnings_ghs: number
   ratings_count: number
   avg_rating: number | null
+  nominated_at: string | null
+  nomination_reason: string | null
 }
 
 const th = 'px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400'
@@ -126,6 +128,28 @@ export function PeoplePanel() {
       await load()
     } catch (caught) {
       setNotice(caught instanceof Error ? caught.message : 'Could not save that change.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const nominate = async (person: Person) => {
+    const reason = window.prompt(`Nomination reason for ${person.name} (promotion review):`)
+    if (!reason?.trim()) return
+    setBusyId(`nom-${person.id}`)
+    setNotice('')
+    try {
+      const response = await fetch(`/api/admin/people/${person.id}/nominate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason.trim() }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Could not nominate.')
+      setNotice(`${person.name} nominated for promotion review.`)
+      await load()
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : 'Could not nominate.')
     } finally {
       setBusyId(null)
     }
@@ -293,6 +317,13 @@ export function PeoplePanel() {
                     <td className={tdNum}>{person.ratings_count ? `${Number(person.avg_rating || 0).toFixed(2)} (${person.ratings_count})` : '—'}</td>
                     <td className="px-4 py-3">
                       <span className="flex flex-wrap justify-end gap-1.5">
+                        {person.nominated_at && <span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-2 py-0.5 text-[10px] font-bold text-cyan-200">Nominated</span>}
+                        {person.status === 'active' ? (
+                          <button type="button" disabled={busyId === `pa-${person.id}`} onClick={() => { const reason = window.prompt('Reason for pausing this account:'); if (reason?.trim()) act(`pa-${person.id}`, person.id, { action: 'pause_account', reason: reason.trim() }, `${person.name}'s account paused.`) }} className={`${dangerButton} !min-h-9 !px-2.5 !text-[11px]`}><PauseCircle className="size-3.5" /> Pause account</button>
+                        ) : person.status === 'disabled' ? (
+                          <button type="button" disabled={busyId === `ra-${person.id}`} onClick={() => act(`ra-${person.id}`, person.id, { action: 'resume_account' }, `${person.name}'s account resumed.`)} className={`${secondaryButton} !min-h-9 !px-2.5 !text-[11px]`}><PlayCircle className="size-3.5" /> Resume account</button>
+                        ) : null}
+                        <button type="button" disabled={busyId === `nom-${person.id}`} onClick={() => nominate(person)} className={`${secondaryButton} !min-h-9 !px-2.5 !text-[11px]`}>Nominate for review</button>
                         {person.referrer_status === 'approved' && (
                           <button type="button" disabled={busyId === `sr-${person.id}`} onClick={() => act(`sr-${person.id}`, person.id, { action: 'suspend', mode: 'referrer' }, `${person.name}'s referrer mode suspended.`)} className={`${dangerButton} !min-h-9 !px-2.5 !text-[11px]`}><PauseCircle className="size-3.5" /> Suspend referrer</button>
                         )}

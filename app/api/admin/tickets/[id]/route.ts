@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto'
 
 export const runtime = 'nodejs'
 
-async function loadTicket(id: number) {
+async function loadTicketFull(id: number) {
   const [row] = await db
     .select({
       id: submissions.id,
@@ -70,6 +70,54 @@ async function loadTicket(id: number) {
   return row ?? null
 }
 
+export type LoadedTicket = Awaited<ReturnType<typeof loadTicketFull>>
+
+async function loadTicket(id: number): Promise<{ ticket: LoadedTicket | null; degraded?: string }> {
+  try {
+    return { ticket: await loadTicketFull(id) }
+  } catch (error) {
+    const code = (error as { code?: string; cause?: { code?: string; message?: string } })?.cause?.code
+      || (error as { code?: string })?.code
+    const msg = String((error as { cause?: { message?: string } })?.cause?.message || (error as Error)?.message || '')
+    if (code !== '42703' && !/does not exist/.test(msg)) throw error
+    const missing = msg.match(/column (?:[\w.]+\.)?(\w+) does not exist/)?.[1] || 'unknown column'
+    console.error(`Ticket detail degraded (missing column ${missing}):`, error)
+    const [row] = await db.select({
+      id: submissions.id,
+      ticketId: submissions.ticketId,
+      category: submissions.category,
+      serviceType: submissions.serviceType,
+      title: submissions.title,
+      scope: submissions.scope,
+      urgency: submissions.urgency,
+      clientContact: submissions.clientContact,
+      briefDetails: submissions.briefDetails,
+      fileUrls: submissions.fileUrls,
+      status: submissions.status,
+      assignedTo: submissions.assignedTo,
+      priceGhs: submissions.priceGhs,
+      paidAt: submissions.paidAt,
+      createdAt: submissions.createdAt,
+      revisionCount: submissions.revisionCount,
+    }).from(submissions).where(eq(submissions.id, id)).limit(1)
+    if (!row) return { ticket: null }
+    return {
+      degraded: missing,
+      ticket: {
+        ...row,
+        assignedAt: null, dueAt: null, specialistFeeGhs: null, commissionGhs: null,
+        referralCommissionGhs: null, paymentMethod: null, quoteLane: null, quoteHours: null,
+        quotePages: null, quoteDeadline: null, quoteBreakdown: null, quoteSentAt: null,
+        handoffNote: null, integrityFlag: false, integrityReason: null,
+        integrityReviewedAt: null, integrityReviewedBy: null, consentAt: null, consentVersion: null,
+        referredBy: null, selfReferralFlag: false, selfReferralReason: null,
+        refundStatus: 'none', refundAmountGhs: null, refundReason: null, refundedAt: null,
+        source: null, campaign: null,
+      } as LoadedTicket,
+    }
+  }
+}
+
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const allowed = await guard('view_all_tickets')
   if (!allowed.ok) return allowed.response
@@ -78,7 +126,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid ticket.' }, { status: 400 })
 
   try {
-    const ticket = await loadTicket(id)
+    const { ticket, degraded } = await loadTicket(id)
     if (!ticket) return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 })
     if (principal === 'specialist' && ticket.assignedTo !== user.id) {
       return NextResponse.json({ error: 'This ticket is not assigned to you.' }, { status: 403 })
@@ -122,7 +170,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const operations = await loadOperationsConfig()
     const contactKey = ticket.clientContact?.trim() ? ticket.clientContact.trim() : `unknown-${ticket.id}`
     const clientCode = `CL-${createHash('md5').update(contactKey).digest('hex').slice(0, 8).toUpperCase()}`
-    return NextResponse.json({ ticket, notes, events, payments: paymentRows, files, assignable, clientCode, revisionRoundsIncluded: operations.revisionRoundsIncluded })
+    return NextResponse.json({ ticket, notes, events, payments: paymentRows, files, assignable, clientCode, revisionRoundsIncluded: operations.revisionRoundsIncluded, ...(degraded ? { degraded } : {}) })
   } catch (error) {
     console.error('Ticket detail failed:', error)
     return NextResponse.json({ error: 'Could not load this ticket.' }, { status: 500 })
@@ -140,7 +188,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
 
   try {
-    const ticket = await loadTicket(id)
+    const { ticket } = await loadTicket(id)
     if (!ticket) return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 })
     if (principal === 'specialist' && ticket.assignedTo !== user.id) {
       return NextResponse.json({ error: 'This ticket is not assigned to you.' }, { status: 403 })
@@ -310,7 +358,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         tag: 'assignment',
       })
     }
-    const updated = await loadTicket(id)
+    const updated = (await loadTicket(id)).ticket
     await audit({ actor: user, action: 'ticket.update', entity: 'submission', entityId: id, detail: { changes }, request })
     return NextResponse.json({ ok: true, ticket: updated })
   } catch (error) {

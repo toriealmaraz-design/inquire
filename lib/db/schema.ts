@@ -24,6 +24,9 @@ export const users = pgTable('users', {
   commissionRatePercent: numeric('commission_rate_percent', { precision: 5, scale: 2 }),
   specialistRatePercent: numeric('specialist_rate_percent', { precision: 5, scale: 2 }),
   applicationNote: text('application_note'),
+  nominatedAt: timestamp('nominated_at', { withTimezone: true }),
+  nominatedBy: integer('nominated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  nominationReason: text('nomination_reason'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
