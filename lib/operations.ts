@@ -17,6 +17,18 @@ export type OperationsConfig = {
   rolesEngineEnabled: boolean
   /** Lane leads resolve to lane-scoped roles instead of Admin. */
   laneLeadScoped: boolean
+  /** Deliverables: max single file size (MB). */
+  maxDeliverableMb: number
+  /** Deliverables: max total per ticket across live files (MB). */
+  maxTicketDeliverableMb: number
+  /** Deliverables: days after client sign-off before files are deleted. */
+  deliverableRetentionAfterSignoffDays: number
+  /** Deliverables: days after approval before files are deleted if never signed off. */
+  deliverableRetentionAfterApprovalDays: number
+  /** Hours a ticket may sit "In review" before it is flagged overdue for review. */
+  reviewWarnHours: number
+  /** Storage plan limit (GB) for the health card. 0 = auto (R2 free 10 GB, Supabase free 1 GB). */
+  storageLimitGb: number
 }
 
 export const defaultOperationsConfig: OperationsConfig = {
@@ -27,6 +39,12 @@ export const defaultOperationsConfig: OperationsConfig = {
   uplineOverrideEnabled: false,
   rolesEngineEnabled: false,
   laneLeadScoped: false,
+  maxDeliverableMb: 25,
+  maxTicketDeliverableMb: 100,
+  deliverableRetentionAfterSignoffDays: 30,
+  deliverableRetentionAfterApprovalDays: 60,
+  reviewWarnHours: 48,
+  storageLimitGb: 0,
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
@@ -46,6 +64,12 @@ export function sanitizeOperationsConfig(raw: unknown): OperationsConfig {
     uplineOverrideEnabled: value.uplineOverrideEnabled === true,
     rolesEngineEnabled: value.rolesEngineEnabled === true,
     laneLeadScoped: value.laneLeadScoped === true,
+    maxDeliverableMb: clampInt(value.maxDeliverableMb, defaultOperationsConfig.maxDeliverableMb, 1, 200),
+    maxTicketDeliverableMb: clampInt(value.maxTicketDeliverableMb, defaultOperationsConfig.maxTicketDeliverableMb, 1, 1000),
+    deliverableRetentionAfterSignoffDays: clampInt(value.deliverableRetentionAfterSignoffDays, defaultOperationsConfig.deliverableRetentionAfterSignoffDays, 1, 365),
+    deliverableRetentionAfterApprovalDays: clampInt(value.deliverableRetentionAfterApprovalDays, defaultOperationsConfig.deliverableRetentionAfterApprovalDays, 1, 365),
+    reviewWarnHours: clampInt(value.reviewWarnHours, defaultOperationsConfig.reviewWarnHours, 1, 720),
+    storageLimitGb: clampInt(value.storageLimitGb, 0, 0, 100000),
   }
 }
 

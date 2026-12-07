@@ -183,6 +183,31 @@ export function SettingsPanel() {
                 <span className={label}>Max referrer commission per person (%)</span>
                 <input type="number" min={0} max={100} step={1} value={operations?.commissionRateMaxPercent ?? 25} onChange={(event) => operations && setOperations({ ...operations, commissionRateMaxPercent: Number(event.target.value) })} className={`${input} mt-1`} />
               </label>
+              <label>
+                <span className={label}>Max deliverable file size (MB)</span>
+                <input type="number" min={1} max={200} step={1} value={operations?.maxDeliverableMb ?? 25} onChange={(event) => operations && setOperations({ ...operations, maxDeliverableMb: Number(event.target.value) })} className={`${input} mt-1`} />
+              </label>
+              <label>
+                <span className={label}>Max deliverables per ticket (MB)</span>
+                <input type="number" min={1} max={1000} step={1} value={operations?.maxTicketDeliverableMb ?? 100} onChange={(event) => operations && setOperations({ ...operations, maxTicketDeliverableMb: Number(event.target.value) })} className={`${input} mt-1`} />
+              </label>
+              <label>
+                <span className={label}>Delete files after sign-off (days)</span>
+                <input type="number" min={1} max={365} step={1} value={operations?.deliverableRetentionAfterSignoffDays ?? 30} onChange={(event) => operations && setOperations({ ...operations, deliverableRetentionAfterSignoffDays: Number(event.target.value) })} className={`${input} mt-1`} />
+              </label>
+              <label>
+                <span className={label}>Delete files after approval if unsigned (days)</span>
+                <input type="number" min={1} max={365} step={1} value={operations?.deliverableRetentionAfterApprovalDays ?? 60} onChange={(event) => operations && setOperations({ ...operations, deliverableRetentionAfterApprovalDays: Number(event.target.value) })} className={`${input} mt-1`} />
+              </label>
+              <label>
+                <span className={label}>Flag reviews waiting longer than (hours)</span>
+                <input type="number" min={1} max={720} step={1} value={operations?.reviewWarnHours ?? 48} onChange={(event) => operations && setOperations({ ...operations, reviewWarnHours: Number(event.target.value) })} className={`${input} mt-1`} />
+              </label>
+              <label>
+                <span className={label}>Storage plan limit (GB, 0 = auto)</span>
+                <input type="number" min={0} max={100000} step={1} value={operations?.storageLimitGb ?? 0} onChange={(event) => operations && setOperations({ ...operations, storageLimitGb: Number(event.target.value) })} className={`${input} mt-1`} />
+                <span className="mt-1 block text-[11px] leading-4 text-slate-500">Auto uses the plan allowance (Supabase free 1 GB, R2 free 10 GB) for the storage-health warnings.</span>
+              </label>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-slate-200 sm:col-span-2">
                 <input type="checkbox" checked={operations?.uplineOverrideEnabled === true} onChange={(event) => operations && setOperations({ ...operations, uplineOverrideEnabled: event.target.checked })} className="size-4 accent-amber-400" />
                 <span>Upline override (15% of margin to the referrer’s upline). Multi-level payments can attract regulatory attention — leave off unless reviewed.</span>

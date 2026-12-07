@@ -661,14 +661,14 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
               </div>
               <AlertsPanel onOpenTicket={() => setTab('My tickets')} />
               <div className="mt-5">
-                <TicketsWorkspace capabilities={capabilities} />
+                <TicketsWorkspace capabilities={capabilities} userId={Number(user.id)} />
               </div>
             </>
           )}
 
           {/* New admin workspaces (capability-gated by navigation and server APIs). */}
-          {tab === 'Tickets' && !isSpecialist && <TicketsWorkspace capabilities={capabilities} />}
-          {tab === 'My tickets' && isSpecialist && <TicketsWorkspace capabilities={capabilities} />}
+          {tab === 'Tickets' && !isSpecialist && <TicketsWorkspace capabilities={capabilities} userId={Number(user.id)} />}
+          {tab === 'My tickets' && isSpecialist && <TicketsWorkspace capabilities={capabilities} userId={Number(user.id)} />}
           {tab === 'Clients' && hasCap('view_clients') && <ClientsPanel canReveal={hasCap('reveal_contacts')} canDelete={hasCap('manage_tickets')} />}
           {tab === 'Specialists' && hasCap('view_specialists') && <SpecialistsPanel />}
           {tab === 'Reports' && hasCap('view_reports') && <><ReportsPanel /><InsightsPanels /><SpecialistPayoutsPanel /><RatingsPanel /></>}

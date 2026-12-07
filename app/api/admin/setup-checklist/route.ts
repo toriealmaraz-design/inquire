@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { emailConfigured } from '@/lib/email'
 import { loadNotificationConfig } from '@/lib/notifications'
 import { EXPECTED_COLUMNS } from '@/lib/schema-expected'
+import { getStorageHealth } from '@/lib/storage/health'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -45,6 +46,21 @@ export async function GET() {
   } catch (error) {
     console.error('Setup checklist DB probe failed:', error)
     checks.push({ id: 'sql', label: 'Database schema probes', ok: null, detail: 'Database unreachable from the server' })
+  }
+
+  try {
+    const health = await getStorageHealth()
+    checks.push({
+      id: 'storage-health',
+      label: 'Storage health',
+      ok: health.level === 'critical' ? false : health.level === 'unknown' ? null : true,
+      detail: health.pct == null
+        ? `${health.mode} mode — usage unavailable`
+        : `${health.pct}% of ${health.limitGb} GB (${health.mode}) · ${health.dueCount} file(s) due for deletion`,
+    })
+  } catch (error) {
+    console.error('Storage health probe failed:', error)
+    checks.push({ id: 'storage-health', label: 'Storage health', ok: null, detail: 'Could not measure storage usage' })
   }
 
   try {

@@ -1,10 +1,22 @@
 'use client'
 
-import { ClipboardList, Download, FileText, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { ClipboardList, Download, FileText, Loader2, ShieldCheck } from 'lucide-react'
 import { fileNameFromLink, formatTimestamp, parseFileLinks } from '@/components/intake/trust-terms'
 
 /** Public, no-login record of what was included and what has been recorded so far. */
+export type ClientDeliverable = { id: number; name: string; sizeBytes: number; kind: string; versionRound: number }
+
+function formatBytes(bytes: number): string {
+  if (!bytes) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 export function DeliveryManifest({
+  ticketId,
+  deliverables = [],
   scopeSummary,
   fileUrls,
   revisionCount,
@@ -14,6 +26,8 @@ export function DeliveryManifest({
   qaSignedOffAt,
   delivered,
 }: {
+  ticketId?: string
+  deliverables?: ClientDeliverable[]
   scopeSummary: string[]
   fileUrls: string | null
   revisionCount: number
@@ -23,7 +37,29 @@ export function DeliveryManifest({
   qaSignedOffAt: string | null
   delivered: boolean
 }) {
+  const [contact, setContact] = useState('')
+  const [dlError, setDlError] = useState('')
+  const [dlBusyId, setDlBusyId] = useState<number | null>(null)
   const files = parseFileLinks(fileUrls)
+
+  const downloadDeliverable = async (fileId: number) => {
+    setDlError('')
+    setDlBusyId(fileId)
+    try {
+      const res = await fetch('/api/ticket/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticketId, contact, fileId }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not create a download link.')
+      window.open(data.url, '_blank', 'noopener')
+    } catch (caught) {
+      setDlError(caught instanceof Error ? caught.message : 'Could not create a download link.')
+    } finally {
+      setDlBusyId(null)
+    }
+  }
   const expired = (fileUrls || '').trim().toLowerCase() === 'expired'
   const handoffTime = formatTimestamp(handoffAt)
   const qaTime = formatTimestamp(qaSignedOffAt)
@@ -51,6 +87,34 @@ export function DeliveryManifest({
 
         <div className="rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/60 p-4">
           <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#94A3B8]">Files included</p>
+          {deliverables.length > 0 && (
+            <div className="mt-3">
+              <ul className="grid gap-2">
+                {deliverables.map((f) => (
+                  <li key={f.id} className="flex items-center justify-between gap-2 text-sm text-[#F8FAFC]">
+                    <span className="flex min-w-0 items-start gap-2">
+                      <FileText className="mt-0.5 size-4 shrink-0 text-[#00F0FF]" />
+                      <span className="break-all">{f.name} <span className="text-[#94A3B8]">v{f.versionRound}{f.sizeBytes ? ` · ${formatBytes(f.sizeBytes)}` : ''}</span></span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={dlBusyId === f.id || !contact.trim()}
+                      onClick={() => void downloadDeliverable(f.id)}
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#00F0FF] px-3 text-xs font-bold text-[#060B14] disabled:opacity-50"
+                    >
+                      {dlBusyId === f.id ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />} Download
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <label className="mt-3 block text-[11px] text-[#94A3B8]">
+                Phone or email used for this brief (needed to download)
+                <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="e.g. 0244… or you@example.com" className="mt-1 h-11 w-full rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 px-3 text-sm text-[#F8FAFC] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#00F0FF]/60" />
+              </label>
+              <p className="mt-1 text-[11px] text-[#94A3B8]">Download links expire in 15 minutes.</p>
+              {dlError && <p role="alert" className="mt-2 text-xs text-rose-300">{dlError}</p>}
+            </div>
+          )}
           {files.length ? (
             <ul className="mt-3 grid gap-2">
               {files.map((url) => (

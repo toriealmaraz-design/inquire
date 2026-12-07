@@ -87,6 +87,9 @@ export async function GET(request: Request) {
           priceGhs: submissions.priceGhs,
           paidAt: submissions.paidAt,
           dueAt: submissions.dueAt,
+      submittedAt: submissions.submittedAt,
+      submittedBy: submissions.submittedBy,
+      reviewRound: submissions.reviewRound,
           createdAt: submissions.createdAt,
           quoteLane: submissions.quoteLane,
           quoteHours: submissions.quoteHours,
@@ -173,6 +176,7 @@ export async function GET(request: Request) {
         revisionCount: 0, integrityFlag: false, integrityReason: null,
         refundStatus: 'none', refundAmountGhs: null, source: null, campaign: null,
         consentAt: null, consentVersion: null, referredBy: null,
+        submittedAt: null, submittedBy: null, reviewRound: 1,
         selfReferralFlag: false, selfReferralReason: null,
         integrityReviewedAt: null, integrityReviewedBy: null,
       }))

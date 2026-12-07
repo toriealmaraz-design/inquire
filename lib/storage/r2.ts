@@ -10,7 +10,7 @@
  * SDK is imported lazily, only on the server, and only when R2 is configured.
  */
 
-export type UploadScope = 'uploads' | 'site-assets'
+export type UploadScope = 'uploads' | 'site-assets' | 'deliverables'
 export type UploadTicketInput = { name: string; type: string; size: number; scope: UploadScope }
 export type UploadTicket =
   | { mode: 'r2'; url: string; key: string; fileUrl: string; method: 'PUT'; headers: Record<string, string>; expiresIn: 900 }
@@ -18,7 +18,7 @@ export type UploadTicket =
 
 export const R2_EXPIRES_IN = 900
 export const MAX_FILE_BYTES = 15 * 1024 * 1024
-const SCOPES: UploadScope[] = ['uploads', 'site-assets']
+const SCOPES: UploadScope[] = ['uploads', 'site-assets', 'deliverables']
 
 // Common brief/branding formats. Keep this in sync with the intake UI guidance.
 const ALLOWED_MIME = new Set([
@@ -64,15 +64,15 @@ export function isR2Configured(): boolean {
 }
 
 /** Server-side validation shared by the ticket helper and the API route. */
-export function validateUploadInput(input: unknown): UploadTicketInput {
+export function validateUploadInput(input: unknown, maxBytes: number = MAX_FILE_BYTES): UploadTicketInput {
   if (!input || typeof input !== 'object') throw new StorageInputError('Invalid upload request.')
   const { name, type, size, scope } = input as Record<string, unknown>
   if (!SCOPES.includes(scope as UploadScope)) throw new StorageInputError('Unknown upload scope.')
   if (typeof name !== 'string' || !name.trim() || name.length > 255) throw new StorageInputError('A file name is required.')
   const mime = typeof type === 'string' ? type.split(';')[0].trim().toLowerCase() : ''
   if (!ALLOWED_MIME.has(mime)) throw new StorageInputError('This file type is not allowed.')
-  if (typeof size !== 'number' || !Number.isFinite(size) || size < 0 || size > MAX_FILE_BYTES) {
-    throw new StorageInputError('Files must be 15 MB or smaller.')
+  if (typeof size !== 'number' || !Number.isFinite(size) || size < 0 || size > maxBytes) {
+    throw new StorageInputError(`Files must be ${Math.round(maxBytes / (1024 * 1024))} MB or smaller.`)
   }
   return { name: name.trim(), type: mime, size, scope: scope as UploadScope }
 }
@@ -87,7 +87,7 @@ function safeFileName(name: string): string {
 /** Accept only keys we generated, so user input can't escape the two prefixes. */
 export function isValidStorageKey(key: unknown): key is string {
   if (typeof key !== 'string' || key.length < 4 || key.length > 512) return false
-  if (!key.startsWith('uploads/') && !key.startsWith('site-assets/')) return false
+  if (!key.startsWith('uploads/') && !key.startsWith('site-assets/') && !key.startsWith('deliverables/')) return false
   return !/[\\?#:;\0]/.test(key) && !key.includes('..')
 }
 
@@ -121,8 +121,8 @@ export function storageKeyFromUrl(url: string | null | undefined): string | null
   }
 }
 
-export async function createUploadTicket(input: UploadTicketInput): Promise<UploadTicket> {
-  const { name, type, scope } = validateUploadInput(input)
+export async function createUploadTicket(input: UploadTicketInput, maxBytes?: number): Promise<UploadTicket> {
+  const { name, type, scope } = validateUploadInput(input, maxBytes)
   const key = `${scope}/${crypto.randomUUID()}-${safeFileName(name)}`
 
   if (!isR2Configured()) {
@@ -151,22 +151,75 @@ export async function createUploadTicket(input: UploadTicketInput): Promise<Uplo
   }
 }
 
-export async function createDownloadUrl(key: string): Promise<string> {
+async function supabaseAdminClient() {
+  const url = env('NEXT_PUBLIC_SUPABASE_URL')
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !serviceKey) return null
+  const { createClient } = await import('@supabase/supabase-js')
+  return createClient(url, serviceKey)
+}
+
+/**
+ * Short-lived signed download URL. R2: presigned GET. Supabase: public URL
+ * for the legacy public buckets; signed URL (service role) for the private
+ * deliverables bucket — without R2 or a service-role key, deliverable
+ * downloads fail closed with a configuration error.
+ */
+export async function createDownloadUrl(key: string, expiresIn: number = R2_EXPIRES_IN): Promise<string> {
   if (!isValidStorageKey(key)) throw new StorageInputError('Invalid storage key.')
 
   if (!isR2Configured()) {
+    const bucket = key.split('/')[0]
+    const path = key.slice(bucket.length + 1)
+    if (bucket === 'deliverables') {
+      const admin = await supabaseAdminClient()
+      if (!admin) throw new StorageInputError('Deliverables storage is not configured: set the R2_* variables or SUPABASE_SERVICE_ROLE_KEY on the server.')
+      const { data, error } = await admin.storage.from('deliverables').createSignedUrl(path, expiresIn)
+      if (error || !data?.signedUrl) throw new Error('Could not create a download link.')
+      return data.signedUrl
+    }
     const base = env('NEXT_PUBLIC_SUPABASE_URL')
     if (!base) throw new Error('Supabase URL is not configured.')
-    const bucket = key.split('/')[0]
-    const path = key.slice(bucket.length + 1).split('/').map(encodeURIComponent).join('/')
-    return `${base.replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${path}`
+    const encoded = path.split('/').map(encodeURIComponent).join('/')
+    return `${base.replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${encoded}`
   }
 
   const { GetObjectCommand } = await import('@aws-sdk/client-s3')
   const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner')
   return getSignedUrl(await r2Client(), new GetObjectCommand({ Bucket: env('R2_BUCKET'), Key: key }), {
-    expiresIn: R2_EXPIRES_IN,
+    expiresIn,
   })
+}
+
+/** Object size/type without downloading the body (R2 HEAD, or HTTP HEAD on the signed/public URL). */
+export async function statStoredObject(key: string): Promise<{ size: number; contentType: string | null }> {
+  if (!isValidStorageKey(key)) throw new StorageInputError('Invalid storage key.')
+  if (isR2Configured()) {
+    const { HeadObjectCommand } = await import('@aws-sdk/client-s3')
+    const head = await (await r2Client()).send(new HeadObjectCommand({ Bucket: env('R2_BUCKET'), Key: key }))
+    return { size: Number(head.ContentLength || 0), contentType: head.ContentType || null }
+  }
+  const url = await createDownloadUrl(key, 300)
+  const res = await fetch(url, { method: 'HEAD' })
+  if (!res.ok) throw new Error(`Stored object not found (${res.status}).`)
+  return { size: Number(res.headers.get('content-length') || 0), contentType: res.headers.get('content-type') }
+}
+
+/** First bytes of an object for magic-byte content verification. */
+export async function readStoredObjectHead(key: string, bytes: number): Promise<Uint8Array> {
+  if (!isValidStorageKey(key)) throw new StorageInputError('Invalid storage key.')
+  if (isR2Configured()) {
+    const { GetObjectCommand } = await import('@aws-sdk/client-s3')
+    const out = await (await r2Client()).send(new GetObjectCommand({
+      Bucket: env('R2_BUCKET'), Key: key, Range: `bytes=0-${Math.max(0, bytes - 1)}`,
+    }))
+    if (!out.Body) return new Uint8Array()
+    return new Uint8Array(await out.Body.transformToByteArray())
+  }
+  const url = await createDownloadUrl(key, 300)
+  const res = await fetch(url, { headers: { Range: `bytes=0-${Math.max(0, bytes - 1)}` } })
+  if (!res.ok && res.status !== 206) throw new Error(`Stored object could not be read (${res.status}).`)
+  return new Uint8Array(await res.arrayBuffer())
 }
 
 export async function deleteStoredObjects(keys: string[]): Promise<void> {

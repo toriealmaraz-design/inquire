@@ -32,6 +32,7 @@ type Result =
       handoffNote?: string | null
       handoffAt?: string | null
       qaSignedOffAt?: string | null
+      deliverables?: Array<{ id: number; name: string; sizeBytes: number; kind: string; versionRound: number }>
     }
   | { found: false; ticketId: string }
 
@@ -134,6 +135,8 @@ export default function TrackPage() {
             />
 
             <DeliveryManifest
+              ticketId={result.ticketId}
+              deliverables={result.deliverables ?? []}
               scopeSummary={result.scopeSummary ?? []}
               fileUrls={result.fileUrls ?? null}
               revisionCount={result.revisionCount ?? 0}

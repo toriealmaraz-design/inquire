@@ -8,6 +8,7 @@ import { TicketsBoard } from '@/components/admin/tickets-board'
 import { TicketsCalendar } from '@/components/admin/tickets-calendar'
 import { CannedRepliesSection } from '@/components/admin/canned-replies'
 import { TriagePanel } from '@/components/admin/triage-panel'
+import { DeliverablesPanel } from '@/components/admin/deliverables-panel'
 import { BriefHelperPanel } from '@/components/admin/brief-helper'
 import { GUIDANCE_TEMPLATE_TITLE } from '@/lib/canned'
 import {
@@ -57,6 +58,9 @@ type TicketRow = {
   selfReferralFlag?: boolean | null
   selfReferralReason?: string | null
   revisionCount?: number | null
+  submittedAt?: string | null
+  submittedBy?: number | null
+  reviewRound?: number | null
   source?: string | null
   campaign?: string | null
 }
@@ -69,7 +73,7 @@ type FileRow = { id: number; fileName: string; fileUrl: string; fileType: string
 type SavedFilter = { id: number; name: string; query: Record<string, string> }
 
 type Detail = {
-  ticket: TicketRow & { handoffNote?: string | null; assignedAt?: string | null; revisionCount?: number | null }
+  ticket: TicketRow & { handoffNote?: string | null; assignedAt?: string | null; revisionCount?: number | null; qaChecklist?: unknown; qaSignedOffAt?: string | null; submittedAt?: string | null; submittedBy?: number | null; reviewedBy?: number | null; reviewedAt?: string | null; reviewNote?: string | null; reviewRound?: number | null }
   notes: Note[]
   events: EventRow[]
   payments: Payment[]
@@ -94,7 +98,7 @@ function downloadUrl(url: string) {
   anchor.remove()
 }
 
-export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] }) {
+export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capability[]; userId?: number | null }) {
   const can = (capability: Capability) => capabilities.includes(capability)
   const canManage = can('manage_tickets')
   const canAssign = can('assign_tickets')
@@ -402,6 +406,29 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
         </section>
       )}
 
+      {canManage && rows.some((r) => r.status === 'In review') && (
+        <section className={`${panel} p-4`} aria-label="Review queue">
+          <h3 className="text-xs font-bold uppercase tracking-[.14em] text-slate-400">Review queue — submitted work, oldest first</h3>
+          <ul className="mt-2 divide-y divide-white/[.06]">
+            {rows.filter((r) => r.status === 'In review')
+              .sort((a, b) => new Date(a.submittedAt || a.createdAt || 0).getTime() - new Date(b.submittedAt || b.createdAt || 0).getTime())
+              .map((row) => (
+                <li key={row.id} className="flex flex-wrap items-center gap-2 py-2.5">
+                  <button type="button" onClick={() => setOpenId(row.id)} className="min-h-11 rounded-lg px-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]">
+                    <span className="font-mono text-xs font-bold text-cyan-200">{row.ticketId}</span>
+                    <span className="ml-2 text-xs text-slate-300">{row.title || row.serviceType}</span>
+                  </button>
+                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold capitalize text-slate-300">{row.category}</span>
+                  <span className={`text-[11px] ${row.dueAt && new Date(row.dueAt).getTime() < Date.now() ? 'font-semibold text-rose-300' : 'text-slate-500'}`}>
+                    Deadline {row.dueAt ? relativeHours((new Date(row.dueAt).getTime() - Date.now()) / 3_600_000) : 'not set'}
+                  </span>
+                  <span className="text-[11px] text-slate-500">Waiting {row.submittedAt ? relativeHours((Date.now() - new Date(row.submittedAt).getTime()) / 3_600_000) : '—'}</span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ticket view">
         {(['table', 'board', 'calendar'] as const).map((mode) => (
           <button
@@ -492,6 +519,7 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
       {openId !== null && (
         <TicketDrawer
           id={openId}
+          userId={userId ?? null}
           capabilities={capabilities}
           assignable={assignable}
           onClose={() => setOpenId(null)}
@@ -515,12 +543,14 @@ export function TicketsWorkspace({ capabilities }: { capabilities: Capability[] 
 
 function TicketDrawer({
   id,
+  userId,
   capabilities,
   assignable,
   onClose,
   onChanged,
 }: {
   id: number
+  userId: number | null
   capabilities: Capability[]
   assignable: Staff[]
   onClose: () => void
@@ -910,6 +940,22 @@ function TicketDrawer({
                   ))}
                 </ul>
               </section>
+
+              <DeliverablesPanel
+                ticketId={id}
+                ticketRef={ticket.ticketId}
+                status={ticket.status}
+                assignedTo={ticket.assignedTo}
+                submittedBy={ticket.submittedBy ?? null}
+                reviewNote={ticket.reviewNote ?? null}
+                reviewRound={ticket.reviewRound ?? 1}
+                qaChecklist={ticket.qaChecklist}
+                qaSignedOffAt={ticket.qaSignedOffAt ?? null}
+                handoffNote={ticket.handoffNote ?? null}
+                currentUserId={userId}
+                canManage={canManage}
+                onChanged={() => { void load(); onChanged() }}
+              />
 
               {can('view_clients') && (
                 <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">

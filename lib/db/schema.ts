@@ -1,4 +1,4 @@
-import { boolean, date, integer, jsonb, numeric, pgTable, serial, text, timestamp, varchar, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { bigint, boolean, date, integer, jsonb, numeric, pgTable, serial, text, timestamp, varchar, type AnyPgColumn } from 'drizzle-orm/pg-core'
 
 // Users (supports Google OAuth and Email auth)
 export const users = pgTable('users', {
@@ -60,6 +60,30 @@ export const settings = pgTable('settings', {
   updatedAt: timestamp('updated_at').defaultNow(),
 })
 
+// Deliverable files: metadata only — bytes live in object storage (R2 or the
+// private Supabase `deliverables` bucket). See SQL §24.
+export const deliverableFiles = pgTable('deliverable_files', {
+  id: serial('id').primaryKey(),
+  submissionId: integer('submission_id').notNull().references((): AnyPgColumn => submissions.id, { onDelete: 'cascade' }),
+  uploadedBy: integer('uploaded_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  kind: varchar('kind', { length: 12 }).notNull().default('file'), // file | external_link
+  originalName: varchar('original_name', { length: 255 }).notNull().default(''),
+  sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull().default(0),
+  contentType: varchar('content_type', { length: 120 }),
+  storageKey: text('storage_key'),
+  externalUrl: text('external_url'),
+  linkVerifiedAt: timestamp('link_verified_at', { withTimezone: true }),
+  linkVerifiedBy: integer('link_verified_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  checksumSha256: varchar('checksum_sha256', { length: 64 }),
+  checksumNote: text('checksum_note'),
+  versionRound: integer('version_round').notNull().default(1),
+  status: varchar('status', { length: 16 }).notNull().default('draft'), // draft|submitted|approved|superseded|expired|deleted|rejected
+  deleteAfter: timestamp('delete_after', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type DeliverableFile = typeof deliverableFiles.$inferSelect
 // Conversations (chat sessions with clients)
 export const conversations = pgTable('conversations', {
   id: serial('id').primaryKey(),
@@ -127,6 +151,12 @@ export const submissions = pgTable('submissions', {
   handoffAt: timestamp('handoff_at'),
   qaChecklist: jsonb('qa_checklist'),
   qaSignedOffAt: timestamp('qa_signed_off_at'),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  submittedBy: integer('submitted_by'),
+  reviewedBy: integer('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  reviewNote: text('review_note'),
+  reviewRound: integer('review_round').notNull().default(1),
   specialistFeeGhs: numeric('specialist_fee_ghs', { precision: 10, scale: 2 }),
   quoteNetMarginGhs: numeric('quote_net_margin_ghs', { precision: 10, scale: 2 }),
   // Written by the admin payout-batch API when a MoMo batch is exported.

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Check, ClipboardCheck, Download, Loader2, Search, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import type { ManualAudience } from '@/lib/manual-md'
+import { StorageHealthCard } from '@/components/admin/storage-health-card'
 
 type IndexPage = { slug: string; title: string; lastReviewed: string; excerpt: string }
 type Hit = { slug: string; title: string; excerpt: string; lastReviewed: string }
@@ -153,6 +154,7 @@ export function HelpCenterClient({ audience, canSetup, initialSlug }: { audience
                 ))}
               </ul>
             )}
+            {canSetup && <StorageHealthCard />}
           </section>
         ) : (
           <>

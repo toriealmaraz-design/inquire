@@ -88,6 +88,10 @@ export function isOwnerRole(role: string | null | undefined): boolean {
   return principalOf(role) === 'owner'
 }
 
+export function isLeadRole(role: string | null | undefined): boolean {
+  return role === 'academic_lead' || role === 'it_graphics_lead'
+}
+
 export function isAgentRole(role: string | null | undefined): boolean {
   return role === 'agent'
 }

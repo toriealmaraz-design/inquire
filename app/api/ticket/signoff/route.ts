@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { submissions } from '@/lib/db/schema'
+import { deliverableFiles, submissions } from '@/lib/db/schema'
+import { loadOperationsConfig } from '@/lib/operations'
+import { stripContactInfo } from '@/lib/deliverables'
 import { normTicket, TICKET_RE } from '@/lib/fields'
 
 export const runtime = 'nodejs'
@@ -71,7 +73,15 @@ export async function POST(request: Request) {
       if (signedOff) return NextResponse.json({ error: 'Delivery already confirmed — continue in WhatsApp for further changes.' }, { status: 409 })
       if (revisions >= MAX_REVISIONS) return NextResponse.json({ error: `Revision limit reached (${MAX_REVISIONS} of ${MAX_REVISIONS}). Use WhatsApp for anything else.` }, { status: 409 })
       const revisionCount = revisions + 1
-      await db.update(submissions).set({ revisionCount }).where(eq(submissions.id, row.id))
+      const note = typeof body?.note === 'string' ? stripContactInfo(body.note.trim().slice(0, 1000)).text : ''
+      const updates: Partial<typeof submissions.$inferInsert> = { revisionCount }
+      // A revision request on approved/delivered work returns it to the specialist.
+      if (row.status === 'Approved' || delivered) {
+        updates.status = 'Changes Requested'
+        updates.reviewNote = note || 'Client requested revisions'
+        updates.reviewRound = sql`${submissions.reviewRound} + 1` as unknown as number
+      }
+      await db.update(submissions).set(updates).where(eq(submissions.id, row.id))
       return NextResponse.json({ ok: true, action, ticketId: row.ticketId, revisionCount })
     }
 
@@ -87,6 +97,16 @@ export async function POST(request: Request) {
       clientSignoffAt: sql`${clientSignoffAt}`,
       commissionStatus: 'AVAILABLE',
     }).where(eq(submissions.id, row.id))
+    // Retention clock starts at sign-off for approved deliverables.
+    try {
+      const ops = await loadOperationsConfig()
+      const deleteAfter = new Date(Date.now() + ops.deliverableRetentionAfterSignoffDays * 86_400_000)
+      await db.update(deliverableFiles)
+        .set({ deleteAfter, updatedAt: new Date() })
+        .where(eq(deliverableFiles.submissionId, row.id))
+    } catch (error) {
+      console.error('Deliverable retention update failed:', error)
+    }
 
     return NextResponse.json({ ok: true, action, ticketId: row.ticketId, revisionCount: revisions, commissionStatus: 'AVAILABLE', clientSignoffAt })
   } catch (error) {

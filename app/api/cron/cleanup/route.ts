@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { settings, submissions, uploads } from '@/lib/db/schema'
 import { deleteStoredObjects, isR2Configured, listExpiredR2Keys, storageKeyFromUrl } from '@/lib/storage/r2'
 import { loadOperationsConfig } from '@/lib/operations'
+import { runDeliverableCleanup } from '@/lib/storage/cleanup'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -41,12 +42,19 @@ export async function GET(request: Request) {
     console.error('Retention anonymize failed:', error)
   }
 
+  let deliverables = { expired: 0, abandoned: 0, failed: 0 }
+  try {
+    deliverables = await runDeliverableCleanup()
+  } catch (error) {
+    console.error('Deliverable cleanup failed:', error)
+  }
+
   if (isR2Configured()) {
     try {
       const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
       // Only brief/chat attachments expire. site-assets holds the logo/favicon and must persist.
       const keys = await listExpiredR2Keys('uploads', cutoff)
-      if (!keys.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized, mode: 'r2' })
+      if (!keys.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized, deliverables, mode: 'r2' })
       await deleteStoredObjects(keys)
       const gone = new Set(keys)
 
@@ -69,7 +77,7 @@ export async function GET(request: Request) {
           await db.update(submissions).set({ fileUrls: kept.length ? kept.join(',') : 'expired' }).where(eq(submissions.id, row.id))
         }
       }
-      return NextResponse.json({ deleted: keys.length, retentionDays: days, anonymized, mode: 'r2' })
+      return NextResponse.json({ deleted: keys.length, retentionDays: days, anonymized, deliverables, mode: 'r2' })
     } catch (error) {
       console.error('R2 cleanup failed:', error)
       return NextResponse.json({ error: 'R2 cleanup failed.' }, { status: 500 })
@@ -80,7 +88,7 @@ export async function GET(request: Request) {
     sql`select name from storage.objects where bucket_id = 'uploads' and created_at < now() - make_interval(days => ${days}) limit 500`
   )
   const names = (expired.rows as { name: string }[]).map((r) => r.name)
-  if (!names.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized })
+  if (!names.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized, deliverables })
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
   const { data, error } = await supabase.storage.from('uploads').remove(names)
@@ -97,5 +105,5 @@ export async function GET(request: Request) {
     await db.update(submissions).set({ fileUrls: 'expired' }).where(or(...briefEnds))
   }
 
-  return NextResponse.json({ deleted: removed.length, retentionDays: days, anonymized })
+  return NextResponse.json({ deleted: removed.length, retentionDays: days, anonymized, deliverables })
 }

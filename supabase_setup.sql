@@ -1432,3 +1432,49 @@ insert into public.promotion_rules (key,label,value) values
 on conflict (key) do nothing;
 insert into public.schema_migrations (section) values ('23')
 on conflict (section) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 24. Deliverables flow: specialist uploads -> admin review -> client release.
+--     Files live in object storage (R2 presigned, or a PRIVATE Supabase
+--     bucket `deliverables`); Postgres keeps only a small record per file.
+--     Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create table if not exists public.deliverable_files (
+  id serial primary key,
+  submission_id integer not null references public.submissions(id) on delete cascade,
+  uploaded_by integer references public.users(id) on delete set null,
+  kind varchar(12) not null default 'file',
+  original_name varchar(255) not null default '',
+  size_bytes bigint not null default 0,
+  content_type varchar(120),
+  storage_key text,
+  external_url text,
+  link_verified_at timestamptz,
+  link_verified_by integer references public.users(id) on delete set null,
+  checksum_sha256 varchar(64),
+  checksum_note text,
+  version_round integer not null default 1,
+  status varchar(16) not null default 'draft',
+  delete_after timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists deliverable_files_ticket_idx on public.deliverable_files(submission_id, status);
+create index if not exists deliverable_files_delete_idx on public.deliverable_files(delete_after) where delete_after is not null;
+create unique index if not exists deliverable_files_dedupe_idx
+  on public.deliverable_files(submission_id, checksum_sha256)
+  where checksum_sha256 is not null and status in ('draft','submitted','approved');
+alter table public.deliverable_files enable row level security;
+grant select on public.deliverable_files to authenticated;
+drop policy if exists deliverable_files_select_staff on public.deliverable_files;
+create policy deliverable_files_select_staff on public.deliverable_files for select to authenticated using (public.is_staff());
+alter table public.submissions add column if not exists submitted_at timestamptz;
+alter table public.submissions add column if not exists submitted_by integer references public.users(id) on delete set null;
+alter table public.submissions add column if not exists reviewed_by integer references public.users(id) on delete set null;
+alter table public.submissions add column if not exists reviewed_at timestamptz;
+alter table public.submissions add column if not exists review_note text;
+alter table public.submissions add column if not exists review_round integer not null default 1;
+insert into storage.buckets (id, name, public) values ('deliverables', 'deliverables', false)
+on conflict (id) do nothing;
+insert into public.schema_migrations (section) values ('24')
+on conflict (section) do nothing;

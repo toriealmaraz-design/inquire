@@ -26,6 +26,10 @@ Settings → Pricing & alerts (owner/admin). One line per setting:
 - **Max referrer commission per person (%)** — cap for People-tab rate overrides (default 25).
 - **Max specialist rate per person (% of price)** — cap for default fee suggestions (default 70).
 - **Upline override** — 15%-of-margin second-level commission; off by default (regulatory caution).
+- **Max deliverable file / per ticket (MB)** — specialist upload caps (defaults 25 / 100).
+- **Delete files after sign-off / approval (days)** — deliverable retention sweep (defaults 30 / 60); expired records remain as a text manifest.
+- **Flag reviews waiting longer than (hours)** — highlights submissions waiting too long in the review queue (default 48).
+- **Storage plan limit (GB)** — 0 = auto (Supabase free 1 GB / R2 free 10 GB) for storage-health warnings.
 
 Agents tab settings (separate): AI provider keys (owner only — Google AI Studio, Groq, Mistral, OpenRouter, NVIDIA), global kill switch, monthly spend cap (USD), per-agent on/off + model, and the copilot tier cap.
 

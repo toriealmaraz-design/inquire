@@ -3,6 +3,9 @@ export const TICKET_STATUSES = [
   'Quoted',
   'Assigned',
   'In Progress',
+  'In review',
+  'Changes Requested',
+  'Approved',
   'Revision',
   'Delivered',
   'Paid',
@@ -22,11 +25,12 @@ export function isPaymentMethod(value: unknown): value is PaymentMethod {
   return typeof value === 'string' && (PAYMENT_METHODS as readonly string[]).includes(value)
 }
 
-export type BoardColumnId = 'awaiting' | 'inprogress' | 'duesoon' | 'overdue' | 'delivered'
+export type BoardColumnId = 'awaiting' | 'inprogress' | 'review' | 'duesoon' | 'overdue' | 'delivered'
 
 export const BOARD_COLUMNS: { id: BoardColumnId; label: string }[] = [
   { id: 'awaiting', label: 'Awaiting quote' },
   { id: 'inprogress', label: 'In progress' },
+  { id: 'review', label: 'In review' },
   { id: 'duesoon', label: 'Due soon' },
   { id: 'overdue', label: 'Overdue' },
   { id: 'delivered', label: 'Delivered' },
@@ -37,6 +41,7 @@ export function boardColumnFor(ticket: { status: string | null; dueAt?: string |
   const status = ticket.status || ''
   if (/cancel/i.test(status)) return null
   if (/delivered|paid/i.test(status)) return 'delivered'
+  if (/^in review$/i.test(status)) return 'review'
   const due = ticket.dueAt ? new Date(ticket.dueAt).getTime() : NaN
   if (Number.isFinite(due)) {
     if (due < now.getTime()) return 'overdue'
@@ -51,6 +56,7 @@ export function statusForBoardColumn(column: BoardColumnId): TicketStatus {
   switch (column) {
     case 'awaiting': return 'Pending Quote'
     case 'delivered': return 'Delivered'
+    case 'review': return 'In review'
     default: return 'In Progress'
   }
 }

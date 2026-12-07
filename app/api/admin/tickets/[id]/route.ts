@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { payments, submissions, ticketEvents, ticketNotes, uploads, users } from '@/lib/db/schema'
+import { deliverableFiles, payments, submissions, ticketEvents, ticketNotes, uploads, users } from '@/lib/db/schema'
+import { missingQaChecks } from '@/components/admin/qa-checklist-keys'
 import { guard } from '@/lib/authz-server'
 import { can } from '@/lib/authz'
 import { audit } from '@/lib/audit'
@@ -63,6 +64,14 @@ async function loadTicketFull(id: number) {
       source: submissions.source,
       campaign: submissions.campaign,
       revisionCount: submissions.revisionCount,
+      qaChecklist: submissions.qaChecklist,
+      qaSignedOffAt: submissions.qaSignedOffAt,
+      submittedAt: submissions.submittedAt,
+      submittedBy: submissions.submittedBy,
+      reviewedBy: submissions.reviewedBy,
+      reviewedAt: submissions.reviewedAt,
+      reviewNote: submissions.reviewNote,
+      reviewRound: submissions.reviewRound,
     })
     .from(submissions)
     .where(eq(submissions.id, id))
@@ -113,6 +122,8 @@ async function loadTicket(id: number): Promise<{ ticket: LoadedTicket | null; de
         referredBy: null, selfReferralFlag: false, selfReferralReason: null,
         refundStatus: 'none', refundAmountGhs: null, refundReason: null, refundedAt: null,
         source: null, campaign: null,
+        qaChecklist: null, qaSignedOffAt: null, submittedAt: null, submittedBy: null,
+        reviewedBy: null, reviewedAt: null, reviewNote: null, reviewRound: 1,
       } as LoadedTicket,
     }
   }
@@ -201,6 +212,26 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (!isTicketStatus(body.status)) return NextResponse.json({ error: 'Choose a valid status.' }, { status: 400 })
       if (principal === 'specialist' && /paid|cancel/i.test(body.status)) {
         return NextResponse.json({ error: 'Only an admin can mark a ticket paid or cancelled.' }, { status: 403 })
+      }
+      if (body.status === 'In review' && ticket.status !== 'In review') {
+        return NextResponse.json({ error: 'Use “Submit for review” in the Deliverables panel — it checks the QA gate and attached files.' }, { status: 400 })
+      }
+      if (body.status === 'Approved' && ticket.status !== 'Approved') {
+        return NextResponse.json({ error: 'Use Approve in the Deliverables panel so the review rules and audit trail apply.' }, { status: 400 })
+      }
+      // Delivery gate (same rule as the legacy submissions route): QA complete
+      // + signed off, and approved deliverables where the review flow is used.
+      if (body.status === 'Delivered' && ticket.status !== 'Delivered') {
+        const missingQa = ticket.qaChecklist ? missingQaChecks(ticket.qaChecklist) : []
+        if (!ticket.qaSignedOffAt && ticket.qaChecklist) missingQa.push('Quality assurance sign-off')
+        if (missingQa.length) {
+          return NextResponse.json({ error: `Complete the quality-assurance checklist before delivery: ${missingQa.join(', ')}.` }, { status: 400 })
+        }
+        const [dvCount] = await db.select({ id: deliverableFiles.id }).from(deliverableFiles)
+          .where(and(eq(deliverableFiles.submissionId, id), inArray(deliverableFiles.status, ['draft', 'submitted', 'approved']))).limit(1)
+        if (dvCount && ticket.status !== 'Approved') {
+          return NextResponse.json({ error: 'Approve the submitted deliverables before marking this ticket delivered.' }, { status: 400 })
+        }
       }
       if (body.status !== ticket.status) {
         updates.status = body.status

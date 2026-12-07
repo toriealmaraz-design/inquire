@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { submissions } from '@/lib/db/schema'
+import { deliverableFiles, submissions } from '@/lib/db/schema'
+import { asc, eq } from 'drizzle-orm'
 import { briefTitle, normTicket, TICKET_RE } from '@/lib/fields'
 import { completionWindow, MAX_REVISIONS, parseFileLinks, scopeSummaryFor } from '@/components/intake/trust-terms'
 
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
   const ticketId = raw[0].toUpperCase()
   const [row] = await db
     .select({
+      id: submissions.id,
       ticketId: submissions.ticketId,
       serviceType: submissions.serviceType,
       title: submissions.title,
@@ -44,6 +46,19 @@ export async function GET(request: Request) {
   if (!row) return NextResponse.json({ found: false, ticketId })
 
   const status = row.paidAt ? 'Paid and completed' : row.status || 'Pending Quote'
+  const delivered = Boolean(row.paidAt) || /delivered|complete|paid/i.test(row.status || '')
+  const approved = row.status === 'Approved'
+  // File links are exposed only after approval/delivery — never pre-delivery.
+  const deliverables = approved || delivered
+    ? (await db.select({
+        id: deliverableFiles.id, name: deliverableFiles.originalName, sizeBytes: deliverableFiles.sizeBytes,
+        kind: deliverableFiles.kind, versionRound: deliverableFiles.versionRound, status: deliverableFiles.status,
+      }).from(deliverableFiles)
+        .where(eq(deliverableFiles.submissionId, row.id))
+        .orderBy(asc(deliverableFiles.versionRound), asc(deliverableFiles.createdAt)))
+        .filter((f) => f.status === 'approved')
+        .map((f) => ({ id: f.id, name: f.name, sizeBytes: Number(f.sizeBytes || 0), kind: f.kind, versionRound: f.versionRound }))
+    : []
   const revisionCount = Math.min(MAX_REVISIONS, Math.max(0, Number(row.revisionCount ?? 0)))
   const handoffNote = typeof row.handoffNote === 'string' ? row.handoffNote.trim().slice(0, 2000) || null : null
 
@@ -56,14 +71,15 @@ export async function GET(request: Request) {
     createdAt: row.createdAt,
     revisionCount,
     maxRevisions: MAX_REVISIONS,
-    delivered: Boolean(row.paidAt) || /delivered|complete|paid/i.test(row.status || ''),
+    delivered,
     clientSignoffAt: asIso(row.clientSignoffAt),
     commissionStatus: row.commissionStatus === 'AVAILABLE' ? 'AVAILABLE' : 'PENDING',
     scope: row.scope ?? null,
     urgency: row.urgency ?? null,
     scopeSummary: scopeSummaryFor(row),
-    fileUrls: row.fileUrls ?? null,
-    fileLinks: parseFileLinks(row.fileUrls),
+    fileUrls: delivered ? (row.fileUrls ?? null) : null,
+    fileLinks: delivered ? parseFileLinks(row.fileUrls) : [],
+    deliverables,
     completionWindow: completionWindow(row.urgency),
     handoffNote,
     handoffAt: asIso(row.handoffAt),
