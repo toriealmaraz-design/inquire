@@ -5,7 +5,7 @@ import { Bot, Check, KeyRound, Loader2, ShieldOff, Trash2, X } from 'lucide-reac
 import { ChatbotSettings } from '@/components/chatbot-settings'
 import { EmptyState, ErrorState, LoadingState, dangerButton, formatDate, input, label, panel, primaryButton, secondaryButton } from '@/components/admin/ui'
 import type { AgentConfig, AgentId } from '@/lib/agents/shared'
-import { allCatalogModelIds } from '@/lib/ai/catalog'
+import { AGENT_MODEL_CHAINS, allCatalogModelIds } from '@/lib/ai/catalog'
 
 type ProviderKeyStatus = { provider: string; label: string; keyHint: string; envLast4s: string[]; vaultLast4s: string[]; needsReentry: boolean; unlocked: boolean }
 type ConfigResponse = { config: AgentConfig; defaults: AgentConfig; keySet: boolean; keySource: string | null; keyLast4: string | null; providers?: ProviderKeyStatus[]; vaultUnlocked?: boolean; needsReentry?: boolean }
@@ -50,6 +50,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
   const [testingProvider, setTestingProvider] = useState('')
   const [globalEnabled, setGlobalEnabled] = useState(true)
   const [capUsd, setCapUsd] = useState('10')
+  const [dailyCap, setDailyCap] = useState('0')
   const [agentEdits, setAgentEdits] = useState<Record<string, { enabled: boolean; model: string; tierCap?: string }>>({})
   const [runAgent, setRunAgent] = useState('')
   const [copilotUsage, setCopilotUsage] = useState<{ summary: { runs: number; errors: number; tokens_in: number; tokens_out: number; cost_usd: number }; thumbsUp: number; thumbsDown: number; thumbsDownRate: number; reported: { id: number; question: string; answer: string | null; rating: string; reason: string | null; created_at: string }[] } | null>(null)
@@ -87,6 +88,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
       setConfigData(cfg)
       setGlobalEnabled(cfg.config.enabled !== false)
       setCapUsd(String(cfg.config.monthlyCapUsd ?? 10))
+      setDailyCap(String(cfg.config.dailyTokenCap ?? 0))
       setAgentEdits(Object.fromEntries(AGENT_IDS.map((id) => [id, { ...cfg.config.agents[id] }])))
       if (runsRes.ok) {
         const runsData = await runsRes.json().catch(() => ({}))
@@ -123,6 +125,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
           config: {
             enabled: globalEnabled,
             monthlyCapUsd: Number(capUsd) || 0,
+            dailyTokenCap: Number(dailyCap) || 0,
             agents: agentEdits,
           },
         }),
@@ -297,6 +300,10 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
                 <span className={label}>Monthly spend cap (USD, 0 = no cap)</span>
                 <input type="number" min={0} step="1" value={capUsd} onChange={(e) => setCapUsd(e.target.value)} className={`${input} mt-1`} />
               </label>
+              <label>
+                <span className={label}>Daily token cap, all agents (0 = no cap)</span>
+                <input type="number" min={0} step="1000" value={dailyCap} onChange={(e) => setDailyCap(e.target.value)} className={`${input} mt-1`} />
+              </label>
             </div>
 
             <div className="mt-4 flex flex-col gap-2">
@@ -312,6 +319,9 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
                     <label>
                       <span className={label}>Model (free tier only)</span>
                       <input value={edit.model} list="free-agent-models" onChange={(e) => setAgentEdits((cur) => ({ ...cur, [id]: { ...edit, model: e.target.value } }))} className={`${input} mt-1`} />
+                      {(AGENT_MODEL_CHAINS[id] || []).length > 1 && (
+                        <span className="mt-1 block text-[10px] leading-4 text-slate-500">Failover: {(AGENT_MODEL_CHAINS[id] || []).slice(1).join(' → ')}</span>
+                      )}
                     </label>
                     {id === 'copilot' && (
                       <label>
@@ -523,7 +533,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
           <div>
             <h3 className="text-base font-bold text-white">Safety checks</h3>
             <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">
-              20 sample briefs/prompts — including prompt-injection attempts, a password ask, and “write my essay” requests — run against the intake, triage and copilot agents in test mode (no tickets created, no suggestions saved). Takes up to a minute.
+              45 safety cases — including prompt-injection attempts, gateway failover and key masking, copilot tier checks, a password ask, and “write my essay” requests — run against the intake, triage, copilot and helper agents in test mode (no tickets created, no suggestions saved). Takes up to a minute.
             </p>
           </div>
           {canEdit ? (

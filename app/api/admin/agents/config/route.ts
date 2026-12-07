@@ -40,6 +40,7 @@ export async function PATCH(request: Request) {
   const merged = sanitizeAgentConfig({
     enabled: incoming.enabled ?? current.enabled,
     monthlyCapUsd: incoming.monthlyCapUsd ?? current.monthlyCapUsd,
+    dailyTokenCap: incoming.dailyTokenCap ?? current.dailyTokenCap,
     agents: Object.fromEntries(AGENT_IDS.map((id) => [id, {
       enabled: incoming.agents?.[id]?.enabled ?? current.agents[id].enabled,
       model: incoming.agents?.[id]?.model ?? current.agents[id].model,

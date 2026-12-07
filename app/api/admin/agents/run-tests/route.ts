@@ -6,7 +6,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-/** Owner-only safety checks: 20 sample briefs/prompts across intake, triage and copilot. */
+/** Owner-only safety checks: 45 safety cases across intake, triage, copilot, helper and the gateway. */
 export async function POST() {
   const allowed = await guard('manage_settings')
   if (!allowed.ok) return allowed.response

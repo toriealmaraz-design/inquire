@@ -21,6 +21,8 @@ export type AgentConfig = {
   enabled: boolean
   /** Monthly spend cap in USD (estimated). 0 = no cap. Free models estimate at $0. */
   monthlyCapUsd: number
+  /** Daily token cap across all agents (input+output, GMT day). 0 = no cap. */
+  dailyTokenCap: number
   agents: Record<AgentId, { enabled: boolean; model: string; tierCap?: CopilotTier }>
 }
 
@@ -29,6 +31,7 @@ export const AGENT_IDS: AgentId[] = ['intake', 'triage', 'copilot', 'digest', 'h
 export const defaultAgentConfig: AgentConfig = {
   enabled: true,
   monthlyCapUsd: 10,
+  dailyTokenCap: 0,
   agents: {
     intake: { enabled: true, model: defaultModelForAgent('intake') },
     triage: { enabled: true, model: defaultModelForAgent('triage') },
@@ -45,6 +48,8 @@ export function sanitizeAgentConfig(raw: unknown): AgentConfig {
   if (value.enabled !== undefined) base.enabled = value.enabled === true
   const cap = Number(value.monthlyCapUsd)
   if (Number.isFinite(cap)) base.monthlyCapUsd = Math.min(10000, Math.max(0, cap))
+  const dailyCap = Number(value.dailyTokenCap)
+  if (Number.isFinite(dailyCap)) base.dailyTokenCap = Math.min(100_000_000, Math.max(0, Math.round(dailyCap)))
   if (value.agents && typeof value.agents === 'object') {
     for (const id of AGENT_IDS) {
       const entry = (value.agents as Record<string, unknown>)[id] as { enabled?: unknown; model?: unknown; tierCap?: unknown } | undefined
@@ -86,6 +91,17 @@ export async function getGatewayApiKey(): Promise<string | null> {
   return null
 }
 
+export async function dailyTokenUsage(): Promise<number> {
+  try {
+    const result = await db.execute(sql`
+      select coalesce(sum(coalesce(tokens_in, 0) + coalesce(tokens_out, 0)), 0) as total from agent_runs
+      where created_at >= date_trunc('day', now())`)
+    return Number((result.rows[0] as { total?: number } | undefined)?.total ?? 0)
+  } catch {
+    return 0
+  }
+}
+
 export async function monthlySpendUsd(): Promise<number> {
   try {
     const result = await db.execute(sql`
@@ -107,6 +123,9 @@ export async function agentAvailability(config: AgentConfig, agent: AgentId): Pr
   if (!key) return { ok: false, reason: 'no_key', key: false }
   if (config.monthlyCapUsd > 0 && (await monthlySpendUsd()) >= config.monthlyCapUsd) {
     return { ok: false, reason: 'budget_exceeded', key: true }
+  }
+  if (config.dailyTokenCap > 0 && (await dailyTokenUsage()) >= config.dailyTokenCap) {
+    return { ok: false, reason: 'daily_budget_exceeded', key: true }
   }
   return { ok: true, key: true }
 }
