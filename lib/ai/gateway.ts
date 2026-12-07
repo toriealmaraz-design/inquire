@@ -1,4 +1,3 @@
-import { createCerebras } from '@ai-sdk/cerebras'
 import { createGoogle } from '@ai-sdk/google'
 import { createGroq } from '@ai-sdk/groq'
 import { createMistral } from '@ai-sdk/mistral'
@@ -23,8 +22,6 @@ function createProviderModel(provider: AiProviderId, modelId: string, apiKey: st
       return createGoogle({ apiKey })(modelId) as unknown as LanguageModel
     case 'groq':
       return createGroq({ apiKey })(modelId) as unknown as LanguageModel
-    case 'cerebras':
-      return createCerebras({ apiKey })(modelId) as unknown as LanguageModel
     case 'mistral':
       return createMistral({ apiKey })(modelId) as unknown as LanguageModel
     case 'openrouter':

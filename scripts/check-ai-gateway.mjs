@@ -19,14 +19,14 @@ const { AI_PROVIDERS, AGENT_MODEL_CHAINS, allCatalogModelIds, defaultModelFor, i
 const { encryptSecret, decryptSecret, vaultUnlocked } = await import('../lib/ai/crypto.ts')
 
 // --- catalog integrity ---
-check(AI_PROVIDERS.length === 6, `expected 6 providers, got ${AI_PROVIDERS.length}`)
+check(AI_PROVIDERS.length === 5, `expected 5 providers (Cerebras excluded: no permanent free tier), got ${AI_PROVIDERS.length}`)
 check(new Set(AI_PROVIDERS.map((p) => p.id)).size === AI_PROVIDERS.length, 'duplicate provider ids')
 for (const p of AI_PROVIDERS) {
   check(p.freeModels.length > 0, `${p.id} has no catalogued free models`)
   check(isFreeModel(defaultModelFor(p.id)), `${p.id} default model is not free: ${defaultModelFor(p.id)}`)
   for (const m of p.freeModels) {
     check(isFreeModel(`${p.id}/${m.id}`), `catalogued model must pass isFreeModel: ${p.id}/${m.id}`)
-    if (p.id === 'openrouter') check(m.id.endsWith(':free'), `openrouter catalog id must end :free — ${m.id}`)
+    if (p.id === 'openrouter') check(m.id === 'free' || m.id.endsWith(':free'), `openrouter catalog id must be :free or the free router — ${m.id}`)
   }
 }
 for (const agent of ['intake', 'triage', 'copilot', 'digest', 'helper']) {
@@ -40,18 +40,24 @@ check(allCatalogModelIds().every((id) => isFreeModel(id)), 'every catalogued ful
 
 // --- zero-cost gate ---
 const FREE_YES = [
-  'groq/llama-3.3-70b-versatile',
-  'google/gemini-2.5-flash',
-  'openrouter/meta-llama/llama-3.3-70b-instruct:free',
+  'groq/openai/gpt-oss-120b',
+  'google/gemini-3.5-flash-lite',
+  'google/gemini-3.6-flash',
+  'openrouter/google/gemma-4-31b-it:free',
   'openrouter/some/new-model:free',
-  'nvidia/meta/llama-3.3-70b-instruct',
-  'mistral/mistral-small-latest',
+  'openrouter/free',
+  'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
+  'mistral/mistral-small-2603',
 ]
 const FREE_NO = [
   'openai/gpt-5',
   'anthropic/claude-sonnet-4-5',
-  'google/gemini-3.6-flash',
   'groq/llama-3.3-70b-versatile-extra',
+  'google/gemini-2.5-flash',
+  'google/gemini-2.0-flash',
+  'groq/llama-3.3-70b-versatile',
+  'cerebras/llama-3.3-70b',
+  'nvidia/meta/llama-3.3-70b-instruct',
   'openrouter/openai/gpt-4o',
   'openrouter/meta-llama/llama-3.3-70b-instruct',
   'cerebras/llama-3.3-70b-paid',

@@ -7,7 +7,7 @@ order: 16
 
 # AI agents & the free gateway
 
-All AI features run through one gateway on **free tiers only** (GHS 0): Google AI Studio, Groq, Cerebras, Mistral, OpenRouter (`:free` models only) and NVIDIA NIM. Keys are saved per provider in the Agents tab (encrypted, last-4 shown) or supplied as server env vars; see **Settings reference → AI keys**.
+All AI features run through one gateway on **free tiers only** (GHS 0): Google AI Studio, Groq, Mistral, OpenRouter (`:free` models only) and NVIDIA NIM. (Cerebras is excluded: it now offers only card-gated trial credits, not a free tier.) Keys are saved per provider in the Agents tab (encrypted, last-4 shown) or supplied as server env vars; see **Settings reference → AI keys**.
 
 ## The agents
 

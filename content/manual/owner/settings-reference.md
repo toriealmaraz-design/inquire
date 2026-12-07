@@ -27,7 +27,7 @@ Settings → Pricing & alerts (owner/admin). One line per setting:
 - **Max specialist rate per person (% of price)** — cap for default fee suggestions (default 70).
 - **Upline override** — 15%-of-margin second-level commission; off by default (regulatory caution).
 
-Agents tab settings (separate): AI provider keys (owner only — Google AI Studio, Groq, Cerebras, Mistral, OpenRouter, NVIDIA), global kill switch, monthly spend cap (USD), per-agent on/off + model, and the copilot tier cap.
+Agents tab settings (separate): AI provider keys (owner only — Google AI Studio, Groq, Mistral, OpenRouter, NVIDIA), global kill switch, monthly spend cap (USD), per-agent on/off + model, and the copilot tier cap.
 
 ## AI keys and free models
 

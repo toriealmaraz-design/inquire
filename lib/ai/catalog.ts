@@ -1,12 +1,23 @@
 /**
  * Free-tier AI provider catalog — the single source of truth for which
  * models the platform may use. Hard rule: GHS/USD 0 spend. Every model id
- * here must be on a provider's free tier; anything else is refused at
- * config-save time (sanitizeAgentConfig) and again at gateway resolution.
- * OpenRouter is the exception by construction: only `:free` ids pass.
+ * here must be served free by its provider (verified against provider
+ * docs/model pages, Dec 2026); anything else is refused at config-save
+ * time (sanitizeAgentConfig) and again at gateway resolution.
+ * OpenRouter: only `:free` ids (and its `free` router alias) pass.
  * Model ids are `provider/model` (provider = first segment).
+ *
+ * Availability notes (Dec 2026):
+ *  - Google: gemini-2.5-flash retired for new users (routes to
+ *    gemini-3.5-flash-lite); 2.0 family shut down.
+ *  - Groq free plan: GPT-OSS + Qwen only (Llama models moved to paid/
+ *    enterprise; Gemma/Kimi removed).
+ *  - Cerebras: NO permanent free tier (trial credits + card required) —
+ *    deliberately excluded.
+ *  - Mistral: API "Free mode" with a shared monthly allowance.
+ *  - NVIDIA: only models marked "Free Endpoint" on build.nvidia.com.
  */
-export type AiProviderId = 'google' | 'groq' | 'cerebras' | 'mistral' | 'openrouter' | 'nvidia'
+export type AiProviderId = 'google' | 'groq' | 'mistral' | 'openrouter' | 'nvidia'
 
 export interface AiModelInfo {
   id: string
@@ -20,7 +31,7 @@ export interface AiProviderInfo {
   keyHint: string
   /** Env vars (comma-separated pools allowed) read as fallback keys. */
   envVars: string[]
-  /** Catalogued free-tier models (OpenRouter: representative `:free` ids). */
+  /** Catalogued free-tier models (OpenRouter: current `:free` chat ids). */
   freeModels: AiModelInfo[]
   defaultModel: string
 }
@@ -32,73 +43,64 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     keyHint: 'Free key from aistudio.google.com → “Get API key”.',
     envVars: ['AI_KEYS_GOOGLE', 'GOOGLE_GENERATIVE_AI_API_KEY', 'GOOGLE_API_KEY'],
     freeModels: [
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-      { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
-      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
-      { id: 'gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
+      { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite' },
+      { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash' },
+      { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
     ],
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
   },
   {
     id: 'groq',
     label: 'Groq',
-    keyHint: 'Free key from console.groq.com → API Keys.',
+    keyHint: 'Free key from console.groq.com → API Keys. Free plan limits are tight (GPT-OSS/Qwen models).',
     envVars: ['AI_KEYS_GROQ', 'GROQ_API_KEY'],
     freeModels: [
-      { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B Versatile' },
-      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant' },
-      { id: 'gemma2-9b-it', label: 'Gemma 2 9B' },
-      { id: 'moonshotai/kimi-k2-instruct', label: 'Kimi K2 Instruct' },
+      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B' },
+      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B' },
+      { id: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B' },
     ],
-    defaultModel: 'llama-3.3-70b-versatile',
-  },
-  {
-    id: 'cerebras',
-    label: 'Cerebras',
-    keyHint: 'Free key from cloud.cerebras.ai → API Keys.',
-    envVars: ['AI_KEYS_CEREBRAS', 'CEREBRAS_API_KEY'],
-    freeModels: [
-      { id: 'llama-3.3-70b', label: 'Llama 3.3 70B' },
-      { id: 'llama3.1-8b', label: 'Llama 3.1 8B' },
-    ],
-    defaultModel: 'llama-3.3-70b',
+    defaultModel: 'openai/gpt-oss-120b',
   },
   {
     id: 'mistral',
     label: 'Mistral',
-    keyHint: 'Free-tier key from console.mistral.ai (La Plateforme).',
+    keyHint: 'Free-mode key from console.mistral.ai (shared monthly allowance; prompts may train unless opted out).',
     envVars: ['AI_KEYS_MISTRAL', 'MISTRAL_API_KEY'],
     freeModels: [
-      { id: 'mistral-small-latest', label: 'Mistral Small' },
-      { id: 'open-mistral-nemo', label: 'Mistral Nemo (open)' },
-      { id: 'codestral-latest', label: 'Codestral' },
+      { id: 'mistral-small-2603', label: 'Mistral Small 4' },
+      { id: 'ministral-14b-2512', label: 'Ministral 3 14B' },
+      { id: 'mistral-medium-3-5', label: 'Mistral Medium 3.5' },
     ],
-    defaultModel: 'mistral-small-latest',
+    defaultModel: 'mistral-small-2603',
   },
   {
     id: 'openrouter',
     label: 'OpenRouter',
-    keyHint: 'Free key from openrouter.ai. Only models ending in “:free” are accepted.',
+    keyHint: 'Free key from openrouter.ai. Only models ending in “:free” (or the free router) are accepted; 50 free requests/day without purchased credits.',
     envVars: ['AI_KEYS_OPENROUTER', 'OPENROUTER_API_KEY'],
     freeModels: [
-      { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B (free)' },
-      { id: 'google/gemini-2.0-flash-exp:free', label: 'Gemini 2.0 Flash Experimental (free)' },
-      { id: 'deepseek/deepseek-chat-v3-0324:free', label: 'DeepSeek V3 (free)' },
-      { id: 'mistralai/mistral-small-3.1-24b-instruct:free', label: 'Mistral Small 3.1 (free)' },
+      { id: 'google/gemma-4-31b-it:free', label: 'Gemma 4 31B (free)' },
+      { id: 'google/gemma-4-26b-a4b-it:free', label: 'Gemma 4 26B A4B (free)' },
+      { id: 'nvidia/nemotron-3.5-lightning:free', label: 'Nemotron 3.5 Lightning (free)' },
+      { id: 'scaledown/toolcall:free', label: 'ScaleDown Toolcall (free)' },
+      { id: 'recursive/flint-v1.1:free', label: 'Flint 1.1 (free)' },
+      { id: 'free', label: 'Free Models Router (auto-select)' },
     ],
-    defaultModel: 'meta-llama/llama-3.3-70b-instruct:free',
+    defaultModel: 'google/gemma-4-31b-it:free',
   },
   {
     id: 'nvidia',
     label: 'NVIDIA NIM',
-    keyHint: 'Free key from build.nvidia.com (select a model → “Get API Key”).',
+    keyHint: 'Free key from build.nvidia.com (select a “Free Endpoint” model → “Get API Key”).',
     envVars: ['AI_KEYS_NVIDIA', 'NVIDIA_API_KEY'],
     freeModels: [
-      { id: 'meta/llama-3.3-70b-instruct', label: 'Llama 3.3 70B Instruct' },
-      { id: 'meta/llama-3.1-8b-instruct', label: 'Llama 3.1 8B Instruct' },
-      { id: 'microsoft/phi-4-mini-instruct', label: 'Phi 4 Mini Instruct' },
+      { id: 'nvidia/nemotron-3.5-lightning-30b-a3b', label: 'Nemotron 3.5 Lightning 30B' },
+      { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra 550B' },
+      { id: 'z-ai/glm-5.3-flash', label: 'GLM 5.3 Flash' },
+      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B' },
     ],
-    defaultModel: 'meta/llama-3.3-70b-instruct',
+    defaultModel: 'nvidia/nemotron-3.5-lightning-30b-a3b',
   },
 ]
 
@@ -121,13 +123,14 @@ export function parseModelId(modelId: string): { provider: AiProviderId; model: 
 
 /**
  * The zero-cost gate: a model may run only if it is a catalogued free-tier
- * model for its provider, or an OpenRouter `:free` id. Everything else
- * (paid ids, legacy gateway ids, typos) is refused.
+ * model for its provider, or an OpenRouter `:free` id / the `free` router.
+ * Everything else (paid ids, retired ids, legacy gateway ids, typos) is
+ * refused.
  */
 export function isFreeModel(modelId: string): boolean {
   const parsed = parseModelId(modelId)
   if (!parsed) return false
-  if (parsed.provider === 'openrouter') return parsed.model.endsWith(':free')
+  if (parsed.provider === 'openrouter') return parsed.model === 'free' || parsed.model.endsWith(':free')
   return providerInfo(parsed.provider)!.freeModels.some((m) => m.id === parsed.model)
 }
 
@@ -143,37 +146,37 @@ export function defaultModelFor(provider: AiProviderId): string {
  */
 export const AGENT_MODEL_CHAINS: Record<string, string[]> = {
   intake: [
-    'groq/llama-3.3-70b-versatile',
-    'google/gemini-2.5-flash-lite',
-    'openrouter/meta-llama/llama-3.3-70b-instruct:free',
-    'cerebras/llama-3.3-70b',
+    'groq/openai/gpt-oss-120b',
+    'google/gemini-3.5-flash-lite',
+    'openrouter/google/gemma-4-26b-a4b-it:free',
+    'nvidia/z-ai/glm-5.3-flash',
   ],
   triage: [
-    'google/gemini-2.5-flash-lite',
-    'groq/llama-3.3-70b-versatile',
-    'groq/llama-3.1-8b-instant',
-    'openrouter/deepseek/deepseek-chat-v3-0324:free',
+    'google/gemini-3.1-flash-lite',
+    'groq/openai/gpt-oss-20b',
+    'groq/openai/gpt-oss-120b',
+    'openrouter/nvidia/nemotron-3.5-lightning:free',
   ],
   copilot: [
-    'google/gemini-2.5-flash',
-    'groq/llama-3.3-70b-versatile',
-    'cerebras/llama-3.3-70b',
-    'openrouter/google/gemini-2.0-flash-exp:free',
+    'google/gemini-3.6-flash',
+    'groq/openai/gpt-oss-120b',
+    'openrouter/google/gemma-4-31b-it:free',
+    'google/gemini-3.5-flash-lite',
   ],
   digest: [
-    'cerebras/llama-3.3-70b',
-    'groq/llama-3.3-70b-versatile',
-    'google/gemini-2.5-flash-lite',
+    'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
+    'groq/openai/gpt-oss-20b',
+    'google/gemini-3.5-flash-lite',
   ],
   helper: [
-    'groq/llama-3.1-8b-instant',
-    'google/gemini-2.5-flash-lite',
-    'cerebras/llama3.1-8b',
+    'groq/openai/gpt-oss-20b',
+    'google/gemini-3.5-flash-lite',
+    'openrouter/scaledown/toolcall:free',
   ],
 }
 
 export function defaultModelForAgent(agentId: string): string {
-  return AGENT_MODEL_CHAINS[agentId]?.[0] || 'groq/llama-3.3-70b-versatile'
+  return AGENT_MODEL_CHAINS[agentId]?.[0] || 'groq/openai/gpt-oss-120b'
 }
 
 /** Every catalogued full model id (for pickers/datalists), OpenRouter `:free` ids included. */
