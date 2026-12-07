@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
+import { isAgentRole, isOwnerRole } from '@/lib/authz'
 import { audit } from '@/lib/audit'
 import { notifyUsers } from '@/lib/notify'
 import { isModeStatus, recomputeAccess, type ModeStatus } from '@/lib/modes'
@@ -22,7 +23,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const id = Number((await context.params).id)
   if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid user.' }, { status: 400 })
-  const actorIsOwner = me.role === 'super_admin'
+  const actorIsOwner = isOwnerRole(me.role)
   if (id === me.id && !actorIsOwner) return NextResponse.json({ error: 'You cannot change your own modes or rates here.' }, { status: 400 })
 
   const body = await request.json().catch(() => null)
@@ -33,7 +34,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const [target] = await db.select().from(users).where(eq(users.id, id)).limit(1)
   if (!target) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
-  if (target.role === 'super_admin' && !actorIsOwner) {
+  if (isOwnerRole(target.role) && !actorIsOwner) {
     return NextResponse.json({ error: 'The owner account cannot be changed here.' }, { status: 403 })
   }
 
@@ -52,7 +53,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (action === 'pause_account') {
       if (!reason) return NextResponse.json({ error: 'Give a reason for pausing this account.' }, { status: 400 })
       if (target.status !== 'active') return NextResponse.json({ error: 'Only an active account can be paused.' }, { status: 409 })
-      if (target.role === 'super_admin') {
+      if (isOwnerRole(target.role)) {
         const active = await db.select({ id: users.id, status: users.status }).from(users).where(eq(users.role, 'super_admin'))
         const activeCount = active.filter((u) => u.status === 'active').length
         if (activeCount <= 1) return NextResponse.json({ error: 'Cannot pause the last active Owner.' }, { status: 400 })
@@ -155,7 +156,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     await notifyUsers([id], {
       title: notify.title,
       body: notify.body,
-      url: derived?.role === 'agent' ? '/agent/dashboard' : '/dashboard',
+      url: isAgentRole(derived?.role) ? '/agent/dashboard' : '/dashboard',
       tag: 'application',
     })
   }

@@ -4,7 +4,7 @@ import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/lib/db'
 import { complaints, users } from '@/lib/db/schema'
 import { ADMIN_ROLES, getStaffUser } from '@/lib/auth'
-import { can } from '@/lib/authz'
+import { can, isOwnerRole } from '@/lib/authz'
 import { sendPush } from '@/lib/push'
 import { COMPLAINT_CATEGORIES } from '@/lib/fields'
 
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     .limit(200)
   // Anonymous complaints hide the author from everyone except the super admin
   const out = rows.map((r) =>
-    r.anonymous && !mine && user.role !== 'super_admin' ? { ...r, authorName: 'Anonymous', authorRole: null, userId: null } : r
+    r.anonymous && !mine && !isOwnerRole(user.role) ? { ...r, authorName: 'Anonymous', authorRole: null, userId: null } : r
   )
   return NextResponse.json(out)
 }

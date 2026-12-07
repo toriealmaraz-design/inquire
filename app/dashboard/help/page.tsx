@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getPageUser } from '@/lib/auth'
+import { isOwnerRole } from '@/lib/authz'
 import { audienceForRole } from '@/lib/manual-md'
 import { HelpCenterClient } from './client'
 
@@ -13,7 +14,7 @@ export default async function HelpCenterPage({ searchParams }: { searchParams: P
   return (
     <HelpCenterClient
       audience={audienceForRole(user.role)}
-      canSetup={user.role === 'super_admin'}
+      canSetup={isOwnerRole(user.role)}
       initialSlug={params.slug || 'quick-start'}
     />
   )

@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { settings } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
+import { hasGranular, loadEffectivePermissions } from '@/lib/authz-db'
 import { audit } from '@/lib/audit'
 import { defaultPricingConfig, loadPricingConfig, sanitizePricingConfig } from '@/lib/quote'
 import { defaultNotificationConfig, loadNotificationConfig, sanitizeNotificationConfig } from '@/lib/notifications'
@@ -40,7 +41,18 @@ export async function PATCH(request: Request) {
     updates.notificationConfig = sanitizeNotificationConfig(body.notificationConfig)
   }
   if (body.operationsConfig !== undefined) {
-    updates.operationsConfig = sanitizeOperationsConfig(body.operationsConfig)
+    const operations = sanitizeOperationsConfig(body.operationsConfig)
+    const perms = await loadEffectivePermissions(user.id, user.role)
+    if (perms) {
+      const current = await loadOperationsConfig()
+      if (operations.anonymizeClosedAfterMonths !== current.anonymizeClosedAfterMonths && !hasGranular(perms, 'settings.retention')) {
+        return NextResponse.json({ error: 'Your role does not allow this action.' }, { status: 403 })
+      }
+      if ((operations.rolesEngineEnabled !== current.rolesEngineEnabled || operations.laneLeadScoped !== current.laneLeadScoped) && !hasGranular(perms, 'settings.roles')) {
+        return NextResponse.json({ error: 'Only the owner can change role engine settings.' }, { status: 403 })
+      }
+    }
+    updates.operationsConfig = operations
   }
   if (Object.keys(updates).length === 1) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 })
 

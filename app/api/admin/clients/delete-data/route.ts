@@ -3,6 +3,7 @@ import { inArray } from 'drizzle-orm'
 import { pool, db } from '@/lib/db'
 import { submissions, ticketRatings } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
+import { hasGranular, loadEffectivePermissions } from '@/lib/authz-db'
 import { audit } from '@/lib/audit'
 
 export const runtime = 'nodejs'
@@ -18,6 +19,10 @@ export async function POST(request: Request) {
   const allowed = await guard('manage_tickets')
   if (!allowed.ok) return allowed.response
   const { user } = allowed
+  const perms = await loadEffectivePermissions(user.id, user.role)
+  if (perms && !hasGranular(perms, 'clients.delete_data')) {
+    return NextResponse.json({ error: 'Your role does not allow this action.' }, { status: 403 })
+  }
 
   const body = await request.json().catch(() => null)
   const clientCode = typeof body?.clientCode === 'string' ? body.clientCode.trim().toUpperCase() : ''

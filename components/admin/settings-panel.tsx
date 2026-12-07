@@ -171,6 +171,14 @@ export function SettingsPanel() {
                 <input type="number" min={1} max={60} step={1} value={operations?.anonymizeClosedAfterMonths ?? 12} onChange={(event) => operations && setOperations({ ...operations, anonymizeClosedAfterMonths: Number(event.target.value) })} className={`${input} mt-1`} />
                 <span className="mt-1 block text-[11px] leading-4 text-slate-500">Applied by the weekly cleanup: contact and brief text are removed, totals are kept.</span>
               </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-slate-200 sm:col-span-2">
+                <input type="checkbox" checked={operations?.rolesEngineEnabled === true} onChange={(event) => operations && setOperations({ ...operations, rolesEngineEnabled: event.target.checked })} className="size-4 accent-cyan-400" />
+                <span>Data-driven role engine (roles/capabilities from the database). Leave off until the matrix comparison shows no unexpected differences.</span>
+              </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-slate-200 sm:col-span-2">
+                <input type="checkbox" checked={operations?.laneLeadScoped === true} onChange={(event) => operations && setOperations({ ...operations, laneLeadScoped: event.target.checked })} className="size-4 accent-cyan-400" />
+                <span>Lane leads use lane-scoped roles (instead of full Admin) when the role engine is on.</span>
+              </label>
               <label>
                 <span className={label}>Max referrer commission per person (%)</span>
                 <input type="number" min={0} max={100} step={1} value={operations?.commissionRateMaxPercent ?? 25} onChange={(event) => operations && setOperations({ ...operations, commissionRateMaxPercent: Number(event.target.value) })} className={`${input} mt-1`} />

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { announcements, complaints, conversations, messages, pushSubscriptions, submissions, uploads, users } from '@/lib/db/schema'
-import { getStaffUser } from '@/lib/auth'
+import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 
 export const runtime = 'nodejs'
@@ -16,8 +16,9 @@ const KINDS: Kind[] = ['brief', 'conversation', 'message', 'upload', 'user', 'an
  * to the deleted records so the browser (signed in as super admin) can remove them.
  */
 export async function POST(request: Request) {
-  const me = await getStaffUser()
-  if (!me || me.role !== 'super_admin') return NextResponse.json({ error: 'Only the super admin can delete.' }, { status: 403 })
+  const allowed = await guard('delete_data')
+  if (!allowed.ok) return allowed.response
+  const me = allowed.user
 
   const body = await request.json().catch(() => null)
   const type = body?.type as Kind

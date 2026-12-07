@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { getStaffUser, isAdmin } from '@/lib/auth'
+import { getStaffUser } from '@/lib/auth'
+import { isOwnerRole, isStaffRole } from '@/lib/authz'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
     order by paid_jobs desc, earned desc, referrals desc, u.name asc
   `)
 
-  const admin = isAdmin(user.role)
+  const admin = isStaffRole(user.role)
   const board = (rows as Row[]).map((r, i) => ({
     rank: i + 1,
     id: r.id,
@@ -58,5 +59,5 @@ export async function GET(request: Request) {
     isMe: r.id === user.id,
   }))
 
-  return NextResponse.json({ period: all ? 'all' : 'month', board, canPromote: user.role === 'super_admin' })
+  return NextResponse.json({ period: all ? 'all' : 'month', board, canPromote: isOwnerRole(user.role) })
 }

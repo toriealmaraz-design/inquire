@@ -3,8 +3,8 @@ import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/lib/db'
 import { settings, submissions, users } from '@/lib/db/schema'
-import { ADMIN_ROLES, CHAT_ROLES, getStaffUser, isAdmin } from '@/lib/auth'
-import { can, principalOf } from '@/lib/authz'
+import { ADMIN_ROLES, CHAT_ROLES, getStaffUser } from '@/lib/auth'
+import { can, isOwnerRole, isStaffRole, principalOf } from '@/lib/authz'
 import { audit } from '@/lib/audit'
 import { briefTitle, fieldLabel } from '@/lib/fields'
 import { OVERRIDE_RATE, netMargin, roundGhs, subAgentOverride } from '@/lib/commission'
@@ -132,7 +132,7 @@ async function overrideFor(row: {
 // Admins: all intake briefs, with who referred them
 export async function GET() {
   const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isStaffRole(user.role)) {
     return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
   }
   try {
@@ -409,7 +409,7 @@ export async function PATCH(request: Request) {
 
     // Super admin: change anything on a brief, even after it is paid
     if (body?.action === 'edit') {
-      if (user.role !== 'super_admin') return NextResponse.json({ error: 'Only the super admin can edit briefs.' }, { status: 403 })
+      if (!isOwnerRole(user.role)) return NextResponse.json({ error: 'Only the super admin can edit briefs.' }, { status: 403 })
       const f = body.fields || {}
       const set: Partial<typeof submissions.$inferInsert> = {}
       const text = (k: string, n: number) => (typeof f[k] === 'string' ? f[k].trim().slice(0, n) : undefined)

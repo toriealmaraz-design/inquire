@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { eq, asc } from 'drizzle-orm'
 import { guard } from '@/lib/authz-server'
-import { can } from '@/lib/authz'
+import { can, isOwnerRole, isStaffRole } from '@/lib/authz'
 import { audit } from '@/lib/audit'
 import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
@@ -67,13 +67,13 @@ export async function PATCH(request: Request) {
 
   // Only the owner can grant ownership or touch the owner account.
   const owner = can(me.role, 'export_users')
-  if (!owner && (before.role === 'super_admin' || body?.role === 'super_admin')) {
+  if (!owner && (isOwnerRole(before.role) || isOwnerRole(body?.role))) {
     return NextResponse.json({ error: 'Only the owner can change an owner account.' }, { status: 403 })
   }
 
   // pending -> active (approve) | rejected (reject); active -> disabled (removed / sacked)
   if (typeof body?.status === 'string' && ['pending', 'active', 'disabled', 'rejected'].includes(body.status)) {
-    if (before.role === 'super_admin' && body.status !== 'active') {
+    if (isOwnerRole(before.role) && body.status !== 'active') {
       return NextResponse.json({ error: 'The super admin account cannot be removed.' }, { status: 400 })
     }
     updates.status = body.status
@@ -150,7 +150,7 @@ export async function PATCH(request: Request) {
 
   // Tell the user about changes to their own account (in-app bell + push).
   try {
-    const home = updated.role && updated.role !== 'agent' ? '/dashboard' : '/agent/dashboard'
+    const home = isStaffRole(updated.role) ? '/dashboard' : '/agent/dashboard'
     const alerts: { title: string; body: string }[] = []
     if (updates.status !== undefined && updated.status !== before.status) {
       if (updated.status === 'active' && before.status === 'pending') alerts.push({ title: '✅ Account approved', body: 'Welcome aboard! Complete your skills profile to start receiving work.' })

@@ -27,6 +27,8 @@ export const users = pgTable('users', {
   nominatedAt: timestamp('nominated_at', { withTimezone: true }),
   nominatedBy: integer('nominated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   nominationReason: text('nomination_reason'),
+  referrerLevel: varchar('referrer_level', { length: 30 }),
+  workerLevel: varchar('worker_level', { length: 30 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
@@ -420,6 +422,78 @@ export const copilotFeedback = pgTable('copilot_feedback', {
 
 export type ManualFeedback = typeof manualFeedback.$inferSelect
 export type CopilotFeedback = typeof copilotFeedback.$inferSelect
+
+// Data-driven role architecture (Stage 1; engine behind rolesEngineEnabled).
+export const capabilities = pgTable('capabilities', {
+  key: varchar('key', { length: 80 }).primaryKey(),
+  label: varchar('label', { length: 120 }).notNull(),
+  description: text('description'),
+  risk: varchar('risk', { length: 20 }).notNull().default('low'),
+  protectedFlag: boolean('protected_flag').notNull().default(false),
+})
+
+export const roles = pgTable('roles', {
+  key: varchar('key', { length: 60 }).primaryKey(),
+  label: varchar('label', { length: 120 }).notNull(),
+  track: varchar('track', { length: 30 }).notNull().default('staff'),
+  rank: integer('rank').notNull().default(0),
+  systemFlag: boolean('system_flag').notNull().default(false),
+  description: text('description'),
+  activeFlag: boolean('active_flag').notNull().default(true),
+  defaultLanding: varchar('default_landing', { length: 60 }).notNull().default('Overview'),
+  homeCards: jsonb('home_cards').notNull().default([]),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const roleCapabilities = pgTable('role_capabilities', {
+  roleKey: varchar('role_key', { length: 60 }).notNull().references((): AnyPgColumn => roles.key, { onDelete: 'cascade' }),
+  capabilityKey: varchar('capability_key', { length: 80 }).notNull().references((): AnyPgColumn => capabilities.key, { onDelete: 'cascade' }),
+  scope: varchar('scope', { length: 20 }).notNull().default('all'),
+  constraints: jsonb('constraints').notNull().default({}),
+})
+
+export const userRoleAssignments = pgTable('user_role_assignments', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+  roleKey: varchar('role_key', { length: 60 }).notNull().references((): AnyPgColumn => roles.key, { onDelete: 'restrict' }),
+  source: varchar('source', { length: 20 }).notNull().default('appointed'),
+  status: varchar('status', { length: 20 }).notNull().default('active'),
+  startsAt: timestamp('starts_at', { withTimezone: true }),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  grantedBy: integer('granted_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  reason: text('reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const permissionGrants = pgTable('permission_grants', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+  capabilityKey: varchar('capability_key', { length: 80 }).notNull().references((): AnyPgColumn => capabilities.key, { onDelete: 'cascade' }),
+  scope: varchar('scope', { length: 20 }).notNull().default('own'),
+  constraints: jsonb('constraints').notNull().default({}),
+  reason: text('reason').notNull(),
+  approverId: integer('approver_id').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const policyVersions = pgTable('policy_versions', {
+  id: serial('id').primaryKey(),
+  snapshot: jsonb('snapshot').notNull(),
+  reason: text('reason').notNull(),
+  createdBy: integer('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type CapabilityRow = typeof capabilities.$inferSelect
+export type RoleRow = typeof roles.$inferSelect
+export type RoleCapabilityRow = typeof roleCapabilities.$inferSelect
+export type UserRoleAssignment = typeof userRoleAssignments.$inferSelect
+export type PermissionGrant = typeof permissionGrants.$inferSelect
+export type PolicyVersion = typeof policyVersions.$inferSelect
 
 // AI agent run log (one row per model run; best-effort writes).
 export const agentRuns = pgTable('agent_runs', {

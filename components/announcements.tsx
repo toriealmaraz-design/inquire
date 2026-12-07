@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Megaphone, Send } from 'lucide-react'
 import { FIELDS, fieldLabel } from '@/lib/fields'
 import { superDelete } from '@/lib/admin-delete'
+import { isOwnerRole, principalOf } from '@/lib/authz'
 
 type Announcement = {
   id: number
@@ -26,8 +27,8 @@ function when(iso: string) {
  * super admin picks the audience, field admins post to their own field.
  */
 export function Announcements({ role, field, limit }: { role?: string | null; field?: string | null; limit?: number }) {
-  const isSuperAdmin = role === 'super_admin'
-  const canPost = isSuperAdmin || ['academic_lead', 'it_graphics_lead', 'field_specialist'].includes(role || '')
+  const isSuperAdmin = isOwnerRole(role)
+  const canPost = isSuperAdmin || principalOf(role) === 'admin'
 
   const [items, setItems] = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)

@@ -5,7 +5,10 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/check-role-usage.mjs && node scripts/check-roles-stage1.mjs && next build",
+    "check:roles": "node scripts/check-role-usage.mjs",
+    "test:roles": "node scripts/check-roles-stage1.mjs",
+    "typecheck": "tsc --noEmit",
     "start": "next start"
   },
   "dependencies": {

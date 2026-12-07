@@ -1,7 +1,7 @@
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { redirect } from 'next/navigation'
 import { needsOnboarding, getPageUser } from '@/lib/auth'
-import { isStaffRole, permissionsFor } from '@/lib/authz'
+import { isAgentRole, isStaffRole, permissionsFor } from '@/lib/authz'
 import { DashboardClient } from './client'
 import { SignOutButton } from './signout-button'
 
@@ -63,7 +63,7 @@ export default async function DashboardPage() {
   }
 
   // Agent role - redirect to agent portal
-  if (role === 'agent') {
+  if (isAgentRole(role)) {
     redirect('/agent/dashboard')
   }
 

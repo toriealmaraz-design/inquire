@@ -3,7 +3,7 @@ import { desc, eq, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { announcements, users } from '@/lib/db/schema'
 import { getStaffUser } from '@/lib/auth'
-import { can } from '@/lib/authz'
+import { can, isOwnerRole } from '@/lib/authz'
 import { fieldLabel, isField } from '@/lib/fields'
 import { sendPush } from '@/lib/push'
 
@@ -15,7 +15,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: 'Staff sign-in required.' }, { status: 403 })
 
   const visible =
-    user.role === 'super_admin'
+    isOwnerRole(user.role)
       ? undefined
       : user.field
         ? or(isNull(announcements.field), eq(announcements.field, user.field))
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   if (!title || !text) return NextResponse.json({ error: 'Add a title and a message.' }, { status: 400 })
 
   let field: string | null
-  if (user.role === 'super_admin') {
+  if (isOwnerRole(user.role)) {
     field = isField(body?.field) ? body.field : null
   } else {
     if (!user.field) {
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
 // Super admin: edit any announcement
 export async function PATCH(request: Request) {
   const user = await getStaffUser()
-  if (!user || user.role !== 'super_admin') return NextResponse.json({ error: 'Only the super admin can edit announcements.' }, { status: 403 })
+  if (!user || !isOwnerRole(user.role)) return NextResponse.json({ error: 'Only the super admin can edit announcements.' }, { status: 403 })
   const body = await request.json().catch(() => null)
   const id = Number(body?.id)
   const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 120) : ''

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
-import { needsOnboarding, getPageUser, canChat } from '@/lib/auth'
+import { needsOnboarding, getPageUser } from '@/lib/auth'
+import { isPortalRole } from '@/lib/authz'
 import { db } from '@/lib/db'
 import { payoutDetails } from '@/lib/db/schema'
 import { AgentDashboardClient } from './client'
@@ -14,7 +15,7 @@ export default async function AgentDashboardPage() {
   if (!user) redirect('/auth/signin')
   if (needsOnboarding(user)) redirect('/onboarding')
   if (user.status !== 'active') redirect('/dashboard')
-  if (!canChat(user.role)) redirect('/dashboard')
+  if (!isPortalRole(user.role)) redirect('/dashboard')
 
   let payoutLast3: string | null = null
   try {

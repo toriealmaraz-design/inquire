@@ -13,6 +13,10 @@ export type OperationsConfig = {
   specialistRateMaxPercent: number
   /** Multi-level upline override accrual. Off by default (regulatory caution). */
   uplineOverrideEnabled: boolean
+  /** Data-driven role engine (Stage 1). Off = legacy principal checks. */
+  rolesEngineEnabled: boolean
+  /** Lane leads resolve to lane-scoped roles instead of Admin. */
+  laneLeadScoped: boolean
 }
 
 export const defaultOperationsConfig: OperationsConfig = {
@@ -21,6 +25,8 @@ export const defaultOperationsConfig: OperationsConfig = {
   commissionRateMaxPercent: 25,
   specialistRateMaxPercent: 70,
   uplineOverrideEnabled: false,
+  rolesEngineEnabled: false,
+  laneLeadScoped: false,
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
@@ -38,6 +44,8 @@ export function sanitizeOperationsConfig(raw: unknown): OperationsConfig {
     commissionRateMaxPercent: clampInt(value.commissionRateMaxPercent, defaultOperationsConfig.commissionRateMaxPercent, 0, 100),
     specialistRateMaxPercent: clampInt(value.specialistRateMaxPercent, defaultOperationsConfig.specialistRateMaxPercent, 0, 100),
     uplineOverrideEnabled: value.uplineOverrideEnabled === true,
+    rolesEngineEnabled: value.rolesEngineEnabled === true,
+    laneLeadScoped: value.laneLeadScoped === true,
   }
 }
 

@@ -83,3 +83,24 @@ export function permissionsFor(role: string | null | undefined): DashboardPermis
 export function isStaffRole(role: string | null | undefined): boolean {
   return principalOf(role) !== 'none'
 }
+
+export function isOwnerRole(role: string | null | undefined): boolean {
+  return principalOf(role) === 'owner'
+}
+
+export function isAgentRole(role: string | null | undefined): boolean {
+  return role === 'agent'
+}
+
+/** Portal access: any staff principal plus referral agents. */
+export function isPortalRole(role: string | null | undefined): boolean {
+  return principalOf(role) !== 'none' || role === 'agent'
+}
+
+export function roleLabelOf(role: string | null | undefined): string {
+  return role === 'super_admin' ? 'Super Admin'
+    : role === 'admin' ? 'Admin'
+      : role === 'academic_lead' || role === 'it_graphics_lead' ? 'Lead'
+        : role === 'field_specialist' ? 'Specialist'
+          : 'Agent'
+}

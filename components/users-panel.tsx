@@ -5,6 +5,7 @@ import { Fragment, useState } from 'react'
 import { Check, Trash2, UserCheck, UserX } from 'lucide-react'
 import { FIELDS, fieldLabel } from '@/lib/fields'
 import { ProfileCard } from '@/components/profile-card'
+import { isOwnerRole } from '@/lib/authz'
 
 export type PanelUser = {
   id: number
@@ -151,7 +152,7 @@ export function UsersPanel({ users, loading, activeCount, pendingCount, openProf
                             <div className="min-w-0">
                               <span className="block truncate font-medium" title={u.name}>{u.name}</span>
                               <span className="block truncate text-[11px] text-slate-400" title={u.email}>{u.email}</span>
-                              {u.status === 'active' && u.role !== 'super_admin' && (
+                              {u.status === 'active' && !isOwnerRole(u.role) && (
                                 u.onboardedAt ? (
                                   <button onClick={() => setOpenProfile(openProfile === u.id ? null : u.id)} className="text-[11px] text-cyan-300 hover:underline">
                                     {openProfile === u.id ? 'Hide skills profile' : 'View skills profile'}
@@ -186,13 +187,13 @@ export function UsersPanel({ users, loading, activeCount, pendingCount, openProf
                                 <button onClick={() => onConfirmStatus(u, 'rejected', `Reject ${u.name}'s request?`)} className="flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/30"><UserX className="size-3" /> Reject</button>
                               </>
                             )}
-                            {u.status === 'active' && u.role !== 'super_admin' && (
+                            {u.status === 'active' && !isOwnerRole(u.role) && (
                               <button onClick={() => onConfirmStatus(u, 'disabled', `Remove ${u.name} from the team? They lose access immediately.`)} className="flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/30"><UserX className="size-3" /> Remove</button>
                             )}
                             {(u.status === 'disabled' || u.status === 'rejected') && (
                               <button onClick={() => onUpdate(u.id, { status: 'active' })} className="flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300 hover:bg-emerald-500/30"><Check className="size-3" /> Enable</button>
                             )}
-                            {u.role !== 'super_admin' && (
+                            {!isOwnerRole(u.role) && (
                               <button onClick={() => onDelete(u)} title="Delete permanently" className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-rose-500/10 hover:text-rose-300"><Trash2 className="size-3" /> Delete</button>
                             )}
                           </div>

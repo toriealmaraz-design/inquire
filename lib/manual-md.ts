@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { isAgentRole, principalOf } from '@/lib/authz'
 
 export type ManualAudience = 'owner' | 'specialist' | 'agent'
 
@@ -101,8 +102,8 @@ export function searchManual(audience: ManualAudience, query: string, limit = 8)
 
 /** Audience for a signed-in account, from its system role. */
 export function audienceForRole(role: string | null | undefined): ManualAudience {
-  if (role === 'field_specialist') return 'specialist'
-  if (role === 'agent') return 'agent'
+  if (principalOf(role) === 'specialist') return 'specialist'
+  if (isAgentRole(role)) return 'agent'
   return 'owner'
 }
 

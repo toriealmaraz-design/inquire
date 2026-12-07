@@ -5,6 +5,7 @@ import { Fragment, useState, useRef, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { uploadStorageFile } from '@/lib/client-upload'
+import { isAgentRole, isOwnerRole } from '@/lib/authz'
 import { FILE_LINK_SOURCE, fileLinkRegex, isFileLink } from '@/lib/storage-link'
 import { previewText } from '@/lib/text'
 import { PushPrompt } from '@/components/push-prompt'
@@ -200,7 +201,7 @@ export function AgentChatClient({ user }: { user: User }) {
     loadConversations()
   }
 
-  const isAdmin = user.role !== 'agent'
+  const isAdmin = !isAgentRole(user.role)
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -531,7 +532,7 @@ export function AgentChatClient({ user }: { user: User }) {
                 const replied = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null
                 const reactions = m.reactions ? Object.entries(m.reactions).filter(([, arr]) => arr.length) : []
                 const canEdit = mineA && !deleted && !img && !m.text.startsWith('📎') && !m.text.startsWith('🎙️')
-                const canDelete = !deleted && (mineA || user.role === 'super_admin')
+                const canDelete = !deleted && (mineA || isOwnerRole(user.role))
                 const prevMsg = arr[idx - 1]
                 const nextMsg = arr[idx + 1]
                 const groupedWithPrev = !!prevMsg && prevMsg.sender === m.sender && !deleted && dayLabelOf(prevMsg.createdAt) === dayLabelOf(m.createdAt)

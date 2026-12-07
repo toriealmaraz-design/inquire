@@ -9,6 +9,7 @@ import { audit } from '@/lib/audit'
 import { dueDateFrom } from '@/lib/deadlines'
 import { isTicketStatus } from '@/lib/ticket-status'
 import { detectSelfReferral } from '@/lib/self-referral'
+import { hasGranular, loadEffectivePermissions, rolesEngineEnabled, ticketScopeCondition } from '@/lib/authz-db'
 import { notifyIfPref } from '@/lib/notify'
 
 export const runtime = 'nodejs'
@@ -31,7 +32,14 @@ export async function GET(request: Request) {
   const offset = Math.max(0, Number(params.get('offset') || 0))
 
   const conditions: SQL[] = []
-  if (principal === 'specialist') conditions.push(eq(submissions.assignedTo, user.id))
+  let scopeCondition: SQL | undefined
+  let effectivePerms: Awaited<ReturnType<typeof loadEffectivePermissions>> = null
+  if (await rolesEngineEnabled()) {
+    effectivePerms = await loadEffectivePermissions(user.id, user.role)
+    if (effectivePerms) scopeCondition = ticketScopeCondition(effectivePerms, user)
+    else if (principal === 'specialist') scopeCondition = eq(submissions.assignedTo, user.id)
+  } else if (principal === 'specialist') scopeCondition = eq(submissions.assignedTo, user.id)
+  if (scopeCondition) conditions.push(scopeCondition)
   if (q) {
     const needle = `%${q}%`
     conditions.push(or(
@@ -50,7 +58,8 @@ export async function GET(request: Request) {
 
   const where = conditions.length ? and(...conditions) : undefined
 
-  const assignableQuery = can(user.role, 'assign_tickets')
+  const assignableAllowed = effectivePerms ? hasGranular(effectivePerms, 'tickets.assign') : can(user.role, 'assign_tickets')
+  const assignableQuery = assignableAllowed
     ? db
         .select({ id: users.id, name: users.name, email: users.email, role: users.role })
         .from(users)
@@ -118,7 +127,7 @@ export async function GET(request: Request) {
     console.error(`Tickets degraded mode (missing column ${missing}):`, error)
     try {
       const coreConditions: SQL[] = []
-      if (principal === 'specialist') coreConditions.push(eq(submissions.assignedTo, user.id))
+      if (scopeCondition) coreConditions.push(scopeCondition)
       if (q) {
         const needle = `%${q}%`
         coreConditions.push(or(

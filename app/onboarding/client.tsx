@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Briefcase, Camera, Check, Code2, FileText, Loader2, Palette, Share2, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { uploadStorageFile } from '@/lib/client-upload'
+import { isAgentRole } from '@/lib/authz'
 import { INTEGRITY_POLICY_TEXT, REFERRAL_RULES } from '@/lib/referral-rules'
 
 type Profile = Record<string, unknown>
@@ -241,7 +242,7 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
         const link = await linkRes.json().catch(() => ({}))
         if (!linkRes.ok) throw new Error(link.error || 'We could not link your invite code.')
       }
-      window.location.assign(d.role === 'agent' ? '/agent/dashboard' : '/dashboard')
+      window.location.assign(isAgentRole(d.role) ? '/agent/dashboard' : '/dashboard')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save your answers.')
       setSaving(false)

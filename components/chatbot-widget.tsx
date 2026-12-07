@@ -5,18 +5,13 @@ import { usePathname } from 'next/navigation'
 import { Bot, X, Send, MessageCircle, RotateCcw, FileText, BookOpen } from 'lucide-react'
 import { bestReply } from '@/lib/chatbot-match'
 import { TICKET_RE } from '@/lib/fields'
+import { roleLabelOf } from '@/lib/authz'
 
 type Reply = { id: number; question: string; keywords: string; reply: string }
 type QuoteCard = { service: string; unit: string; volume: number; deadline: string; low: number; high: number; total: number }
 type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; manualSlug?: string; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; whatsappUrl?: string }
 
-const roleLabel = (role?: string | null) => (
-  role === 'super_admin' ? 'Super Admin'
-    : role === 'admin' ? 'Admin'
-      : role === 'academic_lead' || role === 'it_graphics_lead' ? 'Lead'
-        : role === 'field_specialist' ? 'Specialist'
-          : 'Agent'
-)
+const roleLabel = roleLabelOf
 
 const HISTORY_KEY = 'nexa_bot_history'
 // Nexa is available everywhere except the sign-in flow and the live-chat page itself.
