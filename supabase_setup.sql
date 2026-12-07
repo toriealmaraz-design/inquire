@@ -1364,3 +1364,71 @@ insert into public.policy_versions (snapshot, reason) select '{"capabilities": [
 
 insert into public.schema_migrations (section) values ('22')
 on conflict (section) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 23. Stage 2: earned promotions (rules as data, monthly snapshots with a
+--     dispute window, promotion cases → probation → confirm/revert/demote).
+--     Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create table if not exists public.promotion_rules (
+  key varchar(60) primary key,
+  value jsonb not null,
+  label varchar(160),
+  updated_at timestamptz not null default now(),
+  updated_by integer references public.users(id) on delete set null
+);
+create table if not exists public.promotion_snapshots (
+  id serial primary key,
+  period_month date not null unique,
+  metrics jsonb not null default '[]'::jsonb,
+  status varchar(24) not null default 'dispute_window',
+  snapshot_at timestamptz not null default now(),
+  dispute_until timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.promotion_cases (
+  id serial primary key,
+  user_id integer not null references public.users(id) on delete cascade,
+  target_role varchar(60) not null references public.roles(key) on delete restrict,
+  source varchar(20) not null default 'manual',
+  status varchar(24) not null default 'nominated',
+  snapshot_id integer references public.promotion_snapshots(id) on delete set null,
+  assignment_id integer references public.user_role_assignments(id) on delete set null,
+  metrics jsonb,
+  gates jsonb,
+  reason text,
+  nominated_by integer references public.users(id) on delete set null,
+  decided_by integer references public.users(id) on delete set null,
+  decided_at timestamptz,
+  probation_ends_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists promotion_cases_user_idx on public.promotion_cases(user_id, status);
+create unique index if not exists promotion_cases_open_idx
+  on public.promotion_cases(user_id, target_role)
+  where status in ('nominated', 'eligible', 'probation', 'demotion_review');
+alter table public.promotion_rules enable row level security;
+alter table public.promotion_snapshots enable row level security;
+alter table public.promotion_cases enable row level security;
+grant select on public.promotion_rules, public.promotion_snapshots, public.promotion_cases to authenticated;
+drop policy if exists promotion_rules_select_staff on public.promotion_rules;
+create policy promotion_rules_select_staff on public.promotion_rules for select to authenticated using (public.is_staff());
+drop policy if exists promotion_snapshots_select_staff on public.promotion_snapshots;
+create policy promotion_snapshots_select_staff on public.promotion_snapshots for select to authenticated using (public.is_staff());
+drop policy if exists promotion_cases_select_staff on public.promotion_cases;
+create policy promotion_cases_select_staff on public.promotion_cases for select to authenticated using (public.is_staff());
+insert into public.promotion_rules (key,label,value) values
+  ('dispute_days','Dispute window after monthly snapshot (days)','3'::jsonb),
+  ('probation_days','Probation length after approval (days)','30'::jsonb),
+  ('eligible_limit','Top referrers eligible per month','5'::jsonb),
+  ('min_paid_jobs','Minimum paid referrals in snapshot month','5'::jsonb),
+  ('min_earned_ghs','Minimum commission earned in snapshot month (GHS)','500'::jsonb),
+  ('min_avg_rating','Minimum average client rating (needs 3+ ratings)','4'::jsonb),
+  ('max_integrity_flags_90d','Maximum integrity flags on referred tickets (90 days)','0'::jsonb),
+  ('probation_max_complaints','Maximum complaints during probation','2'::jsonb),
+  ('probation_max_integrity','Maximum integrity flags during probation','1'::jsonb),
+  ('demote_below_paid_jobs','Paid referrals below this in a month → demotion review','2'::jsonb)
+on conflict (key) do nothing;
+insert into public.schema_migrations (section) values ('23')
+on conflict (section) do nothing;

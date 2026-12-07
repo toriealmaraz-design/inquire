@@ -35,6 +35,8 @@ import { SpecialistPayoutsPanel } from '@/components/admin/payouts-panel'
 import { RatingsPanel } from '@/components/admin/ratings-panel'
 import { AgentsPanel } from '@/components/admin/agents-panel'
 import { PeoplePanel } from '@/components/admin/people-panel'
+import { PromotionsPanel } from '@/components/admin/promotions-panel'
+import { RolesPanel } from '@/components/admin/roles-panel'
 import { CopilotPanel } from '@/components/admin/copilot-panel'
 import { MorningDigestCard } from '@/components/admin/morning-digest-card'
 import { ExportsPanel } from '@/components/admin/exports-panel'
@@ -673,9 +675,9 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {tab === 'Exports' && hasCap('view_exports') && <ExportsPanel />}
           {tab === 'Inboxes' && hasCap('view_clients') && <InboxesPanel onNavigate={(next) => nav.includes(next) && setTab(next)} />}
           {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}
-          {tab === 'Pricing & alerts' && hasCap('manage_settings') && <SettingsPanel />}
+          {tab === 'Pricing & alerts' && hasCap('manage_settings') && <><SettingsPanel />{permissions.principal === 'owner' && <RolesPanel />}</>}
           {tab === 'Agents' && hasCap('manage_settings') && <AgentsPanel canEdit={permissions.principal === 'owner'} />}
-          {tab === 'People' && hasCap('manage_users') && <PeoplePanel />}
+          {tab === 'People' && hasCap('manage_users') && <><PeoplePanel /><PromotionsPanel canEditRules={permissions.principal === 'owner'} /></>}
 
           {/* User Management Tab (Super Admin only) */}
           {tab === 'User Management' && isSuperAdmin && (

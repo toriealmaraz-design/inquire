@@ -2,6 +2,7 @@
   "crons": [
     { "path": "/api/cron/cleanup", "schedule": "0 3 * * 0" },
     { "path": "/api/cron/deadline-alerts", "schedule": "30 7 * * *" },
-    { "path": "/api/cron/morning-digest", "schedule": "30 7 * * *" }
+    { "path": "/api/cron/morning-digest", "schedule": "30 7 * * *" },
+    { "path": "/api/cron/promotions", "schedule": "15 0 * * *" }
   ]
 }

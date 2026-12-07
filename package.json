@@ -5,9 +5,10 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-role-usage.mjs && node scripts/check-roles-stage1.mjs && next build",
+    "build": "node scripts/check-role-usage.mjs && node scripts/check-roles-stage1.mjs && node scripts/check-roles-stage2.mjs && next build",
     "check:roles": "node scripts/check-role-usage.mjs",
     "test:roles": "node scripts/check-roles-stage1.mjs",
+    "test:roles2": "node scripts/check-roles-stage2.mjs",
     "test:ai": "node --experimental-strip-types scripts/check-ai-gateway.mjs",
     "typecheck": "tsc --noEmit",
     "start": "next start"

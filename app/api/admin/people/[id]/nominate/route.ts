@@ -5,6 +5,7 @@ import { users } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { notifyUsers } from '@/lib/notify'
+import { ensureNominationCase } from '@/lib/promotions'
 
 /** Owner-only leaderboard nomination flag (promotion itself happens later, via the promotion queue). */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -30,6 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     nominationReason: reason,
     updatedAt: new Date(),
   }).where(eq(users.id, id))
+  // Stage 2: the nomination also opens (or reuses) a promotion case.
+  await ensureNominationCase(id, reason, user.id).catch(() => null)
   await audit({ actor: user, action: 'leaderboard.nominate', entity: 'user', entityId: id, detail: { reason }, request })
   await notifyUsers([id], {
     title: 'Nominated for review',

@@ -545,6 +545,48 @@ export const agentSecrets = pgTable('agent_secrets', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+// Earned promotions (Stage 2): rules as data, monthly snapshots + cases.
+export const promotionRules = pgTable('promotion_rules', {
+  key: varchar('key', { length: 60 }).primaryKey(),
+  value: jsonb('value').notNull(),
+  label: varchar('label', { length: 160 }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: integer('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+})
+
+export const promotionSnapshots = pgTable('promotion_snapshots', {
+  id: serial('id').primaryKey(),
+  periodMonth: date('period_month').notNull().unique(),
+  metrics: jsonb('metrics').notNull().default([]),
+  status: varchar('status', { length: 24 }).notNull().default('dispute_window'),
+  snapshotAt: timestamp('snapshot_at', { withTimezone: true }).notNull().defaultNow(),
+  disputeUntil: timestamp('dispute_until', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const promotionCases = pgTable('promotion_cases', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+  targetRole: varchar('target_role', { length: 60 }).notNull().references((): AnyPgColumn => roles.key, { onDelete: 'restrict' }),
+  source: varchar('source', { length: 20 }).notNull().default('manual'),
+  status: varchar('status', { length: 24 }).notNull().default('nominated'),
+  snapshotId: integer('snapshot_id').references((): AnyPgColumn => promotionSnapshots.id, { onDelete: 'set null' }),
+  assignmentId: integer('assignment_id').references((): AnyPgColumn => userRoleAssignments.id, { onDelete: 'set null' }),
+  metrics: jsonb('metrics'),
+  gates: jsonb('gates'),
+  reason: text('reason'),
+  nominatedBy: integer('nominated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  decidedBy: integer('decided_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+  probationEndsAt: timestamp('probation_ends_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type PromotionRule = typeof promotionRules.$inferSelect
+export type PromotionSnapshot = typeof promotionSnapshots.$inferSelect
+export type PromotionCase = typeof promotionCases.$inferSelect
+
 export type AgentRun = typeof agentRuns.$inferSelect
 export type AgentSuggestion = typeof agentSuggestions.$inferSelect
 export type MorningDigest = typeof morningDigests.$inferSelect

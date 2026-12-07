@@ -39,6 +39,8 @@ export async function GET() {
       { id: 'sql18', label: '§18 Agent tables (runs, suggestions, digests, secrets)', ok: hasTables('agent_runs', 'agent_suggestions', 'morning_digests', 'agent_secrets') && hasCols('settings.agent_config') },
       { id: 'sql19', label: '§19 Participation modes + locked payout details', ok: hasTables('payout_details', 'referral_clicks') && hasCols('users.referrer_status', 'users.worker_status') },
       { id: 'sql20', label: '§20 Manual + copilot feedback tables', ok: hasTables('manual_feedback', 'copilot_feedback') },
+      { id: 'sql22', label: '§22 Role architecture tables', ok: hasTables('capabilities', 'roles', 'role_capabilities', 'user_role_assignments', 'permission_grants', 'policy_versions') },
+      { id: 'sql23', label: '§23 Promotion engine tables', ok: hasTables('promotion_rules', 'promotion_snapshots', 'promotion_cases') },
     )
   } catch (error) {
     console.error('Setup checklist DB probe failed:', error)
