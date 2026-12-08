@@ -6,7 +6,7 @@ export default function PrivacyPage() {
   return (
     <PageShell title="Privacy Policy" subtitle="Last updated: October 2026. This policy explains what we collect and how we use it.">
       <Block heading="1. Information we collect">
-        <p>We collect the information you give us when you submit a brief or chat with us: your name or contact details (phone or email), your project brief and scope, and any files you upload. For staff and agents, we also store account details needed to operate the platform. We automatically collect basic technical data such as device and usage information to keep the service running.</p>
+        <p>We collect the information you give us when you submit a brief or chat with us: your name or contact details (phone or email), your project brief and scope, and any files you upload. For staff and agents, we also store account details needed to operate the platform. We automatically collect basic technical data such as device and usage information to keep the service running. Our first-party growth measurement records only the public page path you visited and any campaign labels in the link you arrived through (for example, which post shared our link), so we can see which pages lead to briefs. We do not build advertising profiles and we do not sell this information.</p>
       </Block>
       <Block heading="2. How we use your information">
         <p>We use your information to prepare quotes, deliver the work you request, communicate with you about your project, process payments, operate the referral programme, and improve and secure our services. We do not sell your personal information.</p>

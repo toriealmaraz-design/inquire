@@ -17,6 +17,7 @@ import { TERMS_VERSION } from '@/lib/consent'
 import { runTriageSuggestion } from '@/lib/agents/triage'
 import { loadOperationsConfig } from '@/lib/operations'
 import { detectSelfReferral } from '@/lib/self-referral'
+import { recordGrowthEvent } from '@/lib/growth'
 
 export const runtime = 'nodejs'
 
@@ -310,6 +311,17 @@ export async function POST(request: Request) {
       ;[created] = await db.insert(submissions).values(baseValues).returning({ id: submissions.id, ticketId: submissions.ticketId })
     }
     if (!created) throw new Error('Insert failed')
+
+    // Stage G funnel: record the submitted-brief step with its attribution.
+    // Best-effort only — growth recording must never break intake.
+    await recordGrowthEvent({
+      event: 'brief_submitted',
+      path: '/intake',
+      source,
+      medium: clean(body.medium, 40),
+      campaign: campaign || '',
+      content: clean(body.content, 80),
+    })
 
     // Integrity review: flag (never reject) briefs that appear to ask for
     // complete finished work. Best-effort so intake never breaks on it.

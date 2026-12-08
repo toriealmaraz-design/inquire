@@ -7,6 +7,7 @@ import { readClientProfile, saveClientProfile } from '@/lib/client-profile'
 import { defaultQuote, quoteFor, type QuoteSelection, type ScopeTrack } from '@/components/intake/pricing'
 import { quoteForPreset, type QuickScopePreset } from '@/components/intake/quick-scope'
 import { usePricingConfig } from '@/components/intake/use-pricing-config'
+import { GROWTH_ATTRIBUTION_KEY, hasAttribution, parseAttribution, sanitizeAttribution, type GrowthAttribution } from '@/lib/growth-core'
 
 export type Track = ScopeTrack
 
@@ -90,23 +91,27 @@ function readReferral(): string {
   return ''
 }
 
-function readSource(): { source: string; campaign: string } {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SOURCE_KEY) || 'null')
-    if (saved && Date.now() - saved.at < REF_DAYS * 86_400_000) {
-      return { source: typeof saved.source === 'string' ? saved.source : '', campaign: typeof saved.campaign === 'string' ? saved.campaign : '' }
-    }
-  } catch {}
-  return { source: '', campaign: '' }
+function readSource(): GrowthAttribution {
+  const empty: GrowthAttribution = { source: '', medium: '', campaign: '', content: '' }
+  // Intake-local attribution first, then the global Stage G attribution the
+  // tracker captured on any public page (home, workflow, frequently asked
+  // questions, and so on) before the visitor reached intake.
+  for (const key of [SOURCE_KEY, GROWTH_ATTRIBUTION_KEY]) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null')
+      if (saved && typeof saved.at === 'number' && Date.now() - saved.at < REF_DAYS * 86_400_000) {
+        return sanitizeAttribution(saved)
+      }
+    } catch {}
+  }
+  return empty
 }
 
 function rememberSource() {
-  const params = new URLSearchParams(window.location.search)
-  const source = (params.get('utm_source') || '').trim().slice(0, 80)
-  const campaign = (params.get('utm_campaign') || '').trim().slice(0, 120)
-  if (!source && !campaign) return
+  const attribution = parseAttribution(new URLSearchParams(window.location.search))
+  if (!hasAttribution(attribution)) return
   try {
-    localStorage.setItem(SOURCE_KEY, JSON.stringify({ source, campaign, at: Date.now() }))
+    localStorage.setItem(SOURCE_KEY, JSON.stringify({ ...attribution, at: Date.now() }))
   } catch {}
 }
 
@@ -261,6 +266,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
           department && `Department: ${department}`,
         ].filter(Boolean).join('; '),
       ].filter(Boolean).join('\n\n')
+      const attribution = readSource()
       const response = await fetch('/api/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -275,8 +281,10 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
           fileUrls: fileUrls.join(','),
           ref: readReferral(),
           consent,
-          source: readSource().source,
-          campaign: readSource().campaign,
+          source: attribution.source,
+          campaign: attribution.campaign,
+          medium: attribution.medium,
+          content: attribution.content,
         }),
       })
       const data = await response.json().catch(() => ({}))

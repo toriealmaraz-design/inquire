@@ -3,10 +3,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
 import { EmptyState, ErrorState, LoadingState, formatDate, formatGhs, input, label, panel, secondaryButton } from '@/components/admin/ui'
+import { CampaignLinkBuilder } from '@/components/admin/campaign-link-builder'
 
 type Range = { from: string; to: string }
 type SourceRow = { key: string; briefs: number; accepted: number; paid: number; revenue_ghs: number }
 type SourcesData = { bySource: SourceRow[]; byCampaign: SourceRow[] }
+type GrowthTotals = { landing_views: number; intake_views: number; referral_clicks: number; submitted_events: number; briefs: number; accepted: number; paid: number; revenueGhs: number; landingToIntakePercent: number | null; intakeToBriefPercent: number | null; briefToAcceptedPercent: number | null; acceptedToPaidPercent: number | null }
+type GrowthSource = { source: string; landingViews: number; intakeViews: number; referralClicks: number; briefs: number; accepted: number; paid: number; revenueGhs: number; intakeToBriefPercent: number | null }
+type GrowthWeek = { week: string; landingViews: number; intakeViews: number; referralClicks: number; briefs: number; accepted: number; paid: number; revenueGhs: number }
+type GrowthData = { totals: GrowthTotals; bySource: GrowthSource[]; weeks: GrowthWeek[] }
 type MonthRow = { month: string; new_clients: number; returning_clients: number }
 type ClientRow = { client_code: string; tickets: number; lifetime_value_ghs: number; first_at: string; last_at: string }
 type ClientsData = { monthly: MonthRow[]; clients: ClientRow[] }
@@ -16,6 +21,7 @@ type MarginData = { tickets: MarginTicket[]; byLane: MarginAgg[]; bySpecialist: 
 
 const isoDaysAgo = (days: number) => new Date(Date.now() - days * 24 * 3_600_000).toISOString().slice(0, 10)
 const money = (n: number) => formatGhs(n)
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${v.toLocaleString()}%`)
 
 function useReport<T>(path: string, range: Range) {
   const [data, setData] = useState<T | null>(null)
@@ -135,6 +141,95 @@ function SourcesPanel({ range }: { range: Range }) {
               </table>
             </div>
           )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function GrowthPanel({ range }: { range: Range }) {
+  const { data, loading, error, load } = useReport<GrowthData>('/api/admin/reports/growth', range)
+  const t = data?.totals
+  const kpis: { label: string; value: string; hint: string }[] = t ? [
+    { label: 'Landing views', value: String(t.landing_views), hint: `${pct(t.landingToIntakePercent)} reached intake` },
+    { label: 'Intake views', value: String(t.intake_views), hint: `${pct(t.intakeToBriefPercent)} submitted a brief` },
+    { label: 'Briefs submitted', value: String(t.briefs), hint: `${pct(t.briefToAcceptedPercent)} became accepted quotes` },
+    { label: 'Paid jobs', value: String(t.paid), hint: `${money(t.revenueGhs)} revenue · ${pct(t.acceptedToPaidPercent)} of accepted` },
+  ] : []
+
+  return (
+    <section className={`${panel} p-5`} aria-label="Growth funnel">
+      <PanelHead
+        title="Growth funnel"
+        hint="First-party page views through to paid revenue, by week and source. Referral clicks from agent links are counted separately; no personal data is stored in these events."
+        csvHref={`/api/admin/reports/growth?format=csv&from=${range.from}&to=${range.to}`}
+      />
+      {loading ? <LoadingState label="Loading growth funnel…" /> : error ? <ErrorState message={error} onRetry={load} /> : !t || (t.landing_views === 0 && t.intake_views === 0 && t.briefs === 0) ? (
+        <EmptyState title="No funnel activity in this range" hint="Views and briefs from tracked links will appear here once the growth tracker is running." />
+      ) : (
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {kpis.map((kpi) => (
+              <div key={kpi.label} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+                <p className="text-[11px] font-semibold text-slate-400">{kpi.label}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-white">{kpi.value}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-400">{kpi.hint}</p>
+              </div>
+            ))}
+          </div>
+
+          {data?.bySource.length ? (
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[760px] border-collapse text-left">
+                <caption className="sr-only">Growth funnel by source</caption>
+                <thead><tr className="border-b border-white/10">
+                  <th scope="col" className={th}>Source</th><th scope="col" className={thNum}>Landing views</th>
+                  <th scope="col" className={thNum}>Intake views</th><th scope="col" className={thNum}>Briefs</th>
+                  <th scope="col" className={thNum}>Intake to brief</th><th scope="col" className={thNum}>Quotes accepted</th>
+                  <th scope="col" className={thNum}>Paid</th><th scope="col" className={thNum}>Revenue</th>
+                </tr></thead>
+                <tbody>
+                  {data.bySource.map((row) => (
+                    <tr key={row.source} className="border-b border-white/[.06]">
+                      <td className={td}>{row.source}{row.referralClicks > 0 ? ` · ${row.referralClicks} referral clicks` : ''}</td>
+                      <td className={tdNum}>{row.landingViews}</td>
+                      <td className={tdNum}>{row.intakeViews}</td>
+                      <td className={tdNum}>{row.briefs}</td>
+                      <td className={tdNum}>{pct(row.intakeToBriefPercent)}</td>
+                      <td className={tdNum}>{row.accepted}</td>
+                      <td className={tdNum}>{row.paid}</td>
+                      <td className={tdNum}>{money(row.revenueGhs)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+
+          {data?.weeks.length ? (
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-left">
+                <caption className="sr-only">Growth funnel by week</caption>
+                <thead><tr className="border-b border-white/10">
+                  <th scope="col" className={th}>Week starting</th><th scope="col" className={thNum}>Landing views</th>
+                  <th scope="col" className={thNum}>Intake views</th><th scope="col" className={thNum}>Briefs</th>
+                  <th scope="col" className={thNum}>Paid</th><th scope="col" className={thNum}>Revenue</th>
+                </tr></thead>
+                <tbody>
+                  {data.weeks.map((row) => (
+                    <tr key={row.week} className="border-b border-white/[.06]">
+                      <td className={td}>{formatDate(row.week)}</td>
+                      <td className={tdNum}>{row.landingViews}</td>
+                      <td className={tdNum}>{row.intakeViews}</td>
+                      <td className={tdNum}>{row.briefs}</td>
+                      <td className={tdNum}>{row.paid}</td>
+                      <td className={tdNum}>{money(row.revenueGhs)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </>
       )}
     </section>
@@ -349,6 +444,8 @@ export function InsightsPanels() {
           {rangeNotice && <span role="status" className="text-xs text-cyan-200">{rangeNotice}</span>}
         </div>
       </section>
+      <CampaignLinkBuilder />
+      <GrowthPanel range={range} />
       <SourcesPanel range={range} />
       <RepeatClientsPanel range={range} />
       <MarginPanel range={range} />

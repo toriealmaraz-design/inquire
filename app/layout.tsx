@@ -9,6 +9,7 @@ import { SoffitBackground } from '@/components/visual/soffit-background'
 import { DotRingCursor } from '@/components/visual/dot-ring-cursor'
 import { PageTransition } from '@/components/visual/page-transition'
 import { CommandBar } from '@/components/command-bar'
+import { GrowthTracker } from '@/components/growth-tracker'
 import { NexusHud } from '@/components/nexus-hud'
 
 const staticIcons: Metadata['icons'] = {
@@ -20,13 +21,38 @@ const staticIcons: Metadata['icons'] = {
   apple: '/brand/apple-icon.png',
 }
 
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://gemini-nexus.com').replace(/\/$/, '')
+const siteDescription = 'Guidance-only academic and technical support in Ghana. Get a specialist, clear quote, and tracked ticket.'
+
 export async function generateMetadata(): Promise<Metadata> {
   const { faviconUrl } = await getBranding()
   return {
-    title: 'Gemini Nexus | Academic & Technical Solutions',
-    description: 'Guidance-only academic and technical support in Ghana. Get a specialist, clear quote, and tracked ticket.',
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: 'Gemini Nexus | Academic & Technical Solutions',
+      template: '%s | Gemini Nexus',
+    },
+    description: siteDescription,
+    applicationName: 'Gemini Nexus',
+    keywords: ['academic support Ghana', 'research coaching', 'proofreading', 'presentation design', 'code debugging', 'technical consulting'],
     generator: 'v0.app',
     manifest: '/manifest.webmanifest',
+    openGraph: {
+      type: 'website',
+      siteName: 'Gemini Nexus',
+      title: 'Gemini Nexus | Academic & Technical Solutions',
+      description: siteDescription,
+      url: siteUrl,
+      locale: 'en_GH',
+      images: [{ url: '/brand/icon-512.png', width: 512, height: 512, alt: 'Gemini Nexus' }],
+    },
+    twitter: {
+      card: 'summary',
+      title: 'Gemini Nexus | Academic & Technical Solutions',
+      description: siteDescription,
+      images: ['/brand/icon-512.png'],
+    },
+    robots: { index: true, follow: true },
     // Use the uploaded favicon when the super admin has set one; otherwise the built-in icons.
     icons: faviconUrl ? { icon: faviconUrl, apple: faviconUrl } : staticIcons,
   }
@@ -57,6 +83,7 @@ export default async function RootLayout({
         <BrandingProvider logoUrl={logoUrl}>
           <SoffitBackground />
           <div className="relative z-10 min-h-screen">{children}</div>
+          <GrowthTracker />
           <ChatbotWidget />
           <ChatLaunchButton />
           <NexusHud />

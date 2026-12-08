@@ -271,6 +271,22 @@ export const chatbotFeedback = pgTable('chatbot_feedback', {
 
 export type ChatbotFeedback = typeof chatbotFeedback.$inferSelect
 
+// First-party growth funnel events (Stage G): page path + campaign labels
+// only. No IP addresses, session ids, or personal data are stored here.
+export const growthEvents = pgTable('growth_events', {
+  id: serial('id').primaryKey(),
+  event: varchar('event', { length: 32 }).notNull(), // page_view | brief_submitted | referral_click
+  path: varchar('path', { length: 80 }).notNull(),
+  source: varchar('source', { length: 80 }),
+  medium: varchar('medium', { length: 40 }),
+  campaign: varchar('campaign', { length: 120 }),
+  content: varchar('content', { length: 80 }),
+  referrerHost: varchar('referrer_host', { length: 80 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type GrowthEvent = typeof growthEvents.$inferSelect
+
 // In-app notification inbox (the bell). Every push is also stored here.
 export const notifications = pgTable('notifications', {
   id: serial('id').primaryKey(),

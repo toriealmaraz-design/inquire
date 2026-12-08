@@ -470,3 +470,27 @@ alter table public.chatbot_feedback enable row level security;
 grant select on public.chatbot_feedback to authenticated;
 drop policy if exists chatbot_feedback_select_staff on public.chatbot_feedback;
 create policy chatbot_feedback_select_staff on public.chatbot_feedback for select to authenticated using (public.is_staff());
+
+-- ---------------------------------------------------------------------------
+-- 25 (Stage G slice). Growth funnel: first-party, privacy-light events.
+-- Stores page path + campaign labels only (no IP, session id, or personal
+-- data). Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create table if not exists public.growth_events (
+  id serial primary key,
+  event varchar(32) not null,
+  path varchar(80) not null,
+  source varchar(80),
+  medium varchar(40),
+  campaign varchar(120),
+  content varchar(80),
+  referrer_host varchar(80),
+  created_at timestamptz not null default now()
+);
+create index if not exists growth_events_created_idx on public.growth_events(created_at desc);
+create index if not exists growth_events_event_created_idx on public.growth_events(event, created_at desc);
+create index if not exists growth_events_source_campaign_idx on public.growth_events(source, campaign);
+alter table public.growth_events enable row level security;
+grant select on public.growth_events to authenticated;
+drop policy if exists growth_events_select_staff on public.growth_events;
+create policy growth_events_select_staff on public.growth_events for select to authenticated using (public.is_staff());

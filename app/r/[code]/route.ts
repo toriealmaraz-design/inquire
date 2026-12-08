@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { referralClicks, users } from '@/lib/db/schema'
 import { clientIp } from '@/lib/audit'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { recordGrowthEvent } from '@/lib/growth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -20,6 +21,9 @@ export async function GET(request: Request, context: { params: Promise<{ code: s
       const limit = await consumeRateLimit(`refclick:${ip}:${code}`, 10, 3600)
       if (limit.allowed) {
         await db.insert(referralClicks).values({ userId: owner.id, code })
+        // Stage G funnel: mirror the click into the growth events so the
+        // admin growth report can show referral clicks beside landing views.
+        await recordGrowthEvent({ event: 'referral_click', path: '/r', source: 'agent-referral', medium: '', campaign: code, content: '' })
       }
       intake.searchParams.set('ref', code)
     }
