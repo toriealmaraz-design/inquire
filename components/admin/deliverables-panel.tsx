@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { prepareImageFile } from '@/lib/image-prep'
 import { Check, Download, Eye, FileText, Link2, Loader2, Send, Trash2, Upload, X } from 'lucide-react'
 import { QaChecklist } from '@/components/admin/qa-checklist'
 import { formatDate, input, label, primaryButton, secondaryButton } from '@/components/admin/ui'
@@ -179,13 +180,24 @@ export function DeliverablesPanel(props: Props) {
     }
   }
 
-  const addFiles = (list: FileList | File[]) => {
+  const addFiles = async (list: FileList | File[]) => {
     const incoming = [...list].filter((f) => f.size > 0)
     if (!incoming.length) return
-    const fresh: UploadEntry[] = incoming.map((file, i) => ({
-      key: `${Date.now()}-${i}-${file.name}`,
-      file, progress: 0, phase: 'hashing', removable: true,
-    }))
+    // Group 3: photos are converted/downscaled and EXIF-stripped before
+    // hashing/upload, so specialists receive a clean JPEG.
+    const fresh: UploadEntry[] = []
+    for (const [i, original] of incoming.entries()) {
+      let file: File = original
+      try {
+        const prepared = await prepareImageFile(original)
+        file = prepared instanceof File ? prepared : new File([prepared], original.name, { type: prepared.type || original.type, lastModified: original.lastModified })
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'We could not read one of those files.')
+        continue
+      }
+      fresh.push({ key: `${Date.now()}-${i}-${original.name}`, file, progress: 0, phase: 'hashing', removable: true })
+    }
+    if (!fresh.length) return
     setEntries((cur) => [...cur, ...fresh])
     for (const entry of fresh) void uploadOne(entry.key, entry.file)
   }

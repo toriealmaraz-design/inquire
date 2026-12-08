@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { deadlineLabels } from '@/lib/deadline-label'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { deliverableFiles, payments, submissions, ticketEvents, ticketNotes, uploads, users } from '@/lib/db/schema'
@@ -181,7 +182,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const operations = await loadOperationsConfig()
     const contactKey = ticket.clientContact?.trim() ? ticket.clientContact.trim() : `unknown-${ticket.id}`
     const clientCode = `CL-${createHash('md5').update(contactKey).digest('hex').slice(0, 8).toUpperCase()}`
-    return NextResponse.json({ ticket, notes, events, payments: paymentRows, files, assignable, clientCode, revisionRoundsIncluded: operations.revisionRoundsIncluded, ...(degraded ? { degraded } : {}) })
+    return NextResponse.json({ ticket: { ...ticket, ...deadlineLabels(ticket.dueAt) }, notes, events, payments: paymentRows, files, assignable, clientCode, revisionRoundsIncluded: operations.revisionRoundsIncluded, ...(degraded ? { degraded } : {}) })
   } catch (error) {
     console.error('Ticket detail failed:', error)
     return NextResponse.json({ error: 'Could not load this ticket.' }, { status: 500 })

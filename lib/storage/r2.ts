@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from '@/lib/file-sniff'
 /**
  * Cloudflare R2 storage with a safe fallback to the existing public Supabase buckets.
  *
@@ -17,7 +18,7 @@ export type UploadTicket =
   | { mode: 'supabase'; bucket: UploadScope; path: string; token?: string }
 
 export const R2_EXPIRES_IN = 900
-export const MAX_FILE_BYTES = 15 * 1024 * 1024
+export const MAX_FILE_BYTES = MAX_UPLOAD_BYTES
 const SCOPES: UploadScope[] = ['uploads', 'site-assets', 'deliverables']
 
 // Common brief/branding formats. Keep this in sync with the intake UI guidance.
@@ -50,6 +51,8 @@ const ALLOWED_MIME = new Set([
   'image/x-icon',
   'image/vnd.microsoft.icon',
   'image/svg+xml',
+  'image/heic',
+  'image/heif',
 ])
 
 export class StorageInputError extends Error {}

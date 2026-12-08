@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { deadlineLabels } from '@/lib/deadline-label'
 import { and, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/lib/db'
@@ -117,7 +118,7 @@ export async function GET(request: Request) {
       assignableQuery,
     ])
 
-    return NextResponse.json({ rows, total: Number(countResult[0]?.count ?? 0), assignable })
+    return NextResponse.json({ rows: rows.map((r) => ({ ...r, ...deadlineLabels(r.dueAt) })), total: Number(countResult[0]?.count ?? 0), assignable })
   } catch (error) {
     const errCode = (error as { code?: string; cause?: { code?: string; message?: string } })?.cause?.code
       || (error as { code?: string })?.code

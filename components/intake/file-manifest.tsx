@@ -26,7 +26,7 @@ export function FileManifest() {
       <label htmlFor="intake-attachment" className="mt-3 flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(0,240,255,0.14)] bg-white/[.03] p-6 text-center text-sm text-[#94A3B8] transition hover:border-[#00F0FF]/50">
         <Paperclip className="size-5 text-[#00F0FF]" />
         <span>{files.length ? 'Add more source material, dataset, or code files' : 'Attach source material, dataset, or code files'}</span>
-        <span className="text-xs text-[#94A3B8]">Up to 15 megabytes per file · PDF, Word, spreadsheet, ZIP, images · uploaded securely when you submit</span>
+        <span className="text-xs text-[#94A3B8]">Up to 25 megabytes per file · PDF, Word, spreadsheet, ZIP, images including iPhone HEIC photos · uploaded securely when you submit</span>
         <input id="intake-attachment" type="file" multiple accept={fileTypes} className="sr-only" onChange={(event) => {
           selectFiles(Array.from(event.target.files ?? []))
           event.target.value = ''

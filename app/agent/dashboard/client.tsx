@@ -460,6 +460,8 @@ type WorkerTicket = {
   title: string | null
   status: string | null
   dueAt: string | null
+  deadlineLabel?: string | null
+  deadlineRelative?: string | null
   priceGhs: string | null
   specialistFeeGhs: string | null
   paidAt: string | null
@@ -527,7 +529,7 @@ function WorkerSection() {
                         <span className={`rounded-full px-2 py-0.5 text-[11px] ${t.paidAt ? 'bg-emerald-500/15 text-emerald-300' : overdue ? 'bg-rose-500/15 text-rose-300' : 'bg-amber-500/15 text-amber-300'}`}>{t.paidAt ? 'Paid' : overdue ? 'Overdue' : t.status || 'Pending'}</span>
                       </div>
                       <p className="mt-1 text-[11px] text-slate-500">
-                        Due {t.dueAt ? new Date(t.dueAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'no deadline'}
+                        Due {t.deadlineLabel ? `${t.deadlineLabel}${t.deadlineRelative ? ` · ${t.deadlineRelative}` : ''}` : t.dueAt ? new Date(t.dueAt).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'no deadline'}
                         {t.specialistFeeGhs ? ` · fee GHS ${Number(t.specialistFeeGhs).toFixed(2)}` : ''}
                         {t.settlementDate ? ' · settled' : t.paidAt ? ' · awaiting settlement' : ''}
                       </p>

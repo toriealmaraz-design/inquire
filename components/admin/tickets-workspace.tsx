@@ -12,6 +12,7 @@ import { DeliverablesPanel } from '@/components/admin/deliverables-panel'
 import { BriefHelperPanel } from '@/components/admin/brief-helper'
 import { GUIDANCE_TEMPLATE_TITLE } from '@/lib/canned'
 import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
+import { prepareImageFile } from '@/lib/image-prep'
 import {
   EmptyState, ErrorState, LoadingState, Modal, StatusPill, dangerButton, formatDate, formatGhs,
   input, label, panel, primaryButton, relativeHours, secondaryButton,
@@ -34,6 +35,8 @@ type TicketRow = {
   priceGhs: string | null
   paidAt: string | null
   dueAt: string | null
+  deadlineLabel?: string | null
+  deadlineRelative?: string | null
   createdAt: string | null
   quoteLane?: string | null
   quoteHours?: string | null
@@ -105,11 +108,17 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
   const canAssign = can('assign_tickets')
   const canPay = can('record_payments')
 
+  const initialSearch = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()
+  const initialFilters: Filters = {
+    q: initialSearch.get('q') || '', status: initialSearch.get('status') || '',
+    lane: initialSearch.get('lane') || '', specialist: initialSearch.get('specialist') || '',
+    deadlineFrom: initialSearch.get('deadlineFrom') || '', deadlineTo: initialSearch.get('deadlineTo') || '',
+  }
   const [rows, setRows] = useState<TicketRow[]>([])
   const [total, setTotal] = useState(0)
   const [assignable, setAssignable] = useState<Staff[]>([])
-  const [filters, setFilters] = useState<Filters>(EMPTY)
-  const [draft, setDraft] = useState<Filters>(EMPTY)
+  const [filters, setFilters] = useState<Filters>(initialFilters)
+  const [draft, setDraft] = useState<Filters>(initialFilters)
   const [loading, setLoading] = useState(true)
   const [degraded, setDegraded] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -121,8 +130,8 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
   const [bulkStatus, setBulkStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
-  const [page, setPage] = useState(0)
-  const [viewMode, setViewMode] = useState<'table' | 'board' | 'calendar'>('table')
+  const [page, setPage] = useState(() => Math.max(0, Number(initialSearch.get('page')) || 0))
+  const [viewMode, setViewMode] = useState<'table' | 'board' | 'calendar'>(() => { const v = initialSearch.get('view'); return v === 'board' || v === 'calendar' ? v : 'table' })
   const [boardRows, setBoardRows] = useState<TicketRow[]>([])
   const [boardLoading, setBoardLoading] = useState(false)
   const [boardError, setBoardError] = useState('')
@@ -130,6 +139,16 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
   const [includedRounds, setIncludedRounds] = useState(2)
   const [exportOpen, setExportOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
+
+  // Keep filters/page/view in the URL so views are shareable and Back restores them.
+  useEffect(() => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
+    if (page > 0) params.set('page', String(page))
+    if (viewMode !== 'table') params.set('view', viewMode)
+    const qs = params.toString()
+    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
+  }, [filters, page, viewMode])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -424,7 +443,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
                   </button>
                   <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold capitalize text-slate-300">{row.category}</span>
                   <span className={`text-[11px] ${row.dueAt && new Date(row.dueAt).getTime() < Date.now() ? 'font-semibold text-rose-300' : 'text-slate-500'}`}>
-                    Deadline {row.dueAt ? relativeHours((new Date(row.dueAt).getTime() - Date.now()) / 3_600_000) : 'not set'}
+                    Deadline {row.deadlineRelative || (row.dueAt ? relativeHours((new Date(row.dueAt).getTime() - Date.now()) / 3_600_000) : 'not set')}
                   </span>
                   <span className="text-[11px] text-slate-500">Waiting {row.submittedAt ? relativeHours((Date.now() - new Date(row.submittedAt).getTime()) / 3_600_000) : '—'}</span>
                 </li>
@@ -498,7 +517,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
                     <td className="px-3 py-3 align-top text-slate-300">{row.assigneeName || <span className="text-slate-500">Unassigned</span>}</td>
                     <td className="px-3 py-3 align-top">
                       <span className={`inline-flex items-center gap-1 text-xs ${row.dueAt && new Date(row.dueAt).getTime() < Date.now() && !row.paidAt ? 'text-rose-300' : 'text-slate-300'}`}>
-                        <CalendarClock className="size-3.5" /> {row.dueAt ? relativeHours((new Date(row.dueAt).getTime() - Date.now()) / 3_600_000) : 'Not set'}
+                        <CalendarClock className="size-3.5" /> {row.deadlineRelative || (row.dueAt ? relativeHours((new Date(row.dueAt).getTime() - Date.now()) / 3_600_000) : 'Not set')}
                       </span>
                     </td>
                     <td className="px-3 py-3 align-top text-right">
@@ -677,8 +696,10 @@ function TicketDrawer({
     setBusy(true)
     setNotice('')
     try {
+      const prepared = await prepareImageFile(file)
+      const preparedFile = prepared instanceof File ? prepared : new File([prepared], file.name, { type: prepared.type || file.type, lastModified: file.lastModified })
       const form = new FormData()
-      form.append('file', file)
+      form.append('file', preparedFile)
       const response = await fetch(`/api/admin/tickets/${id}/attachments`, { method: 'POST', body: form })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Could not attach the file.')
@@ -731,7 +752,7 @@ function TicketDrawer({
                   <div><dt className="text-slate-500">Service</dt><dd className="mt-0.5 text-slate-200">{ticket.serviceType}</dd></div>
                   <div><dt className="text-slate-500">Scope</dt><dd className="mt-0.5 text-slate-200">{ticket.scope || 'Not set'}</dd></div>
                   <div><dt className="text-slate-500">Deadline</dt><dd className="mt-0.5 text-slate-200">{ticket.urgency || 'Standard'}</dd></div>
-                  <div><dt className="text-slate-500">Due</dt><dd className="mt-0.5 text-slate-200">{formatDate(ticket.dueAt)}</dd></div>
+                  <div><dt className="text-slate-500">Due</dt><dd className="mt-0.5 text-slate-200">{ticket.deadlineLabel ? `${ticket.deadlineLabel}${ticket.deadlineRelative ? ` · ${ticket.deadlineRelative}` : ''}` : formatDate(ticket.dueAt)}</dd></div>
                   <div><dt className="text-slate-500">Created</dt><dd className="mt-0.5 text-slate-200">{formatDate(ticket.createdAt)}</dd></div>
                   <div><dt className="text-slate-500">Source</dt><dd className="mt-0.5 text-slate-200">{ticket.source || 'Direct'}{ticket.campaign ? ` · ${ticket.campaign}` : ''}</dd></div>
                   <div><dt className="text-slate-500">Consent</dt><dd className="mt-0.5 text-slate-200">{ticket.consentAt ? `${formatDate(ticket.consentAt)} · v${ticket.consentVersion || '—'}` : 'Not recorded'}</dd></div>

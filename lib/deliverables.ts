@@ -12,7 +12,7 @@ import { loadOperationsConfig } from '@/lib/operations'
  * server-side; the client is never trusted for type or identity.
  */
 
-export type DeliverableFamily = 'pdf' | 'zip' | 'ole' | 'png' | 'jpeg' | 'gif' | 'webp' | 'avif' | 'text'
+export type DeliverableFamily = 'pdf' | 'zip' | 'ole' | 'png' | 'jpeg' | 'gif' | 'webp' | 'avif' | 'heic' | 'text'
 
 const FAMILY_BY_MIME_EXT: Array<{ mime: string; exts: string[]; family: DeliverableFamily }> = [
   { mime: 'application/pdf', exts: ['pdf'], family: 'pdf' },
@@ -29,6 +29,8 @@ const FAMILY_BY_MIME_EXT: Array<{ mime: string; exts: string[]; family: Delivera
   { mime: 'image/webp', exts: ['webp'], family: 'webp' },
   { mime: 'image/gif', exts: ['gif'], family: 'gif' },
   { mime: 'image/avif', exts: ['avif'], family: 'avif' },
+  { mime: 'image/heic', exts: ['heic', 'heif'], family: 'heic' },
+  { mime: 'image/heif', exts: ['heic', 'heif'], family: 'heic' },
   { mime: 'text/plain', exts: ['txt', 'csv', 'md'], family: 'text' },
   { mime: 'text/markdown', exts: ['md'], family: 'text' },
   { mime: 'text/csv', exts: ['csv'], family: 'text' },
@@ -65,6 +67,11 @@ export function detectFamily(head: Uint8Array): DeliverableFamily | null {
   if (head.length >= 6 && asciiAt(head, 0, 'GIF8')) return 'gif'
   if (head.length >= 12 && asciiAt(head, 0, 'RIFF') && asciiAt(head, 8, 'WEBP')) return 'webp'
   if (head.length >= 12 && asciiAt(head, 4, 'ftyp') && (asciiAt(head, 8, 'avif') || asciiAt(head, 8, 'avis'))) return 'avif'
+  if (head.length >= 12 && asciiAt(head, 4, 'ftyp')) {
+    const brand = asciiAt(head, 8, 'heic') || asciiAt(head, 8, 'heix') || asciiAt(head, 8, 'hevc')
+      || asciiAt(head, 8, 'mif1') || asciiAt(head, 8, 'msf1') || asciiAt(head, 8, 'heif')
+    if (brand) return 'heic'
+  }
   // Text: no NUL bytes and not a script/executable header.
   if (head.length > 0 && !head.includes(0)) {
     if (startsWith(head, [0x4d, 0x5a]) || startsWith(head, [0x7f, 0x45, 0x4c, 0x46]) || asciiAt(head, 0, '#!')) return null

@@ -7,11 +7,12 @@ import { can } from '@/lib/authz'
 import { audit } from '@/lib/audit'
 import { recordTicketEvent } from '@/lib/ticket-events'
 import { createClient } from '@/lib/supabase/server'
+import { expectedImageMime, MAX_UPLOAD_BYTES, sizeLimitMessage, sniffImageType } from '@/lib/file-sniff'
 
 export const runtime = 'nodejs'
 
-const MAX_BYTES = 15 * 1024 * 1024
-const ALLOWED = /\.(pdf|png|jpe?g|webp|gif|docx?|xlsx?|pptx?|txt|csv|zip|rar|7z|mp3|mp4|mov|webm)$/i
+const MAX_BYTES = MAX_UPLOAD_BYTES
+const ALLOWED = /\.(pdf|png|jpe?g|webp|gif|heic|heif|docx?|xlsx?|pptx?|txt|csv|zip|rar|7z|mp3|mp4|mov|webm)$/i
 
 function safeName(name: string) {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'attachment'
@@ -34,14 +35,21 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const file = form?.get('file')
   if (!(file instanceof File)) return NextResponse.json({ error: 'Choose a file to attach.' }, { status: 400 })
   if (file.size <= 0) return NextResponse.json({ error: 'That file is empty.' }, { status: 400 })
-  if (file.size > MAX_BYTES) return NextResponse.json({ error: 'Attachments must be 15 MB or smaller.' }, { status: 400 })
+  if (file.size > MAX_BYTES) return NextResponse.json({ error: sizeLimitMessage(file.size, MAX_BYTES, 'file') }, { status: 400 })
   if (!ALLOWED.test(file.name)) return NextResponse.json({ error: 'That file type is not allowed.' }, { status: 400 })
+
+  // Group 3: verify image content by magic bytes, never by extension.
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const expectedMime = expectedImageMime(file.name)
+  const sniffedMime = expectedMime ? sniffImageType(new Uint8Array(bytes.subarray(0, 64))) : null
+  if (expectedMime && sniffedMime !== expectedMime) {
+    return NextResponse.json({ error: 'That file’s contents don’t match its name. Please send the original file.' }, { status: 400 })
+  }
 
   const supabase = await createClient()
   const path = `tickets/${ticket.ticketId}/${Date.now()}-${safeName(file.name)}`
-  const bytes = Buffer.from(await file.arrayBuffer())
   const { error } = await supabase.storage.from('uploads').upload(path, bytes, {
-    contentType: file.type || 'application/octet-stream',
+    contentType: sniffedMime || file.type || 'application/octet-stream',
     cacheControl: '3600',
     upsert: false,
   })
@@ -55,7 +63,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     submissionId: id,
     fileName: file.name.slice(0, 255),
     fileUrl: data.publicUrl,
-    fileType: file.type || null,
+    fileType: sniffedMime || file.type || null,
     fileSize: file.size,
     uploadedBy: 'agent',
     userId: user.id,

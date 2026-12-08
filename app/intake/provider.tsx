@@ -9,6 +9,8 @@ import { quoteForPreset, type QuickScopePreset } from '@/components/intake/quick
 import { usePricingConfig } from '@/components/intake/use-pricing-config'
 import { GROWTH_ATTRIBUTION_KEY, hasAttribution, parseAttribution, sanitizeAttribution, type GrowthAttribution } from '@/lib/growth-core'
 import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
+import { MAX_UPLOAD_BYTES } from '@/lib/file-sniff'
+import { prepareImageFile } from '@/lib/image-prep'
 
 export type Track = ScopeTrack
 
@@ -58,10 +60,11 @@ type IntakeContextValue = Draft & {
 }
 
 const STORAGE_KEY = 'inquire_intake_draft'
-const MAX_FILE_BYTES = 15 * 1024 * 1024
+const MAX_FILE_BYTES = MAX_UPLOAD_BYTES
 const REF_KEY = 'inquire_ref'
 const SOURCE_KEY = 'inquire_source'
 const REF_DAYS = 30
+const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 const defaults: Draft = {
   track: 'academic',
@@ -140,11 +143,19 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     rememberReferral()
     rememberSource()
     try {
-      const raw = sessionStorage.getItem(STORAGE_KEY)
+      // Group 3: drafts persist in localStorage (survives webview eviction
+      // and browser restarts) for 7 days, without contact details — the
+      // returning-client profile fills name/phone/contact back in below.
+      const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY)
       if (raw) {
-        const saved = JSON.parse(raw) as Partial<Draft>
-        setDraft({ ...defaults, ...saved, quote: quoteFor({ ...defaultQuote, ...saved.quote, pricingConfig }) })
+        const parsed = JSON.parse(raw) as { draft?: Partial<Draft>; savedAt?: number }
+        const saved = (parsed.draft || parsed) as Partial<Draft>
+        const fresh = typeof parsed.savedAt !== 'number' || Date.now() - parsed.savedAt < DRAFT_TTL_MS
+        if (fresh) {
+          setDraft({ ...defaults, ...saved, contact: '', phone: '', clientName: '', quote: quoteFor({ ...defaultQuote, ...saved.quote, pricingConfig }) })
+        }
       }
+      sessionStorage.removeItem(STORAGE_KEY)
     } catch {}
     // Repeat clients keep their details in this browser only.
     const profile = readClientProfile()
@@ -192,9 +203,34 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft))
+      const { contact: _c, phone: _p, clientName: _n, ...safeDraft } = draft
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ draft: { ...safeDraft, contact: '', phone: '', clientName: '' }, savedAt: Date.now() }))
     } catch {}
   }, [draft, hydrated])
+
+  // Warn before leaving with unsaved brief changes (tab close, reload, or
+  // an in-app link away from intake).
+  const leavingDirty = hydrated && !draft.sent && (!!draft.title.trim() || !!draft.brief.trim() || !!draft.contact.trim() || files.length > 0)
+  useEffect(() => {
+    if (!leavingDirty) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    const onClick = (event: MouseEvent) => {
+      const anchor = event.target instanceof Element ? event.target.closest('a') : null
+      const href = anchor?.getAttribute('href') || ''
+      if (href.startsWith('/') && !href.startsWith('/intake')) {
+        if (!window.confirm('You have unsaved changes in your brief. Leave this page without sending it?')) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+      }
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    document.addEventListener('click', onClick, true)
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      document.removeEventListener('click', onClick, true)
+    }
+  }, [leavingDirty])
 
   const update = useCallback(<K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }))
@@ -210,15 +246,23 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     setDraft((current) => ({ ...current, quote, track: quote.track, urgency: quote.urgency }))
   }, [])
 
-  const selectFiles = useCallback((next: File[]) => {
+  const selectFiles = useCallback(async (next: File[]) => {
     setError('')
     if (!next.length) {
       setFiles([])
       return
     }
-    const accepted = next.filter((item) => item.size <= MAX_FILE_BYTES)
-    const rejected = next.length - accepted.length
-    if (rejected) setError(`${rejected} file${rejected === 1 ? ' was' : 's were'} over 15 MB and skipped. Keep each file under 15 MB.`)
+    // Group 3: photos are converted/downscaled and EXIF-stripped here, at
+    // selection time, so the manifest shows exactly what will be sent.
+    const accepted: File[] = []
+    for (const item of next) {
+      try {
+        const prepared = await prepareImageFile(item)
+        accepted.push(prepared instanceof File ? prepared : new File([prepared], item.name, { type: prepared.type || item.type, lastModified: item.lastModified }))
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'We could not read one of those files.')
+      }
+    }
     if (!accepted.length) return
     setFiles((current) => {
       const seen = new Set(current.map((item) => `${item.name}:${item.size}:${item.lastModified}`))
@@ -315,7 +359,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     setFiles([])
     setError('')
     submitKeyRef.current = newIdempotencyKey()
-    try { sessionStorage.removeItem(STORAGE_KEY) } catch {}
+    try { localStorage.removeItem(STORAGE_KEY); sessionStorage.removeItem(STORAGE_KEY) } catch {}
   }, [])
 
   const value = useMemo<IntakeContextValue>(() => ({

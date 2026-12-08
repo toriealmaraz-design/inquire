@@ -33,7 +33,7 @@ export function NexusHud() {
   if (isDashboardPath(pathname)) return null
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 flex flex-col items-start gap-2">
+    <div className="fixed bottom-20 left-4 z-40 flex flex-col items-start gap-2">
       {expanded && (
         <div className="hidden w-64 rounded-2xl border border-[rgba(0,240,255,0.18)] bg-[#0a0f1c]/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-xl sm:block" style={{ animation: 'command-in 200ms ease-out both' }}>
           <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-cyan-300"><Activity className="size-3" /> Nexus signal</p>

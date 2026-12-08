@@ -53,7 +53,14 @@ export function DeliveryManifest({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not create a download link.')
-      window.open(data.url, '_blank', 'noopener')
+      // Same-tab navigation: popup blockers in in-app browsers swallow
+      // window.open, while a plain anchor click follows the signed URL.
+      const anchor = document.createElement('a')
+      anchor.href = data.url as string
+      anchor.rel = 'noopener'
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
     } catch (caught) {
       setDlError(caught instanceof Error ? caught.message : 'Could not create a download link.')
     } finally {
@@ -119,7 +126,7 @@ export function DeliveryManifest({
             <ul className="mt-3 grid gap-2">
               {files.map((url) => (
                 <li key={url}>
-                  <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 text-sm text-[#F8FAFC] underline decoration-[#00F0FF]/60 underline-offset-4 transition hover:text-[#00F0FF]">
+                  <a href={url} rel="noopener noreferrer" className="flex items-start gap-2 text-sm text-[#F8FAFC] underline decoration-[#00F0FF]/60 underline-offset-4 transition hover:text-[#00F0FF]">
                     <FileText className="mt-0.5 size-4 shrink-0 text-[#00F0FF]" />
                     <span className="break-all">{fileNameFromLink(url)}</span>
                     <Download className="mt-0.5 size-3.5 shrink-0 text-[#94A3B8]" />

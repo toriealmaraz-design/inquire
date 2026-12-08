@@ -1,4 +1,5 @@
 import { NextResponse, after } from 'next/server'
+import { deadlineLabels } from '@/lib/deadline-label'
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/lib/db'
@@ -66,6 +67,26 @@ function staleNote(row: {
     const assigned = new Date(row.assignedAt).getTime()
     if (Number.isFinite(assigned) && now - assigned > DAY) return 'Waiting over 1 day since the last specialist update'
   }
+  return null
+}
+
+// Server-computed deadline (Group 3): explicit dueAt wins, else the
+// urgency window from creation, labelled in GMT with relative text.
+function effectiveDeadline(row: { dueAt?: Date | string | null; createdAt?: Date | string | null; urgency?: string | null }): Date | null {
+  if (row.dueAt) {
+    const due = new Date(row.dueAt)
+    if (!Number.isNaN(due.getTime())) return due
+  }
+  const created = row.createdAt ? new Date(row.createdAt) : null
+  if (!created || Number.isNaN(created.getTime())) return null
+  const urgency = (row.urgency || '').toLowerCase()
+  const relative = urgency.match(/\b(\d{1,3})\s*(hours?|hrs?|days?)\b/)
+  if (relative) {
+    const unit = relative[2].startsWith('h') || relative[2].startsWith('r') ? HOUR : DAY
+    return new Date(created.getTime() + Number(relative[1]) * unit)
+  }
+  if (/tomorrow/.test(urgency)) return new Date(created.getTime() + DAY)
+  if (/standard/.test(urgency)) return new Date(created.getTime() + 5 * DAY)
   return null
 }
 
@@ -184,7 +205,7 @@ export async function GET() {
       .leftJoin(assignee, eq(submissions.assignedTo, assignee.id))
       .orderBy(desc(submissions.createdAt))
       .limit(100)
-    return NextResponse.json(rows.map((row) => ({ ...row, staleFlag: staleNote(row) })))
+    return NextResponse.json(rows.map((row) => ({ ...row, staleFlag: staleNote(row), ...deadlineLabels(effectiveDeadline(row)) })))
   } catch (error) {
     const errCode = (error as { code?: string; cause?: { code?: string; message?: string } })?.cause?.code
       || (error as { code?: string })?.code
@@ -232,6 +253,7 @@ export async function GET() {
         specialistFeeGhs: null, quoteNetMarginGhs: null, payoutReference: null,
         settlementDate: null, dueAt: null, refundStatus: 'none', refundAmountGhs: null,
         staleFlag: staleNote({ ...row, assignedAt: null }),
+        ...deadlineLabels(effectiveDeadline({ ...row, dueAt: null })),
       }))
       return NextResponse.json(rows)
     } catch (fallbackError) {

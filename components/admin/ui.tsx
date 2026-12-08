@@ -122,7 +122,9 @@ export function formatDate(value: string | Date | null | undefined) {
   if (!value) return '—'
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  // Explicit UTC/GMT label (Group 3): business deadlines are GMT, and a
+  // client or admin abroad must see the same instant without guessing.
+  return `${date.toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} GMT`
 }
 
 export function relativeHours(hours: number | null | undefined) {

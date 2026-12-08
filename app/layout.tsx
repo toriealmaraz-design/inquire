@@ -10,6 +10,9 @@ import { DotRingCursor } from '@/components/visual/dot-ring-cursor'
 import { PageTransition } from '@/components/visual/page-transition'
 import { CommandBar } from '@/components/command-bar'
 import { GrowthTracker } from '@/components/growth-tracker'
+import { BrowserHint } from '@/components/browser-hint'
+import { FocusScroll } from '@/components/focus-scroll'
+import { ScrollRestore } from '@/components/scroll-restore'
 import { NexusHud } from '@/components/nexus-hud'
 
 const staticIcons: Metadata['icons'] = {
@@ -82,7 +85,10 @@ export default async function RootLayout({
       <body className="antialiased">
         <BrandingProvider logoUrl={logoUrl}>
           <SoffitBackground />
+          <BrowserHint />
           <div className="relative z-10 min-h-screen">{children}</div>
+          <FocusScroll />
+          <ScrollRestore />
           <GrowthTracker />
           <ChatbotWidget />
           <ChatLaunchButton />

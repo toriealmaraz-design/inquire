@@ -598,3 +598,35 @@ create unique index if not exists users_email_lower_uniq
 
 alter table public.users add column if not exists anonymized_at timestamptz;
 insert into public.schema_migrations (section) values ('27') on conflict (section) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 28 (Group 3 slice). Time zones: convert the timezone-naive core
+-- timestamps to timestamptz, interpreting stored values as UTC wall-clock
+-- (how the app has always written JS Dates). Guarded by information_schema
+-- so it is a no-op once converted. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+do $$
+declare c record;
+begin
+  for c in
+    select * from (values
+      ('submissions', 'created_at'), ('submissions', 'assigned_at'),
+      ('submissions', 'paid_at'), ('submissions', 'client_signoff_at'),
+      ('submissions', 'handoff_at'), ('submissions', 'qa_signed_off_at'),
+      ('submissions', 'quote_sent_at'), ('submissions', 'due_at'),
+      ('submissions', 'settlement_date'),
+      ('users', 'created_at'), ('users', 'updated_at'), ('users', 'onboarded_at'),
+      ('settings', 'updated_at')
+    ) as t(table_name, column_name)
+  loop
+    if exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = c.table_name
+        and column_name = c.column_name and data_type = 'timestamp without time zone'
+    ) then
+      execute format('alter table public.%I alter column %I set data type timestamptz using %I at time zone ''UTC''',
+                     c.table_name, c.column_name, c.column_name);
+    end if;
+  end loop;
+end $$;
+insert into public.schema_migrations (section) values ('28') on conflict (section) do nothing;

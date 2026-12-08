@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { deadlineLabels } from '@/lib/deadline-label'
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { submissions, ticketRatings } from '@/lib/db/schema'
@@ -44,6 +45,7 @@ export async function GET() {
     return NextResponse.json({
       tickets: rows.map((r) => ({
         ...r,
+        ...deadlineLabels(r.dueAt),
         dueAt: r.dueAt ? r.dueAt.toISOString() : null,
         paidAt: r.paidAt ? r.paidAt.toISOString() : null,
         settlementDate: r.settlementDate ? r.settlementDate.toISOString() : null,

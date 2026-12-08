@@ -14,7 +14,7 @@ export const users = pgTable('users', {
   // Two-tier network: an agent may invite one level of sub-agents (depth cap 2).
   parentAgentId: integer('parent_agent_id').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   profile: jsonb('profile'),
-  onboardedAt: timestamp('onboarded_at'),
+  onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
   signupNotified: boolean('signup_notified').notNull().default(false),
   // Participation modes (separate from the derived system role).
   referrerStatus: varchar('referrer_status', { length: 20 }).notNull().default('none'),
@@ -32,8 +32,8 @@ export const users = pgTable('users', {
   anonymizedAt: timestamp('anonymized_at', { withTimezone: true }),
   referrerLevel: varchar('referrer_level', { length: 30 }),
   workerLevel: varchar('worker_level', { length: 30 }),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const settings = pgTable('settings', {
@@ -55,7 +55,7 @@ export const settings = pgTable('settings', {
   agentConfig: jsonb('agent_config'),
   pricingConfig: jsonb('pricing_config'),
   notificationConfig: jsonb('notification_config'),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
 })
 
 // Deliverable files: metadata only — bytes live in object storage (R2 or the
@@ -147,16 +147,16 @@ export const submissions = pgTable('submissions', {
   // Upline receives the override; the referring sub-agent is identified by referredBy.
   uplineAgentId: integer('upline_agent_id').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   revisionCount: integer('revision_count').notNull().default(0),
-  clientSignoffAt: timestamp('client_signoff_at'),
+  clientSignoffAt: timestamp('client_signoff_at', { withTimezone: true }),
   commissionStatus: varchar('commission_status', { length: 20 }).notNull().default('PENDING'),
   overrideGhs: numeric('override_ghs', { precision: 10, scale: 2 }),
-  assignedAt: timestamp('assigned_at'),
-  paidAt: timestamp('paid_at'),
+  assignedAt: timestamp('assigned_at', { withTimezone: true }),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
   // Specialist handoff + pre-delivery quality assurance (all nullable).
   handoffNote: text('handoff_note'),
-  handoffAt: timestamp('handoff_at'),
+  handoffAt: timestamp('handoff_at', { withTimezone: true }),
   qaChecklist: jsonb('qa_checklist'),
-  qaSignedOffAt: timestamp('qa_signed_off_at'),
+  qaSignedOffAt: timestamp('qa_signed_off_at', { withTimezone: true }),
   submittedAt: timestamp('submitted_at', { withTimezone: true }),
   submittedBy: integer('submitted_by'),
   reviewedBy: integer('reviewed_by'),
@@ -170,16 +170,16 @@ export const submissions = pgTable('submissions', {
   quoteNetMarginGhs: numeric('quote_net_margin_ghs', { precision: 10, scale: 2 }),
   // Written by the admin payout-batch API when a MoMo batch is exported.
   payoutReference: varchar('payout_reference', { length: 120 }),
-  settlementDate: timestamp('settlement_date'),
+  settlementDate: timestamp('settlement_date', { withTimezone: true }),
   // Deadline the delivery desk committed to (set on assignment).
-  dueAt: timestamp('due_at'),
+  dueAt: timestamp('due_at', { withTimezone: true }),
   // Quote builder snapshot, stored so the admin total matches what the client saw.
   quoteLane: varchar('quote_lane', { length: 100 }),
   quoteHours: numeric('quote_hours', { precision: 6, scale: 2 }),
   quotePages: numeric('quote_pages', { precision: 6, scale: 2 }),
   quoteDeadline: varchar('quote_deadline', { length: 80 }),
   quoteBreakdown: jsonb('quote_breakdown'),
-  quoteSentAt: timestamp('quote_sent_at'),
+  quoteSentAt: timestamp('quote_sent_at', { withTimezone: true }),
   paymentMethod: varchar('payment_method', { length: 40 }),
   // Intake source tracking (utm_source / utm_campaign / agent ref).
   source: varchar('source', { length: 80 }),
@@ -201,7 +201,7 @@ export const submissions = pgTable('submissions', {
   // Self-referral review (set at assign time; blocks auto payout until cleared).
   selfReferralFlag: boolean('self_referral_flag').notNull().default(false),
   selfReferralReason: text('self_referral_reason'),
-  createdAt: timestamp('created_at').defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 })
 
 // Staff announcements (field = null means everyone)

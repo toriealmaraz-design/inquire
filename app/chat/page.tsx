@@ -7,6 +7,7 @@ import { WebCall } from '@/components/web-call'
 import { TypingBubble, SENT_BUBBLE, RECEIVED_BUBBLE } from '@/components/chat/chat-bits'
 import { Lightbox } from '@/components/lightbox'
 import { BrandLogo } from '@/components/branding'
+import { prepareImageFile } from '@/lib/image-prep'
 import { createClient } from '@/lib/supabase/client'
 import { uploadStorageFile } from '@/lib/client-upload'
 import { FILE_LINK_SOURCE, embeddedFileUrl, fileLinkRegex, isFileLink } from '@/lib/storage-link'
@@ -46,7 +47,7 @@ type DbMessage = {
 type Stored = { name: string; contact?: string; convoId: number | null; named?: boolean }
 
 const STORAGE_KEY = 'inquire_client'
-const MAX_FILE_BYTES = 15 * 1024 * 1024
+const MAX_FILE_BYTES = 25 * 1024 * 1024
 const QUICK_STARTS = ['I need a quote for an assignment', 'I want to check on my brief', 'I have an urgent deadline']
 const REACTION_EMOJI = ['👍', '❤️', '😂', '😮', '🙏']
 
@@ -479,7 +480,7 @@ export default function ChatPage() {
       recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop())
         const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        if (blob.size > MAX_FILE_BYTES) return setError('That voice message is over 15 MB. Please record a shorter message.')
+        if (blob.size > MAX_FILE_BYTES) return setError('That voice message is over 25 MB. Please record a shorter message.')
         setUploadName('voice message')
         try {
           const id = await ensureConversation()
@@ -505,19 +506,26 @@ export default function ChatPage() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file || !supabase || uploadName) return
-    if (file.size > MAX_FILE_BYTES) return setError('That file is over 15 MB. Please compress it or send a link instead.')
     setError('')
     setUploadName(file.name)
+    let preparedFile: File
+    try {
+      const prepared = await prepareImageFile(file)
+      preparedFile = prepared instanceof File ? prepared : new File([prepared], file.name, { type: prepared.type || file.type, lastModified: file.lastModified })
+    } catch (caught) {
+      setUploadName('')
+      return setError(caught instanceof Error ? caught.message : 'We could not read that file.')
+    }
     try {
       const id = await ensureConversation()
       if (!id) throw new Error()
-      const url = await uploadStorageFile(supabase, file)
+      const url = await uploadStorageFile(supabase, preparedFile)
       await supabase.from('uploads').insert({
         conversation_id: id,
-        file_name: file.name,
+        file_name: preparedFile.name,
         file_url: url,
-        file_type: file.type || null,
-        file_size: file.size,
+        file_type: preparedFile.type || null,
+        file_size: preparedFile.size,
         uploaded_by: 'client',
       })
       if (!(await postMessage(`📎 ${file.name}\n${url}`, undefined, null, id))) throw new Error()
@@ -883,7 +891,7 @@ export default function ChatPage() {
             {sending ? <Loader2 className="size-5 animate-spin" /> : <Send className="size-5" />}
           </button>
         </div>
-        <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-slate-500">Files up to 15 MB · kept for 7 days · only our admins can see them</p>
+        <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-slate-500">Files up to 25 MB · kept for 7 days · only our admins can see them</p>
       </div>
 
       {/* Jump to latest */}

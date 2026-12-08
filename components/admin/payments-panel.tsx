@@ -68,7 +68,14 @@ export function PaymentsPanel() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(body.error || 'That action failed.')
-      if (action === 'resend' && body.authorizationUrl) window.open(body.authorizationUrl, '_blank', 'noopener')
+      if (action === 'resend' && body.authorizationUrl) {
+        const anchor = document.createElement('a')
+        anchor.href = body.authorizationUrl as string
+        anchor.rel = 'noopener'
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+      }
       setNotice(
         action === 'resend' ? 'New payment link created.' :
         action === 'verify' ? 'Verification checked.' :

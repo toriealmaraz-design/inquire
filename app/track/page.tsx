@@ -248,7 +248,7 @@ export default function TrackPage() {
 
             {(result.delivered ?? /delivered|complete|paid/i.test(result.status)) && <PostDeliveryRating ticketId={result.ticketId} />}
 
-            <p className="mt-6 border-t border-[rgba(0,240,255,0.14)] pt-4 text-xs text-[#94A3B8]">Submitted {new Date(result.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · For details or changes, <a href={`/chat?ticket=${encodeURIComponent(result.ticketId)}`} className="text-[#00F0FF] underline">continue in Live Chat</a>.</p>
+            <p className="mt-6 border-t border-[rgba(0,240,255,0.14)] pt-4 text-xs text-[#94A3B8]">Submitted {new Date(result.createdAt).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })} (GMT) · For details or changes, <a href={`/chat?ticket=${encodeURIComponent(result.ticketId)}`} className="text-[#00F0FF] underline">continue in Live Chat</a>.</p>
           </div>
         )}
       </section>
