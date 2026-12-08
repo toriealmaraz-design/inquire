@@ -9,7 +9,7 @@ import { roleLabelOf } from '@/lib/authz'
 
 type Reply = { id: number; question: string; keywords: string; reply: string }
 type QuoteCard = { service: string; unit: string; volume: number; deadline: string; low: number; high: number; total: number }
-type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; manualSlug?: string; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; chatUrl?: string }
+type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; manualSlug?: string; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; chatUrl?: string; paymentUrl?: string; amountGhs?: number }
 
 const roleLabel = roleLabelOf
 
@@ -177,6 +177,7 @@ export function ChatbotWidget() {
           if (data.toolName === 'estimate_quote' && !data.output.error) patch((l) => ({ ...l, quote: data.output as unknown as QuoteCard }))
           else if (data.toolName === 'create_draft_brief' && typeof data.output.ticketId === 'string') patch((l) => ({ ...l, draft: data.output as unknown as { ticketId: string; trackUrl: string } }))
           else if (data.toolName === 'handoff_to_human' && typeof data.output?.chatUrl === 'string') { const url = data.output.chatUrl; patch((l) => ({ ...l, chatUrl: url })) }
+          else if (data.toolName === 'create_payment_link' && typeof data.output?.paymentUrl === 'string') { const out = data.output; patch((l) => ({ ...l, paymentUrl: out.paymentUrl as string, amountGhs: typeof out.amountGhs === 'number' ? out.amountGhs : undefined })) }
         } else if (data.type === 'error') {
           throw new Error('agent stream error')
         }
@@ -261,6 +262,11 @@ export function ChatbotWidget() {
                   {l.draft && (
                     <a href={l.draft.trackUrl} className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-center text-xs font-bold text-slate-950 hover:bg-cyan-300">
                       <FileText className="size-3.5" /> Track draft brief {l.draft.ticketId}
+                    </a>
+                  )}
+                  {l.paymentUrl && (
+                    <a href={l.paymentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-center text-xs font-bold text-slate-950 hover:bg-cyan-300">
+                      <MessageCircle className="size-3.5" /> Pay securely with Paystack{l.amountGhs ? ` · GHS ${l.amountGhs}` : ''}
                     </a>
                   )}
                   {l.chatUrl && (

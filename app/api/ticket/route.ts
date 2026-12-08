@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { deliverableFiles, submissions } from '@/lib/db/schema'
+import { deliverableFiles, payments, submissions } from '@/lib/db/schema'
 import { asc, eq } from 'drizzle-orm'
 import { briefTitle, normTicket, TICKET_RE } from '@/lib/fields'
 import { completionWindow, MAX_REVISIONS, parseFileLinks, scopeSummaryFor } from '@/components/intake/trust-terms'
@@ -23,6 +23,7 @@ export async function GET(request: Request) {
     .select({
       id: submissions.id,
       ticketId: submissions.ticketId,
+      priceGhs: submissions.priceGhs,
       serviceType: submissions.serviceType,
       title: submissions.title,
       scope: submissions.scope,
@@ -49,6 +50,12 @@ export async function GET(request: Request) {
   const delivered = Boolean(row.paidAt) || /delivered|complete|paid/i.test(row.status || '')
   const approved = row.status === 'Approved'
   // File links are exposed only after approval/delivery — never pre-delivery.
+  const paymentRows = await db.select({ total: sql<number>`coalesce(sum(${payments.amountGhs}),0)` })
+    .from(payments)
+    .where(sql`${payments.submissionId} = ${row.id} and ${payments.status} = 'paid'`)
+    .catch(() => [{ total: 0 }])
+  const paidGhs = Number(paymentRows[0]?.total ?? 0)
+  const priceGhs = row.priceGhs != null ? Number(row.priceGhs) : null
   const deliverables = approved || delivered
     ? (await db.select({
         id: deliverableFiles.id, name: deliverableFiles.originalName, sizeBytes: deliverableFiles.sizeBytes,
@@ -80,6 +87,9 @@ export async function GET(request: Request) {
     fileUrls: delivered ? (row.fileUrls ?? null) : null,
     fileLinks: delivered ? parseFileLinks(row.fileUrls) : [],
     deliverables,
+    priceGhs,
+    paidGhs,
+    remainingGhs: priceGhs != null ? Math.max(0, Math.round((priceGhs - paidGhs) * 100) / 100) : null,
     completionWindow: completionWindow(row.urgency),
     handoffNote,
     handoffAt: asIso(row.handoffAt),

@@ -34,6 +34,7 @@ import { InsightsPanels } from '@/components/admin/insights-panels'
 import { SpecialistPayoutsPanel } from '@/components/admin/payouts-panel'
 import { RatingsPanel } from '@/components/admin/ratings-panel'
 import { AgentsPanel } from '@/components/admin/agents-panel'
+import { PaymentsPanel } from '@/components/admin/payments-panel'
 import { PeoplePanel } from '@/components/admin/people-panel'
 import { PromotionsPanel } from '@/components/admin/promotions-panel'
 import { RolesPanel } from '@/components/admin/roles-panel'
@@ -671,11 +672,11 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {tab === 'My tickets' && isSpecialist && <TicketsWorkspace capabilities={capabilities} userId={Number(user.id)} />}
           {tab === 'Clients' && hasCap('view_clients') && <ClientsPanel canReveal={hasCap('reveal_contacts')} canDelete={hasCap('manage_tickets')} />}
           {tab === 'Specialists' && hasCap('view_specialists') && <SpecialistsPanel />}
-          {tab === 'Reports' && hasCap('view_reports') && <><ReportsPanel /><InsightsPanels /><SpecialistPayoutsPanel /><RatingsPanel /></>}
+          {tab === 'Reports' && hasCap('view_reports') && <><ReportsPanel /><InsightsPanels /><SpecialistPayoutsPanel /><RatingsPanel /><PaymentsPanel /></>}
           {tab === 'Exports' && hasCap('view_exports') && <ExportsPanel />}
           {tab === 'Inboxes' && hasCap('view_clients') && <InboxesPanel onNavigate={(next) => nav.includes(next) && setTab(next)} />}
           {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}
-          {tab === 'Pricing & alerts' && hasCap('manage_settings') && <><SettingsPanel />{permissions.principal === 'owner' && <RolesPanel />}</>}
+          {tab === 'Pricing & alerts' && hasCap('manage_settings') && <><SettingsPanel canEditPayments={permissions.principal === 'owner'} />{permissions.principal === 'owner' && <RolesPanel />}</>}
           {tab === 'Agents' && hasCap('manage_settings') && <AgentsPanel canEdit={permissions.principal === 'owner'} />}
           {tab === 'People' && hasCap('manage_users') && <><PeoplePanel /><PromotionsPanel canEditRules={permissions.principal === 'owner'} /></>}
 

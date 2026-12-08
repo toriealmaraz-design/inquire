@@ -29,6 +29,8 @@ export type OperationsConfig = {
   reviewWarnHours: number
   /** Storage plan limit (GB) for the health card. 0 = auto (R2 free 10 GB, Supabase free 1 GB). */
   storageLimitGb: number
+  /** Paystack: percentage of the quote charged on the first payment link (100 = full). */
+  depositPercent: number
 }
 
 export const defaultOperationsConfig: OperationsConfig = {
@@ -45,6 +47,7 @@ export const defaultOperationsConfig: OperationsConfig = {
   deliverableRetentionAfterApprovalDays: 60,
   reviewWarnHours: 48,
   storageLimitGb: 0,
+  depositPercent: 100,
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
@@ -70,6 +73,7 @@ export function sanitizeOperationsConfig(raw: unknown): OperationsConfig {
     deliverableRetentionAfterApprovalDays: clampInt(value.deliverableRetentionAfterApprovalDays, defaultOperationsConfig.deliverableRetentionAfterApprovalDays, 1, 365),
     reviewWarnHours: clampInt(value.reviewWarnHours, defaultOperationsConfig.reviewWarnHours, 1, 720),
     storageLimitGb: clampInt(value.storageLimitGb, 0, 0, 100000),
+    depositPercent: clampInt(value.depositPercent, defaultOperationsConfig.depositPercent, 5, 100),
   }
 }
 

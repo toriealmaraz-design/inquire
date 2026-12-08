@@ -1554,3 +1554,33 @@ insert into public.role_capabilities (role_key,capability_key,scope,constraints)
   ('owner','owner.contact','all','{}'::jsonb),
   ('admin','owner.contact','all','{}'::jsonb)
 on conflict (role_key,capability_key) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 25 (Stage P slice). Paystack payments: payment attempts + reconciliation.
+-- Card/Mobile Money details are never stored. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create table if not exists public.paystack_payments (
+  id serial primary key,
+  submission_id integer not null references public.submissions(id) on delete cascade,
+  reference varchar(100) not null unique,
+  authorization_url text,
+  access_code varchar(120),
+  amount_minor bigint not null,
+  amount_ghs numeric(10,2) not null,
+  expected_ghs numeric(10,2) not null,
+  currency varchar(3) not null default 'GHS',
+  status varchar(20) not null default 'pending',
+  channel varchar(40),
+  fees_ghs numeric(10,2),
+  provider_transaction_id bigint,
+  paid_at timestamptz,
+  link_expires_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists paystack_payments_ticket_idx on public.paystack_payments(submission_id, status);
+alter table public.paystack_payments enable row level security;
+grant select on public.paystack_payments to authenticated;
+drop policy if exists paystack_payments_select_staff on public.paystack_payments;
+create policy paystack_payments_select_staff on public.paystack_payments for select to authenticated using (public.is_staff());
+alter table public.submissions add column if not exists paystack_reference varchar(100);

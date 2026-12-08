@@ -33,6 +33,9 @@ type Result =
       handoffAt?: string | null
       qaSignedOffAt?: string | null
       deliverables?: Array<{ id: number; name: string; sizeBytes: number; kind: string; versionRound: number }>
+      priceGhs?: number | null
+      paidGhs?: number
+      remainingGhs?: number | null
     }
   | { found: false; ticketId: string }
 
@@ -40,6 +43,10 @@ export default function TrackPage() {
   const [ticket, setTicket] = useState('')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
+  const [payContact, setPayContact] = useState('')
+  const [payBusy, setPayBusy] = useState(false)
+  const [payError, setPayError] = useState('')
+  const [payReturn, setPayReturn] = useState<{ status: string; amountGhs?: number } | null>(null)
   const [error, setError] = useState('')
 
   const lookup = async (e: React.FormEvent) => {
@@ -66,8 +73,17 @@ export default function TrackPage() {
 
   // Auto-look-up when arriving from a link like /track?id=AC-2610-001
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('id')
+    const params = new URLSearchParams(window.location.search)
+    const id = params.get('id')
     if (id) { setTicket(id.toUpperCase()); run(id) }
+    // Paystack return: display DB-recorded status only (webhook is the source of truth)
+    const reference = params.get('reference')
+    if (params.get('payment') === 'return' && reference) {
+      fetch(`/api/payments/paystack/status?reference=${encodeURIComponent(reference)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) setPayReturn({ status: d.status, amountGhs: d.amountGhs }) })
+        .catch(() => {})
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -133,6 +149,54 @@ export default function TrackPage() {
               clientSignoffAt={result.clientSignoffAt}
               commissionStatus={result.commissionStatus}
             />
+
+            {payReturn && (
+              <p role="status" className="mt-6 rounded-3xl border border-cyan-300/30 bg-cyan-300/10 px-5 py-4 text-sm text-cyan-100">
+                {payReturn.status === 'paid'
+                  ? `Payment confirmed${payReturn.amountGhs ? ` — GHS ${payReturn.amountGhs}` : ''}. Thank you!`
+                  : payReturn.status === 'pending'
+                    ? 'We’re confirming your payment — this page updates in a moment. Please don’t pay again.'
+                    : `Payment status: ${payReturn.status}. If you were charged, chat with us and we’ll sort it out.`}
+              </p>
+            )}
+
+            {result.priceGhs != null && (result.remainingGhs ?? 0) > 0 && (
+              <section aria-label="Pay for this ticket" className="mt-6 rounded-3xl border border-[rgba(0,240,255,0.14)] bg-[rgba(15,23,42,0.72)] p-5 sm:p-6">
+                <p className="text-[11px] font-bold uppercase tracking-[.16em] text-[#00F0FF]">Pay securely with Paystack</p>
+                <p className="mt-2 text-sm text-[#94A3B8]">
+                  Balance due: <span className="font-semibold text-[#F8FAFC]">GHS {(result.remainingGhs ?? result.priceGhs).toLocaleString()}</span>
+                  {result.priceGhs != null && (result.paidGhs ?? 0) > 0 ? ` of GHS ${result.priceGhs.toLocaleString()}` : ''} · Card or Mobile Money.
+                </p>
+                <form
+                  className="mt-3 flex flex-col gap-2 sm:flex-row"
+                  onSubmit={async (e) => {
+                    e.preventDefault()
+                    setPayBusy(true)
+                    setPayError('')
+                    try {
+                      const res = await fetch('/api/payments/paystack/initialize', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ticketId: result.ticketId, contact: payContact }),
+                      })
+                      const data = await res.json().catch(() => ({}))
+                      if (!res.ok) throw new Error(data.error || 'Could not start the payment.')
+                      window.location.href = data.authorizationUrl
+                    } catch (caught) {
+                      setPayError(caught instanceof Error ? caught.message : 'Could not start the payment.')
+                      setPayBusy(false)
+                    }
+                  }}
+                >
+                  <input value={payContact} onChange={(e) => setPayContact(e.target.value)} placeholder="Phone or email from your brief" aria-label="Phone or email from your brief" className="h-12 flex-1 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 px-4 text-sm text-[#F8FAFC] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#00F0FF]/60" />
+                  <button type="submit" disabled={payBusy || !payContact.trim()} className="flex h-12 items-center justify-center rounded-2xl bg-[#00F0FF] px-6 text-sm font-bold text-[#060B14] transition hover:bg-[#F8FAFC] disabled:opacity-50">
+                    {payBusy ? 'Starting…' : 'Pay now'}
+                  </button>
+                </form>
+                {payError && <p role="alert" className="mt-2 text-xs text-rose-300">{payError}</p>}
+                <p className="mt-2 text-[11px] text-[#94A3B8]">Payment opens once your quote is accepted. Please pay only the amount shown here.</p>
+              </section>
+            )}
 
             <DeliveryManifest
               ticketId={result.ticketId}

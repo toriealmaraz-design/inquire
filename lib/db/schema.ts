@@ -160,6 +160,7 @@ export const submissions = pgTable('submissions', {
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   reviewNote: text('review_note'),
   reviewRound: integer('review_round').notNull().default(1),
+  paystackReference: varchar('paystack_reference', { length: 100 }),
   specialistFeeGhs: numeric('specialist_fee_ghs', { precision: 10, scale: 2 }),
   quoteNetMarginGhs: numeric('quote_net_margin_ghs', { precision: 10, scale: 2 }),
   // Written by the admin payout-batch API when a MoMo batch is exported.
@@ -652,6 +653,29 @@ export const chatSessions = pgTable('chat_sessions', {
 export type ChatContactFlag = typeof chatContactFlags.$inferSelect
 export type ChatMessageSecret = typeof chatMessageSecrets.$inferSelect
 export type ChatSession = typeof chatSessions.$inferSelect
+
+// Stage P: Paystack payment attempts (card/MoMo details are never stored).
+export const paystackPayments = pgTable('paystack_payments', {
+  id: serial('id').primaryKey(),
+  submissionId: integer('submission_id').notNull().references((): AnyPgColumn => submissions.id, { onDelete: 'cascade' }),
+  reference: varchar('reference', { length: 100 }).notNull().unique(),
+  authorizationUrl: text('authorization_url'),
+  accessCode: varchar('access_code', { length: 120 }),
+  amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+  amountGhs: numeric('amount_ghs', { precision: 10, scale: 2 }).notNull(),
+  expectedGhs: numeric('expected_ghs', { precision: 10, scale: 2 }).notNull(),
+  currency: varchar('currency', { length: 3 }).notNull().default('GHS'),
+  status: varchar('status', { length: 20 }).notNull().default('pending'), // pending|paid|failed|abandoned|refunded|partially_refunded|expired
+  channel: varchar('channel', { length: 40 }),
+  feesGhs: numeric('fees_ghs', { precision: 10, scale: 2 }),
+  providerTransactionId: bigint('provider_transaction_id', { mode: 'number' }),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  linkExpiresAt: timestamp('link_expires_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type PaystackPayment = typeof paystackPayments.$inferSelect
 
 export type AgentRun = typeof agentRuns.$inferSelect
 export type AgentSuggestion = typeof agentSuggestions.$inferSelect

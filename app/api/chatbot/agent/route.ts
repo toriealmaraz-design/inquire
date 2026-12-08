@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const outcome = await runIntakeAgent({ messages, ip })
+    const outcome = await runIntakeAgent({ messages, ip, origin: new URL(request.url).origin })
     if (!outcome.ok) {
       return NextResponse.json({ error: 'agent_unavailable', reason: outcome.reason }, { status: 503 })
     }
