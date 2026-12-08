@@ -10,7 +10,7 @@ type Line = { text: string; size: number; bold: boolean }
 
 function esc(value: string) {
   return value.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')
-    .replace(/[^\x20-\x7E]/g, (ch) => (ch === '–' || ch === '—' ? '-' : ch === '→' ? '->' : '?'))
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, (ch) => (ch === '–' || ch === '—' ? '-' : ch === '→' ? '->' : ch === '’' ? "'" : '?'))
 }
 
 function wrap(text: string, width: number): string[] {
@@ -89,8 +89,8 @@ export function buildManualPdf(title: string, pages: ManualPage[]): Uint8Array {
     objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`)
   })
 
-  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
-  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')
 
   let pdf = '%PDF-1.4\n'
   const offsets: number[] = []

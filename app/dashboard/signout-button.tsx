@@ -14,8 +14,13 @@ export function SignOutButton() {
   }
 
   return (
-    <button onClick={signOut} className="mt-6 text-xs text-cyan-300 hover:underline">
-      Sign out
-    </button>
+    <span className="mt-6 flex flex-col items-start gap-1">
+      <a href="/dashboard/account" className="text-xs text-cyan-300 hover:underline">
+        Account and data
+      </a>
+      <button onClick={signOut} className="text-xs text-cyan-300 hover:underline">
+        Sign out
+      </button>
+    </span>
   )
 }

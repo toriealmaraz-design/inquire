@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, ReceiptText, WalletCards } from 'lucide-react'
 import { newIdempotencyKey } from '@/lib/idempotency-key'
+import { neutraliseCsvCell } from '@/lib/csv-safe'
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 type BatchRow = { agent: string; subAgent: string; momoNumber: string; amountGhs: number }
@@ -11,7 +12,7 @@ type Batch = { rows: BatchRow[]; totalGhs: number }
 const glass = 'border border-white/15 bg-white/[0.075] shadow-2xl shadow-black/20 backdrop-blur-2xl'
 const headers = ['Agent', 'Sub-Agent', 'MoMo Number', 'GHS Amount'] as const
 
-const csvCell = (value: string) => `"${value.replace(/"/g, '""')}"`
+const csvCell = (value: string) => `"${neutraliseCsvCell(value).replace(/"/g, '""')}"`
 
 /** Admin-only: fetch cleared rows and export the manual MoMo batch as CSV. */
 export function MomoBatch() {

@@ -27,6 +27,9 @@ export const users = pgTable('users', {
   nominatedAt: timestamp('nominated_at', { withTimezone: true }),
   nominatedBy: integer('nominated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   nominationReason: text('nomination_reason'),
+  // Group 2: set when the account owner deletes their account (row kept
+  // anonymized so financial/audit history survives).
+  anonymizedAt: timestamp('anonymized_at', { withTimezone: true }),
   referrerLevel: varchar('referrer_level', { length: 30 }),
   workerLevel: varchar('worker_level', { length: 30 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),

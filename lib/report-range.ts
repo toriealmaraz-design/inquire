@@ -13,10 +13,10 @@ export function reportRange(params: URLSearchParams): { from: string; to: string
   return from <= to ? { from, to } : { from: to, to: from }
 }
 
+import { neutraliseCsvCell } from '@/lib/csv-safe'
+
 export function csvCell(value: unknown): string {
-  if (value === null || value === undefined) return ''
-  if (value instanceof Date) return value.toISOString()
-  return String(value)
+  return neutraliseCsvCell(value)
 }
 
 export function csvText(headers: string[], rows: (string | number | null)[][]): string {

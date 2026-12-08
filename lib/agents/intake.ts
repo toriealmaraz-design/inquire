@@ -10,6 +10,7 @@ import { consumeRateLimit } from '@/lib/rate-limit'
 import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type AgentConfig, type ServedRef } from '@/lib/agents/shared'
 import { initializeForTicket } from '@/lib/paystack'
 import { searchKnowledgeBase } from '@/lib/nexa-retrieval'
+import { normalizeContact } from '@/lib/email-normalize'
 
 export type IntakeMessage = { role: 'user' | 'assistant'; content: string }
 
@@ -58,7 +59,7 @@ async function createDraftBrief(input: {
     title: input.title.slice(0, 120),
     scope: '',
     urgency: 'Standard',
-    clientContact: (input.contact || 'AI chat').slice(0, 50),
+    clientContact: normalizeContact((input.contact || 'AI chat').slice(0, 50)),
     briefDetails: `${input.brief.slice(0, 1600)}${input.name ? `\n\nClient: ${input.name.slice(0, 80)}` : ''}\n\nStarted in the AI chat assistant. A specialist will confirm the final quote.`,
     fileUrls: '',
     referredBy: null,

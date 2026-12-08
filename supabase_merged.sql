@@ -566,3 +566,35 @@ grant select on public.payment_receipts to authenticated;
 drop policy if exists payment_receipts_select_staff on public.payment_receipts;
 create policy payment_receipts_select_staff on public.payment_receipts for select to authenticated using (public.is_staff());
 insert into public.schema_migrations (section) values ('26') on conflict (section) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 27 (Group 2 slice). Identity and text: email normalisation + functional
+-- unique index, account-deletion tombstone column.
+-- IMPORTANT: run the two duplicate-report SELECTs first and resolve any
+-- rows they return (merge onto the surviving auth_id) BEFORE the updates
+-- and unique index below — the updates will fail on unresolved duplicates
+-- by design. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+-- Report 1: user accounts whose emails collide after trim+lowercase.
+select lower(trim(email)) as normalized_email, count(*) as accounts,
+       string_agg(id::text || ':' || coalesce(auth_id, ''), ', ') as account_ids
+from public.users
+group by 1 having count(*) > 1;
+
+-- Report 2: user rows that would have no auth identity to link by.
+select id, email, role, status from public.users
+where auth_id is null or trim(auth_id) = '';
+
+update public.users
+set email = lower(trim(email))
+where email <> lower(trim(email));
+
+update public.submissions
+set client_contact = lower(trim(client_contact))
+where client_contact like '%@%' and client_contact <> lower(trim(client_contact));
+
+create unique index if not exists users_email_lower_uniq
+  on public.users (lower(trim(email)));
+
+alter table public.users add column if not exists anonymized_at timestamptz;
+insert into public.schema_migrations (section) values ('27') on conflict (section) do nothing;

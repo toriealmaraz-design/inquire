@@ -17,7 +17,10 @@ export type ReceiptData = {
 
 function esc(value: string) {
   return value.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')
-    .replace(/[^\x20-\x7E]/g, (ch) => (ch === '–' || ch === '—' ? '-' : '?'))
+    // WinAnsi (latin-1) characters such as é keep their byte; anything the
+    // built-in Helvetica cannot represent becomes '?'. (Receipts print no
+    // client name — only service/lane text can reach this writer.)
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, (ch) => (ch === '–' || ch === '—' ? '-' : ch === '’' ? "'" : ch === '“' || ch === '”' ? '"' : ch === '€' ? 'EUR' : '?'))
 }
 
 export function buildReceiptPdf(data: ReceiptData): Uint8Array {
@@ -52,8 +55,8 @@ export function buildReceiptPdf(data: ReceiptData): Uint8Array {
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>',
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
   ]
 
   let pdf = '%PDF-1.4\n'

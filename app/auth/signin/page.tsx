@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
+import { normalizeEmail } from '@/lib/email-normalize'
 
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -42,12 +43,17 @@ function AuthContent() {
   
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [loading, setLoading] = useState(false)
+  const resetParam = searchParams.get('reset')
   const [error, setError] = useState(
-    searchParams.get('expired')
-      ? 'Your session expired after 30 minutes of inactivity. Sign in again to continue.'
-      : friendlyError(initialError, initialDetail),
+    resetParam === 'expired'
+      ? 'That reset link has expired or was already used. Enter your email above and choose “Forgot your password?” to get a fresh link — it opens on any device.'
+      : searchParams.get('expired')
+        ? 'Your session expired after 30 minutes of inactivity. Sign in again to continue.'
+        : friendlyError(initialError, initialDetail),
   )
-  const [success, setSuccess] = useState('')
+  const [success, setSuccess] = useState(
+    resetParam === 'done' ? 'Your password has been changed, and all other sessions were signed out. Sign in with your new password.' : '',
+  )
   const [showPassword, setShowPassword] = useState(false)
   const [honeypot, setHoneypot] = useState('')
   const signupOpenedAt = useRef(Date.now())
@@ -71,7 +77,7 @@ function AuthContent() {
       const response = await fetch('/api/auth/rate-limit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: normalizeEmail(email) }),
       })
       if (response.ok) return true
       const data = await response.json().catch(() => ({}))
@@ -86,7 +92,7 @@ function AuthContent() {
     fetch('/api/auth/rate-limit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, action: 'success' }),
+      body: JSON.stringify({ email: normalizeEmail(email), action: 'success' }),
     }).catch(() => {})
   }
 
@@ -108,7 +114,7 @@ function AuthContent() {
       })
 
       if (error) {
-        setError(`Google sign-in is not available yet: ${error.message}`)
+        setError('Google sign-in is not available right now. Please use email sign-in instead.')
       }
     } catch {
       setError('Google sign-in could not start. Please try again or use email sign-in.')
@@ -133,7 +139,7 @@ function AuthContent() {
     const supabase = createClient()
     
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: normalizeEmail(email),
       password,
     })
 
@@ -178,7 +184,7 @@ function AuthContent() {
     const supabase = createClient()
 
     const { error } = await supabase.auth.signUp({
-      email,
+      email: normalizeEmail(email),
       password,
       options: {
         data: {
@@ -189,7 +195,7 @@ function AuthContent() {
     })
 
     if (error) {
-      setError(error.message)
+      setError(/already/i.test(error.message) ? 'An account may already exist for that email. Try signing in instead.' : 'We could not create the account just now. Please try again in a moment.')
       setLoading(false)
     } else {
       setSuccess('Check your email and click the link to confirm your account.')
@@ -197,25 +203,28 @@ function AuthContent() {
     }
   }
 
-  const sendSignInLink = async () => {
-    if (!email) {
-      setError('Enter your email address first, then click "Email me a sign-in link".')
+  const sendResetLink = async () => {
+    const cleanEmail = normalizeEmail(email)
+    if (!cleanEmail) {
+      setError('Enter your email address first, then choose “Forgot your password?”.')
       return
     }
     setLoading(true)
     setError('')
     setSuccess('')
-    const supabase = createClient()
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        shouldCreateUser: false,
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin + '/auth/callback'}?redirectTo=${encodeURIComponent(redirectTo)}`,
-      },
-    })
+    try {
+      const res = await fetch('/api/auth/reset-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      })
+      if (!res.ok) throw new Error('request_failed')
+      // Same answer whether or not an account exists for this email.
+      setSuccess('If an account exists for that email, a password reset link is on its way. Open it on any device — it expires after one use.')
+    } catch {
+      setError('We could not send the reset email just now. Please try again in a few minutes.')
+    }
     setLoading(false)
-    if (error) setError(error.message)
-    else setSuccess(`We sent a sign-in link to ${email}. Open it on this device.`)
   }
 
   return (
@@ -354,8 +363,8 @@ function AuthContent() {
 
           {mode === 'signin' && (
             <div className="flex justify-end">
-              <button type="button" onClick={sendSignInLink} disabled={loading} className="text-xs text-cyan-400 hover:underline disabled:opacity-50">
-                Forgot password? Email me a sign-in link
+              <button type="button" onClick={sendResetLink} disabled={loading} className="text-xs text-cyan-400 hover:underline disabled:opacity-50">
+                Forgot your password? Send a reset link
               </button>
             </div>
           )}

@@ -1,15 +1,12 @@
 import { NextResponse } from 'next/server'
 import { clearRateLimit, consumeRateLimit } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/audit'
+import { normalizeEmail } from '@/lib/email-normalize'
 
 export const runtime = 'nodejs'
 
 const WINDOW_SECONDS = 15 * 60
 const MAX_ATTEMPTS = 5
-
-function normaliseEmail(value: unknown) {
-  return typeof value === 'string' ? value.trim().toLowerCase().slice(0, 255) : ''
-}
 
 /**
  * Called by the sign-in screen immediately before Supabase Auth. This is a
@@ -18,7 +15,7 @@ function normaliseEmail(value: unknown) {
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
-  const email = normaliseEmail(body?.email)
+  const email = normalizeEmail(body?.email)
   const success = body?.action === 'success'
   const ip = clientIp(request) || 'unknown'
   const keys = [`signin:ip:${ip}`, email ? `signin:email:${email}` : null].filter((key): key is string => !!key)

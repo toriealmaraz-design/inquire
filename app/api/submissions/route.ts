@@ -18,6 +18,7 @@ import { runTriageSuggestion } from '@/lib/agents/triage'
 import { loadOperationsConfig } from '@/lib/operations'
 import { detectSelfReferral } from '@/lib/self-referral'
 import { recordGrowthEvent } from '@/lib/growth'
+import { normalizeContact } from '@/lib/email-normalize'
 import { actorKeyFor, idempotencyKeyFrom, runIdempotent } from '@/lib/idempotency'
 
 export const runtime = 'nodejs'
@@ -296,7 +297,7 @@ async function createBrief(request: Request) {
       title: briefTitle({ title: clean(body.title, 120), briefDetails: clean(body.briefDetails, 1600), serviceType }),
       scope: clean(body.scope, 50),
       urgency: clean(body.urgency, 50),
-      clientContact: clean(body.clientContact, 50),
+      clientContact: normalizeContact(clean(body.clientContact, 50)),
       briefDetails: clean(body.briefDetails, 1600),
       fileUrls: clean(body.fileUrls, 1000),
       referredBy,

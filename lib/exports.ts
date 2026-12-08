@@ -1,3 +1,4 @@
+import { neutraliseCsvCell } from '@/lib/csv-safe'
 import { pool } from '@/lib/db'
 import { stringChunks, type ZipEntry } from '@/lib/zip'
 
@@ -367,10 +368,7 @@ export function exportRows(type: ExportType, filters: ExportFilters, batchSize =
 }
 
 function csvCell(value: unknown): string {
-  if (value === null || value === undefined) return ''
-  if (value instanceof Date) return value.toISOString()
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value)
+  return neutraliseCsvCell(value)
 }
 
 function csvLine(values: unknown[]): string {

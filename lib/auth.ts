@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { normalizeEmail } from '@/lib/email-normalize'
 import { createClient } from '@/lib/supabase/server'
 import { and, eq, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -161,36 +162,37 @@ async function notifySignup(u: { id: number; name: string; email: string }) {
 type AuthUser = { id: string; email?: string; user_metadata?: Record<string, any> }
 
 async function loadAppUser(user: AuthUser): Promise<AppUser> {
-  const email = (user.email || '').toLowerCase()
+  const email = normalizeEmail(user.email)
   if (!email) throw new Error('Auth user has no email')
   const meta = user.user_metadata || {}
 
+  // Group 2: accounts link by auth id only. Email is a contact detail,
+  // never an identity key — a matching email alone no longer attaches a
+  // session to someone else's row.
   const [dbUser] = await db
     .select()
     .from(users)
-    .where(or(eq(users.authId, user.id), eq(users.email, email)))
+    .where(eq(users.authId, user.id))
     .limit(1)
   if (dbUser) {
-    const updates: Record<string, any> = {}
-    if (dbUser.authId !== user.id) updates.authId = user.id
-    if (meta.avatar_url && meta.avatar_url !== dbUser.avatar) updates.avatar = meta.avatar_url
-    if (meta.full_name && meta.full_name !== dbUser.name) updates.name = meta.full_name
-    if (Object.keys(updates).length) {
-      await db.update(users).set({ ...updates, updatedAt: new Date() }).where(eq(users.id, dbUser.id))
-    }
+    if (dbUser.status === 'deleted') throw new Error('account_deleted')
     if (dbUser.status === 'pending' && !dbUser.signupNotified) await notifySignup(dbUser)
-    return { ...dbUser, ...updates }
+    return dbUser
   }
 
-  // New account: default role 'agent'; the super admin email gets 'super_admin'
-  const isSuperAdmin = !!SUPER_ADMIN_EMAIL && email === SUPER_ADMIN_EMAIL.toLowerCase()
+  // New account: default role 'agent'; the super admin email gets 'super_admin'.
+  // Provider name/avatar are captured only here, on first sign-in — later
+  // logins never overwrite the stored name (Group 2 item 10).
+  const isSuperAdmin = !!SUPER_ADMIN_EMAIL && email === normalizeEmail(SUPER_ADMIN_EMAIL)
+  const displayName = (meta.full_name || meta.name || email.split('@')[0] || '')
+    .replace(/\s+/g, ' ').trim().slice(0, 255)
   const [newUser] = await db
     .insert(users)
     .values({
       authId: user.id,
       email,
-      name: meta.full_name || meta.name || email.split('@')[0],
-      avatar: meta.avatar_url || null,
+      name: displayName || email.split('@')[0],
+      avatar: typeof meta.avatar_url === 'string' ? meta.avatar_url : null,
       role: isSuperAdmin ? 'super_admin' : 'agent',
       status: isSuperAdmin ? 'active' : 'pending', // everyone else waits for approval
     })
@@ -201,9 +203,9 @@ async function loadAppUser(user: AuthUser): Promise<AppUser> {
     return newUser
   }
 
-  // Created at the same moment by another tab: read it back
-  const [existing] = await db.select().from(users).where(eq(users.email, email)).limit(1)
-  if (existing) return existing
+  // Created at the same moment by another tab: read it back by auth id.
+  const [existing] = await db.select().from(users).where(eq(users.authId, user.id)).limit(1)
+  if (existing && existing.status !== 'deleted') return existing
   throw new Error('Could not create account row')
 }
 
