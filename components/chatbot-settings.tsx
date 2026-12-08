@@ -3,6 +3,7 @@ import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { useEffect, useState } from 'react'
 import { Bot, Plus, Trash2, Save, Check, ChevronUp, ChevronDown } from 'lucide-react'
+import { deriveKeywords } from '@/lib/nexa-core'
 
 type Item = { question: string; keywords: string; reply: string; enabled: boolean }
 
@@ -19,7 +20,8 @@ export function ChatbotSettings() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
-  const [misses, setMisses] = useState<{ id: number; question: string; hits: number }[]>([])
+  const [misses, setMisses] = useState<{ id: number; question: string; hits: number; suggestedReply?: string | null; status?: string }[]>([])
+  const [convertedMissIds, setConvertedMissIds] = useState<number[]>([])
 
   useEffect(() => {
     fetch('/api/chatbot/miss')
@@ -30,14 +32,21 @@ export function ChatbotSettings() {
 
   const dismissMiss = (id: number) => {
     setMisses((m) => m.filter((x) => x.id !== id))
-    fetch('/api/chatbot/miss', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [id] }) }).catch(() => {})
+    fetch('/api/chatbot/miss', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [id], status: 'rejected' }) }).catch(() => {})
   }
 
-  // Turn an unanswered question into a new answer (pre-filled), then remove it from the list
-  const answerMiss = (m: { id: number; question: string }) => {
-    const words = m.question.replace(/[^a-z0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 3).slice(0, 4)
-    setItems((l) => [...l, { question: m.question.charAt(0).toUpperCase() + m.question.slice(1), keywords: words.join(', '), reply: '', enabled: true }])
-    dismissMiss(m.id)
+  // Turn an unanswered question into a new answer (pre-filled). The miss is
+  // only marked approved after the knowledge base itself saves successfully.
+  const answerMiss = (m: { id: number; question: string; suggestedReply?: string | null }) => {
+    const keywords = deriveKeywords(m.question, 6)
+    setItems((l) => [...l, {
+      question: m.question.charAt(0).toUpperCase() + m.question.slice(1),
+      keywords: keywords.join(', '),
+      reply: m.suggestedReply || '',
+      enabled: true,
+    }])
+    setConvertedMissIds((ids) => [...ids, m.id])
+    setMisses((list) => list.filter((x) => x.id !== m.id))
   }
 
   useEffect(() => {
@@ -75,6 +84,14 @@ export function ChatbotSettings() {
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || 'Could not save.')
+      if (convertedMissIds.length) {
+        await fetch('/api/chatbot/miss', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: convertedMissIds, status: 'approved' }),
+        }).catch(() => {})
+        setConvertedMissIds([])
+      }
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch (e) {
@@ -115,9 +132,12 @@ export function ChatbotSettings() {
               <ul className="mt-3 flex flex-col gap-2">
                 {misses.map((m) => (
                   <li key={m.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="min-w-0 flex-1 text-slate-200">&ldquo;{m.question}&rdquo; <span className="text-[11px] text-slate-500">· asked {m.hits}×</span></span>
-                    <button onClick={() => answerMiss(m)} className="rounded-lg bg-cyan-500/20 px-2.5 py-1 text-xs font-bold text-cyan-200 hover:bg-cyan-500/30">Add answer</button>
-                    <button onClick={() => dismissMiss(m.id)} className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:text-white">Dismiss</button>
+                    <span className="min-w-0 flex-1 text-slate-200">
+                      &ldquo;{m.question}&rdquo; <span className="text-[11px] text-slate-500">· asked {m.hits}×</span>
+                      {m.suggestedReply && <span className="mt-1 block text-xs leading-5 text-slate-400">Suggested draft: {m.suggestedReply}</span>}
+                    </span>
+                    <button onClick={() => answerMiss(m)} className="min-h-11 rounded-lg bg-cyan-500/20 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/30">Add answer</button>
+                    <button onClick={() => dismissMiss(m.id)} className="min-h-11 rounded-lg px-3 text-xs text-slate-400 hover:text-white">Dismiss</button>
                   </li>
                 ))}
               </ul>

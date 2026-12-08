@@ -1584,3 +1584,51 @@ grant select on public.paystack_payments to authenticated;
 drop policy if exists paystack_payments_select_staff on public.paystack_payments;
 create policy paystack_payments_select_staff on public.paystack_payments for select to authenticated using (public.is_staff());
 alter table public.submissions add column if not exists paystack_reference varchar(100);
+
+-- ---------------------------------------------------------------------------
+-- 25 (Stage N slice). Smarter Nexa: trigram/FTS retrieval over the KB,
+-- grouped unanswered questions with suggested answers, thumbs feedback.
+-- Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create extension if not exists pg_trgm;
+create index if not exists chatbot_replies_trgm_idx
+  on public.chatbot_replies using gin ((question || ' ' || keywords || ' ' || reply) gin_trgm_ops);
+create index if not exists chatbot_replies_fts_idx
+  on public.chatbot_replies using gin (to_tsvector('english', question || ' ' || keywords || ' ' || reply));
+alter table public.chatbot_misses add column if not exists normalized_key varchar(160) not null default '';
+alter table public.chatbot_misses add column if not exists suggested_reply text;
+alter table public.chatbot_misses add column if not exists status varchar(16) not null default 'pending';
+update public.chatbot_misses set normalized_key = left(lower(regexp_replace(question, '[^a-z0-9 ]', ' ', 'g')), 160)
+where normalized_key = '';
+with grouped as (
+  select normalized_key, min(id) as keep_id, sum(hits)::int as total_hits,
+         max(last_at) as last_at, max(suggested_reply) as suggested_reply
+  from public.chatbot_misses
+  group by normalized_key
+)
+update public.chatbot_misses m
+set hits = g.total_hits, last_at = g.last_at,
+    suggested_reply = coalesce(m.suggested_reply, g.suggested_reply)
+from grouped g
+where m.id = g.keep_id;
+with grouped as (
+  select normalized_key, min(id) as keep_id
+  from public.chatbot_misses
+  group by normalized_key
+)
+delete from public.chatbot_misses m
+using grouped g
+where m.normalized_key = g.normalized_key and m.id <> g.keep_id;
+create unique index if not exists chatbot_misses_key_idx on public.chatbot_misses(normalized_key);
+create table if not exists public.chatbot_feedback (
+  id serial primary key,
+  question text,
+  answer text,
+  rating varchar(12) not null,
+  confidence numeric(4,3),
+  created_at timestamptz not null default now()
+);
+alter table public.chatbot_feedback enable row level security;
+grant select on public.chatbot_feedback to authenticated;
+drop policy if exists chatbot_feedback_select_staff on public.chatbot_feedback;
+create policy chatbot_feedback_select_staff on public.chatbot_feedback for select to authenticated using (public.is_staff());

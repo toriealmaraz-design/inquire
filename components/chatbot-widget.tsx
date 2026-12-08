@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { Bot, X, Send, MessageCircle, RotateCcw, FileText, BookOpen } from 'lucide-react'
+import { Bot, X, Send, MessageCircle, RotateCcw, FileText, BookOpen, ThumbsUp, ThumbsDown } from 'lucide-react'
 import { bestReply } from '@/lib/chatbot-match'
 import { TICKET_RE } from '@/lib/fields'
 import { roleLabelOf } from '@/lib/authz'
 
 type Reply = { id: number; question: string; keywords: string; reply: string }
 type QuoteCard = { service: string; unit: string; volume: number; deadline: string; low: number; high: number; total: number }
-type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; manualSlug?: string; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; chatUrl?: string; paymentUrl?: string; amountGhs?: number }
+type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; manualSlug?: string; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; chatUrl?: string; paymentUrl?: string; amountGhs?: number; question?: string; source?: string; confidence?: number; feedback?: 'up' | 'down'; feedbackEligible?: boolean }
 
 const roleLabel = roleLabelOf
 
@@ -131,7 +131,7 @@ export function ChatbotWidget() {
     if (GREETINGS.test(q)) return { from: 'bot', text: 'Hello! How can I help? You can ask about prices, deadlines, files, payment or your brief status.' }
     if (THANKS.test(q) && q.length < 25) return { from: 'bot', text: "You're welcome! Anything else I can help with?" }
 
-    fetch('/api/chatbot/miss', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }) }).catch(() => {})
+    let answerChecked = false
     try {
       const res = await fetch('/api/chatbot/answer', {
         method: 'POST',
@@ -139,8 +139,19 @@ export function ChatbotWidget() {
         body: JSON.stringify({ question: q }),
       })
       const data = res.ok ? await res.json() : null
-      if (typeof data?.answer === 'string' && data.answer.trim()) return { from: 'bot', text: data.answer.trim() }
+      answerChecked = !!data
+      if (typeof data?.answer === 'string' && data.answer.trim()) {
+        return {
+          from: 'bot',
+          text: data.answer.trim(),
+          source: typeof data.source === 'string' ? data.source : 'grounded_model',
+          confidence: typeof data.confidence === 'number' ? data.confidence : undefined,
+        }
+      }
     } catch {}
+    // The answer endpoint records low-confidence misses itself. Only record
+    // here when that endpoint could not be reached at all.
+    if (!answerChecked) fetch('/api/chatbot/miss', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }) }).catch(() => {})
     return { from: 'bot', text: "I'm not sure about that one. Our team can answer it in Live Chat. I'll pass your question along.", handoff: q }
   }
 
@@ -197,6 +208,17 @@ export function ChatbotWidget() {
     }
   }
 
+  const sendFeedback = (index: number, rating: 'up' | 'down') => {
+    const line = lines[index]
+    if (!line || line.from !== 'bot' || line.feedback || !line.question || !line.text.trim()) return
+    setLines((ls) => ls.map((l, i) => (i === index ? { ...l, feedback: rating } : l)))
+    fetch('/api/chatbot/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: line.question, answer: line.text, rating, confidence: line.confidence ?? null }),
+    }).catch(() => {})
+  }
+
   const ask = async (text: string, picked?: Reply) => {
     const q = text.trim()
     if (!q || typing) return
@@ -204,7 +226,7 @@ export function ChatbotWidget() {
     const botIndex = lines.length + 1
     setLines((l) => [...l, { from: 'me', text: q }])
     if (!staff && !picked && agentEnabled) {
-      setLines((l) => [...l, { from: 'bot', text: '' }])
+      setLines((l) => [...l, { from: 'bot', text: '', question: q, source: 'agent', feedbackEligible: true }])
       setTyping(true)
       const ok = await askAgent(q, botIndex)
       setTyping(false)
@@ -214,7 +236,10 @@ export function ChatbotWidget() {
     setTyping(true)
     const [reply] = await Promise.all([respond(q, picked), new Promise((r) => setTimeout(r, 350))])
     setTyping(false)
-    setLines((l) => [...l, reply])
+    const feedbackReply: Line = reply.manual
+      ? reply
+      : { ...reply, question: q, source: reply.source || 'knowledge_base', feedbackEligible: true }
+    setLines((l) => [...l, feedbackReply])
   }
 
   const reset = () => {
@@ -288,6 +313,21 @@ export function ChatbotWidget() {
                     <a href={l.manualSlug ? `/dashboard/help?slug=${encodeURIComponent(l.manualSlug)}` : '/dashboard/help'} className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-cyan-100 hover:bg-white/15">
                       <BookOpen className="size-3.5" /> Open the full manual
                     </a>
+                  )}
+                  {l.feedbackEligible && l.text.trim() && (
+                    <span className="mt-2 flex items-center gap-2">
+                      <span className="text-[11px] text-slate-400">{l.feedback ? 'Thanks for the feedback' : 'Was this helpful?'}</span>
+                      {!l.feedback && (
+                        <>
+                          <button type="button" onClick={() => sendFeedback(i, 'up')} aria-label="Yes, this answer was helpful" className="flex size-11 items-center justify-center rounded-full border border-white/15 text-cyan-100 hover:bg-white/10">
+                            <ThumbsUp className="size-4" />
+                          </button>
+                          <button type="button" onClick={() => sendFeedback(i, 'down')} aria-label="No, this answer was not helpful" className="flex size-11 items-center justify-center rounded-full border border-white/15 text-slate-300 hover:bg-white/10">
+                            <ThumbsDown className="size-4" />
+                          </button>
+                        </>
+                      )}
+                    </span>
                   )}
                 </div>
               </div>

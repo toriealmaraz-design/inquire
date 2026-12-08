@@ -76,7 +76,7 @@ export async function GET() {
           coalesce(sum(s.commission_ghs) filter (where s.paid_at is not null), 0) as earned
         from users u join submissions s on s.assigned_to = u.id
         group by u.id order by paid desc, earned desc limit 5`),
-      many<{ question: string; hits: number }>(sql`select question, hits from chatbot_misses order by hits desc, last_at desc limit 5`),
+      many<{ question: string; hits: number }>(sql`select question, hits from chatbot_misses where coalesce(status, 'pending') = 'pending' order by hits desc, last_at desc limit 5`),
     ])
 
     const n = (v: unknown) => Number(v || 0)

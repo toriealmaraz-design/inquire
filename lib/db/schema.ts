@@ -253,9 +253,23 @@ export const chatbotReplies = pgTable('chatbot_replies', {
 export const chatbotMisses = pgTable('chatbot_misses', {
   id: serial('id').primaryKey(),
   question: varchar('question', { length: 300 }).notNull().unique(),
+  normalizedKey: varchar('normalized_key', { length: 160 }).notNull().default(''),
+  suggestedReply: text('suggested_reply'),
+  status: varchar('status', { length: 16 }).notNull().default('pending'), // pending | approved | rejected
   hits: integer('hits').notNull().default(1),
   lastAt: timestamp('last_at').notNull().defaultNow(),
 })
+
+export const chatbotFeedback = pgTable('chatbot_feedback', {
+  id: serial('id').primaryKey(),
+  question: text('question'),
+  answer: text('answer'),
+  rating: varchar('rating', { length: 12 }).notNull(), // up | down
+  confidence: numeric('confidence', { precision: 4, scale: 3 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type ChatbotFeedback = typeof chatbotFeedback.$inferSelect
 
 // In-app notification inbox (the bell). Every push is also stored here.
 export const notifications = pgTable('notifications', {

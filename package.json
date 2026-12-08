@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-role-usage.mjs && node scripts/check-roles-stage1.mjs && node scripts/check-roles-stage2.mjs && node scripts/check-final-stage.mjs && node scripts/check-deliverables.mjs && node scripts/check-public-surface.mjs && node scripts/check-chat-stage.mjs && node --experimental-strip-types scripts/check-payments.mjs && next build",
+    "build": "node scripts/check-role-usage.mjs && node scripts/check-roles-stage1.mjs && node scripts/check-roles-stage2.mjs && node scripts/check-final-stage.mjs && node scripts/check-deliverables.mjs && node scripts/check-public-surface.mjs && node scripts/check-chat-stage.mjs && node --experimental-strip-types scripts/check-payments.mjs && node --experimental-strip-types scripts/check-nexa-stage.mjs && next build",
     "check:roles": "node scripts/check-role-usage.mjs",
     "test:roles": "node scripts/check-roles-stage1.mjs",
     "test:roles2": "node scripts/check-roles-stage2.mjs",
@@ -14,6 +14,7 @@
     "test:public": "node scripts/check-public-surface.mjs",
     "test:chat": "node scripts/check-chat-stage.mjs",
     "test:payments": "node --experimental-strip-types scripts/check-payments.mjs",
+    "test:nexa": "node --experimental-strip-types scripts/check-nexa-stage.mjs",
     "test:ai": "node --experimental-strip-types scripts/check-ai-gateway.mjs",
     "typecheck": "tsc --noEmit",
     "start": "next start"
