@@ -60,6 +60,7 @@ export const COMMUNITY_DENY_CAPS = new Set([
   'money.payouts',
   'money.specialist_payouts',
   'money.refunds',
+  'owner.contact',
 ])
 
 /** Grant invariants. Returns an error message, or null when the grant is allowed. */

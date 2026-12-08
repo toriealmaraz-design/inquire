@@ -5,7 +5,7 @@ import { Fragment, useState, useRef, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { uploadStorageFile } from '@/lib/client-upload'
-import { isAgentRole, isOwnerRole } from '@/lib/authz'
+import { can, isAgentRole, isOwnerRole } from '@/lib/authz'
 import { FILE_LINK_SOURCE, fileLinkRegex, isFileLink } from '@/lib/storage-link'
 import { previewText } from '@/lib/text'
 import { PushPrompt } from '@/components/push-prompt'
@@ -39,6 +39,8 @@ type Message = {
   editedAt?: string | null
   deletedAt?: string | null
   reactions?: Reactions | null
+  senderId?: number | null
+  senderLabel?: string
 }
 
 type DbMessage = {
@@ -81,6 +83,8 @@ function rowToMessage(r: DbMessage): Message {
     text: r.content,
     sender: r.sender_type === 'client' ? 'client' : 'agent',
     bot: r.sender_type === 'bot',
+    senderId: r.sender_id ?? null,
+    senderLabel: r.sender_type === 'bot' ? 'Nexa' : r.sender_type === 'owner' ? 'Owner' : r.sender_type === 'specialist' ? 'Nexus specialist' : r.sender_type === 'client' ? undefined : 'Nexus support',
     time: fmtTime(r.created_at),
     createdAt: r.created_at,
     read: r.read ?? false,
@@ -120,6 +124,19 @@ function renderContent(text: string) {
 
 export function AgentChatClient({ user }: { user: User }) {
   const isAdminUser = ADMIN_ROLE_LIST.includes(user.role || '')
+  const canRevealNow = can(user.role, 'reveal_contacts')
+  const [flaggedIds, setFlaggedIds] = useState<Set<number>>(new Set())
+  const [revealed, setRevealed] = useState<Record<number, string>>({})
+  const revealMessage = async (messageId: number) => {
+    try {
+      const res = await fetch(`/api/admin/chat/reveal?messageId=${messageId}`)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not reveal that message.')
+      setRevealed((prev) => ({ ...prev, [messageId]: data.rawContent }))
+    } catch (caught) {
+      window.alert(caught instanceof Error ? caught.message : 'Could not reveal that message.')
+    }
+  }
   const supabase = createClient()
   const router = useRouter()
   const numericUserId = user.id ? parseInt(user.id, 10) : null
@@ -196,8 +213,15 @@ export function AgentChatClient({ user }: { user: User }) {
     if (!forwarding) return
     const content = forwarding.text
     setForwarding(null)
-    await supabase.from('messages').insert({ conversation_id: targetConvo, sender_type: 'agent', sender_id: numericUserId, content, read: false })
-    await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', targetConvo)
+    const res = await fetch('/api/admin/chat/message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conversationId: targetConvo, content }),
+    }).catch(() => null)
+    if (res && !res.ok) {
+      const data = await res.json().catch(() => ({}))
+      window.alert(data.error || 'That forward was blocked.')
+    }
     loadConversations()
   }
 
@@ -209,39 +233,23 @@ export function AgentChatClient({ user }: { user: User }) {
     router.refresh()
   }
 
-  // Build conversation list with last message + unread counts
+  // Build conversation list with last message + unread counts (API anonymizes client names by role)
   const loadConversations = useCallback(async () => {
-    const { data: convos } = await supabase
-      .from('conversations')
-      .select('id, client_name, status, updated_at')
-      .order('updated_at', { ascending: false })
-    if (!convos) return
-    const { data: msgs } = await supabase
-      .from('messages')
-      .select('id, conversation_id, sender_type, content, read, created_at')
-      .order('created_at', { ascending: false })
-      .limit(1000)
-    const byConvo = new Map<number, DbMessage[]>()
-    ;(msgs as DbMessage[] | null)?.forEach((m) => {
-      const arr = byConvo.get(m.conversation_id) || []
-      arr.push(m)
-      byConvo.set(m.conversation_id, arr)
-    })
-    const list: Conversation[] = convos.map((c: any) => {
-      const cm = byConvo.get(c.id) || []
-      const last = cm[0]
-      const unread = cm.filter((m) => m.sender_type === 'client' && !m.read).length
-      return {
+    try {
+      const res = await fetch('/api/admin/chat/conversations')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) return
+      const list: Conversation[] = (Array.isArray(data.conversations) ? data.conversations : []).map((c: any) => ({
         id: c.id,
-        clientName: c.client_name,
-        lastMessage: last ? maskFiles(last.content, isAdminUser) : 'No messages yet',
-        unread,
-        time: last ? fmtTime(last.created_at) : fmtTime(c.updated_at),
-        updatedAt: c.updated_at,
-      }
-    })
-    setConversations(list)
-  }, [supabase])
+        clientName: c.displayName,
+        lastMessage: c.lastMessage ? maskFiles(c.lastMessage, isAdminUser) : 'No messages yet',
+        unread: c.unread || 0,
+        time: fmtTime(c.updatedAt),
+        updatedAt: c.updatedAt,
+      }))
+      setConversations(list)
+    } catch {}
+  }, [supabase, isAdminUser])
 
 
   // Initial load + global realtime subscriptions (new convos + all new messages)
@@ -293,6 +301,10 @@ export function AgentChatClient({ user }: { user: User }) {
         .eq('conversation_id', activeConvo)
         .order('created_at', { ascending: true })
       if (active && data) setMessages((data as DbMessage[]).map(rowToMessage))
+      fetch(`/api/admin/chat-flags?conversationId=${activeConvo}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (active && d) setFlaggedIds(new Set(d.flaggedMessageIds || [])) })
+        .catch(() => {})
       await supabase
         .from('messages')
         .update({ read: true })
@@ -335,12 +347,21 @@ export function AgentChatClient({ user }: { user: User }) {
   const send = async () => {
     const text = input.trim()
     if (!text || !activeConvo || sending) return
-    // Editing an existing message
+    // Editing an existing message (server re-runs the contact guard)
     if (editing) {
+      const res = await fetch('/api/admin/chat/message', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messageId: editing.id, content: text }),
+      }).catch(() => null)
+      const data = res ? await res.json().catch(() => ({})) : {}
+      if (!res?.ok) {
+        window.alert(data.error || 'That edit was blocked.')
+        return
+      }
       setInput('')
-      const now = new Date().toISOString()
-      setMessages((prev) => prev.map((m) => (m.id === editing.id ? { ...m, text, editedAt: now } : m)))
-      await supabase.from('messages').update({ content: text, edited_at: now }).eq('id', editing.id)
+      const r = data.message
+      setMessages((prev) => prev.map((m) => (m.id === r.id ? { ...m, text: r.content, editedAt: r.editedAt } : m)))
       setEditing(null)
       return
     }
@@ -348,15 +369,24 @@ export function AgentChatClient({ user }: { user: User }) {
     setInput('')
     const replyId = replyTo ? replyTo.id : null
     setReplyTo(null)
-    const { data } = await supabase
-      .from('messages')
-      .insert({ conversation_id: activeConvo, sender_type: 'agent', sender_id: numericUserId, content: text, read: false, reply_to: replyId })
-      .select('*')
-      .single()
-    if (data) {
-      const r = data as DbMessage
-      setMessages((prev) => (prev.some((m) => m.id === r.id) ? prev : [...prev, rowToMessage(r)]))
-      await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', activeConvo)
+    const res = await fetch('/api/admin/chat/message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conversationId: activeConvo, content: text, replyToId: replyId }),
+    }).catch(() => null)
+    const data = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok) {
+      window.alert(data.error || 'That message was blocked.')
+      setInput(text)
+    } else {
+      const r = data.message
+      const mapped = rowToMessage({
+        id: r.id, conversation_id: r.conversationId, sender_type: r.senderType, sender_id: r.senderId,
+        content: r.content, read: r.read, reply_to: r.replyTo, edited_at: r.editedAt,
+        deleted_at: null, reactions: null, created_at: r.createdAt,
+      })
+      setMessages((prev) => (prev.some((m) => m.id === mapped.id) ? prev : [...prev, mapped]))
+      loadConversations()
     }
     setSending(false)
   }
@@ -382,15 +412,24 @@ export function AgentChatClient({ user }: { user: User }) {
       uploaded_by: 'agent',
       user_id: numericUserId,
     })
-    const { data } = await supabase
-      .from('messages')
-      .insert({ conversation_id: activeConvo, sender_type: 'agent', sender_id: numericUserId, content: `📎 ${file.name}\n${url}`, read: false })
-      .select('*')
-      .single()
-    if (data) {
-      const r = data as DbMessage
-      setMessages((prev) => (prev.some((m) => m.id === r.id) ? prev : [...prev, rowToMessage(r)]))
-      await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', activeConvo)
+    const safeName = file.name.replace(/(?:\+233|00233|0)(?:20|23|24|25|26|27|50|53|54|55|56|57|59)\d{7}/g, '[hidden]')
+    const res = await fetch('/api/admin/chat/message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conversationId: activeConvo, content: `📎 ${safeName}\n${url}` }),
+    }).catch(() => null)
+    const data = res ? await res.json().catch(() => ({})) : {}
+    if (res?.ok && data.message) {
+      const r = data.message
+      const mapped = rowToMessage({
+        id: r.id, conversation_id: r.conversationId, sender_type: r.senderType, sender_id: r.senderId,
+        content: r.content, read: r.read, reply_to: r.replyTo, edited_at: r.editedAt,
+        deleted_at: null, reactions: null, created_at: r.createdAt,
+      })
+      setMessages((prev) => (prev.some((m) => m.id === mapped.id) ? prev : [...prev, mapped]))
+      loadConversations()
+    } else if (res && !res.ok) {
+      window.alert(data.error || 'That message was blocked.')
     }
     setUploading(false)
   }
@@ -558,6 +597,7 @@ export function AgentChatClient({ user }: { user: User }) {
                     }`}
                   >
                     {m.bot && !deleted && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-200/80">Auto-reply</p>}
+                    {m.sender === 'agent' && m.senderId !== numericUserId && m.senderLabel && !deleted && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-200/80">{m.senderLabel}</p>}
                     {replied && (
                       <div className="mb-1 rounded border-l-2 border-cyan-300/60 bg-black/20 px-2 py-1 text-[11px] text-slate-300">
                         <span className="block font-semibold text-cyan-200">{replied.sender === 'agent' ? 'You' : 'Client'}</span>
@@ -573,7 +613,15 @@ export function AgentChatClient({ user }: { user: User }) {
                         <p className="truncate text-xs text-slate-300">{img.name}</p>
                       </>
                     ) : (
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{renderContent(maskFiles(m.text, isAdminUser))}</p>
+                      <>
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{renderContent(revealed[m.id] ?? maskFiles(m.text, isAdminUser))}</p>
+                        {flaggedIds.has(m.id) && !revealed[m.id] && (
+                          <p className="mt-1 flex items-center gap-2 text-[10px] text-amber-200">
+                            <span>Contact details hidden</span>
+                            {canRevealNow && <button type="button" onClick={() => void revealMessage(m.id)} className="min-h-11 rounded-lg px-2 font-semibold text-cyan-300 hover:bg-white/5">Reveal</button>}
+                          </p>
+                        )}
+                      </>
                     )}
                     {reactions.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">

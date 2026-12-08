@@ -26,12 +26,14 @@ type Message = {
   editedAt?: string | null
   deletedAt?: string | null
   reactions?: Reactions | null
+  senderLabel?: string
 }
 
 type DbMessage = {
   id: number
   conversation_id: number
   sender_type: string
+  sender_id?: number | null
   content: string
   read: boolean | null
   created_at: string
@@ -62,6 +64,7 @@ const rowToMessage = (r: DbMessage): Message => ({
   text: r.content,
   sender: r.sender_type === 'client' ? 'user' : 'agent',
   bot: r.sender_type === 'bot',
+  senderLabel: r.sender_type === 'bot' ? 'Nexa' : r.sender_type === 'owner' ? 'Owner' : r.sender_type === 'specialist' ? 'Nexus specialist' : r.sender_type === 'client' ? undefined : 'Nexus support',
   createdAt: r.created_at,
   read: r.read ?? false,
   replyTo: r.reply_to ?? null,
@@ -211,6 +214,8 @@ export default function ChatPage() {
     setContactDraft(stored.contact || '')
     // Pre-fill from the chatbot handoff (?message=) or the brief success screen (?ticket=)
     const params = new URLSearchParams(window.location.search)
+    const tp = params.get('ticket')
+    if (tp) setTicketRef(tp.toUpperCase())
     const preset = params.get('message') || (params.get('ticket') ? `Hi, I just submitted brief ${params.get('ticket')}.` : '')
     if (preset) {
       setInput(preset.slice(0, 1000))
@@ -220,6 +225,9 @@ export default function ChatPage() {
 
   // Greeting + away message from the admin's chatbot settings
   const [botCfg, setBotCfg] = useState<{ greeting: string; away: string; autoReplyEnabled: boolean }>({ greeting: '', away: '', autoReplyEnabled: false })
+  const [ticketRef, setTicketRef] = useState<string | null>(null)
+  const [awayInfo, setAwayInfo] = useState<{ away: boolean; awayMessage: string; queuePosition: number } | null>(null)
+  const [ticketBusy, setTicketBusy] = useState(false)
   useEffect(() => {
     fetch('/api/chatbot')
       .then((r) => (r.ok ? r.json() : null))
@@ -231,6 +239,19 @@ export default function ChatPage() {
       const returning = !!JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')?.convoId
       fetch('/api/chat/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returning }) }).catch(() => {})
     }
+  }, [])
+
+  // Restore a ticket-bound browser session (cookie) when present.
+  useEffect(() => {
+    fetch('/api/chat/session')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.conversationId) {
+          setConvoId(d.conversationId)
+          if (d.away !== undefined) setAwayInfo({ away: d.away, queuePosition: d.queuePosition, awayMessage: d.awayMessage })
+        }
+      })
+      .catch(() => {})
   }, [])
 
   // While the client's latest message has no human reply, keep nudging all admins.
@@ -302,46 +323,63 @@ export default function ChatPage() {
   const ensureConversation = useCallback(async (fresh = false): Promise<number | null> => {
     if (!supabase || !profile) return null
     if (convoId && !fresh) return convoId
-    const { data, error } = await supabase
-      .from('conversations')
-      .insert({ client_name: displayName(profile), status: 'active' })
-      .select('id')
-      .single()
-    if (error || !data) return null
-    const id = data.id as number
-    setConvoId(id)
-    save({ ...profile, convoId: id })
-    return id
-  }, [convoId, profile, supabase])
-
-  // Returns the conversation id on success, or null
-  const postMessage = async (content: string, tmpId?: string, replyToId?: number | null): Promise<number | null> => {
-    if (!supabase) return null
-    let id = await ensureConversation()
-    if (!id) return null
-    const insert = (cid: number) =>
-      supabase.from('messages').insert({ conversation_id: cid, sender_type: 'client', content, read: false, reply_to: replyToId ?? null }).select('*').single()
-    let { data, error } = await insert(id)
-    // The saved conversation no longer exists (e.g. deleted by an admin): start a new one and resend
-    if (error?.code === '23503') {
-      setMessages((prev) => prev.filter((m) => m.id === tmpId))
-      id = await ensureConversation(true)
-      if (!id) return null
-      ;({ data, error } = await insert(id))
-    }
-    if (error || !data) {
-      console.error('Live chat send failed:', error)
+    try {
+      const res = await fetch('/api/chat/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start', ticketId: ticketRef || undefined, contact: contactDraft || profile.contact || undefined }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.conversationId) return null
+      const id = data.conversationId as number
+      setConvoId(id)
+      save({ ...profile, convoId: id })
+      if (data.away !== undefined) setAwayInfo({ away: data.away, queuePosition: data.queuePosition, awayMessage: data.awayMessage })
+      return id
+    } catch {
       return null
     }
-    const r = data as DbMessage
-    setMessages((prev) => {
-      const rest = prev.filter((m) => m.id !== tmpId)
-      return rest.some((m) => m.id === r.id) ? rest : [...rest, rowToMessage(r)]
-    })
-    supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', id).then(() => {})
-    // Push-alert the admins (server throttles this per conversation)
-    fetch('/api/chat/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: id }), keepalive: true }).catch(() => {})
-    return id
+  }, [convoId, profile, supabase, ticketRef, contactDraft])
+
+  // Returns the conversation id on success, or null. The server applies the
+  // contact guard (client text is masked when it contains contact details).
+  const postMessage = async (content: string, tmpId?: string, replyToId?: number | null, cidOverride?: number | null): Promise<number | null> => {
+    try {
+      const activeCid = cidOverride ?? convoId
+      const res = await fetch('/api/chat/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          conversationId: activeCid ?? undefined,
+          ticketId: activeCid ? undefined : (ticketRef || undefined),
+          contact: activeCid ? undefined : (contactDraft || profile?.contact || undefined),
+          content,
+          replyToId: replyToId ?? null,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'send failed')
+      const r = data.message
+      if (data.conversationId && data.conversationId !== convoId && data.conversationId !== cidOverride) {
+        setConvoId(data.conversationId)
+        if (profile) save({ ...profile, convoId: data.conversationId })
+      }
+      if (data.away !== undefined) setAwayInfo({ away: data.away, queuePosition: data.queuePosition, awayMessage: data.awayMessage })
+      const mapped = rowToMessage({
+        id: r.id, conversation_id: r.conversationId, sender_type: r.senderType, sender_id: r.senderId,
+        content: r.content, read: r.read, reply_to: r.replyTo, edited_at: r.editedAt,
+        deleted_at: null, reactions: null, created_at: r.createdAt,
+      })
+      setMessages((prev) => {
+        const rest = prev.filter((m) => m.id !== tmpId)
+        return rest.some((m) => m.id === mapped.id) ? rest : [...rest, mapped]
+      })
+      fetch('/api/chat/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: data.conversationId }), keepalive: true }).catch(() => {})
+      return data.conversationId as number
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Your message didn't send. Check your connection and try again.")
+      return null
+    }
   }
 
   const send = async (preset?: string) => {
@@ -349,13 +387,23 @@ export default function ChatPage() {
     if (!text || sending) return
     if (!supabase) return setError('Chat is not available right now. Please submit a brief through the intake portal instead.')
 
-    // Editing an existing message
+    // Editing an existing message (server re-runs the contact guard)
     if (editing && typeof editing.id === 'number') {
       setSending(true)
-      setInput('')
-      const now = new Date().toISOString()
-      setMessages((prev) => prev.map((m) => (m.id === editing.id ? { ...m, text, editedAt: now } : m)))
-      await supabase.from('messages').update({ content: text, edited_at: now }).eq('id', editing.id)
+      try {
+        const res = await fetch('/api/chat/message', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messageId: editing.id, content: text }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error || 'Could not edit that message.')
+        const r = data.message
+        setMessages((prev) => prev.map((m) => (m.id === r.id ? { ...m, text: r.content, editedAt: r.editedAt } : m)))
+        setInput('')
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'Could not edit that message.')
+      }
       setEditing(null)
       setSending(false)
       textRef.current?.focus()
@@ -407,7 +455,7 @@ export default function ChatPage() {
     if (!conversationId) {
       setMessages((prev) => prev.filter((m) => m.id !== tmpId))
       setInput(text)
-      setError("Your message didn't send. Check your connection and try again.")
+      setError((prev) => prev || "Your message didn't send. Check your connection and try again.")
     }
     setSending(false)
     textRef.current?.focus()
@@ -438,7 +486,7 @@ export default function ChatPage() {
           if (!id) throw new Error()
           const url = await uploadStorageFile(supabase!, blob, 'uploads', 'voice-message.webm')
           await supabase!.from('uploads').insert({ conversation_id: id, file_name: 'Voice message.webm', file_url: url, file_type: blob.type, file_size: blob.size, uploaded_by: 'client' })
-          await postMessage(`🎙️ Voice message\n${url}`)
+          await postMessage(`🎙️ Voice message\n${url}`, undefined, null, id)
         } catch {
           setError('We could not send your voice message. Please try again.')
         } finally {
@@ -472,7 +520,7 @@ export default function ChatPage() {
         file_size: file.size,
         uploaded_by: 'client',
       })
-      if (!(await postMessage(`📎 ${file.name}\n${url}`))) throw new Error()
+      if (!(await postMessage(`📎 ${file.name}\n${url}`, undefined, null, id))) throw new Error()
     } catch {
       setError(`We couldn't upload ${file.name}. Please try again.`)
     } finally {
@@ -570,6 +618,45 @@ export default function ChatPage() {
         )}
       </header>
 
+      {ticketRef && !convoId && (
+        <div className="shrink-0 border-b border-white/10 bg-[#0a1929] px-4 py-3">
+          <form
+            className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              setTicketBusy(true)
+              setError('')
+              try {
+                const res = await fetch('/api/chat/session', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ticketId: ticketRef, contact: contactDraft }),
+                })
+                const data = await res.json().catch(() => ({}))
+                if (!res.ok) throw new Error(data.error || 'Could not open that ticket chat.')
+                setConvoId(data.conversationId)
+                if (profile) save({ ...profile, convoId: data.conversationId, contact: contactDraft })
+                if (data.away !== undefined) setAwayInfo({ away: data.away, queuePosition: data.queuePosition, awayMessage: data.awayMessage })
+              } catch (caught) {
+                setError(caught instanceof Error ? caught.message : 'Could not open that ticket chat.')
+              } finally {
+                setTicketBusy(false)
+              }
+            }}
+          >
+            <input value={contactDraft} onChange={(e) => setContactDraft(e.target.value)} placeholder="Phone or email from your brief" aria-label="Phone or email from your brief" className="h-11 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-cyan-500/50" />
+            <button type="submit" disabled={ticketBusy || !contactDraft.trim()} className="min-h-11 rounded-xl bg-cyan-500 px-4 text-sm font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50">
+              {ticketBusy ? 'Opening…' : `Continue chat for ${ticketRef}`}
+            </button>
+          </form>
+        </div>
+      )}
+      {awayInfo?.away && (
+        <div role="status" className="shrink-0 border-b border-white/10 bg-[#0a1929] px-4 py-2 text-center text-xs text-slate-300">
+          {awayInfo.awayMessage} You are number {awayInfo.queuePosition} in the queue.
+        </div>
+      )}
+
       {/* Messages */}
       <div ref={scrollRef} onScroll={onScroll} className="relative flex-1 overflow-y-auto px-4 py-5">
         <div className="mx-auto flex max-w-3xl flex-col gap-2">
@@ -638,7 +725,7 @@ export default function ChatPage() {
                           : groupedWithNext ? 'rounded-2xl' : 'rounded-2xl rounded-bl-md'
                       } ${m.pending ? 'opacity-70' : ''}`}
                     >
-                      {!mine && !deleted && !groupedWithPrev && <p className="mb-0.5 text-[11px] font-semibold text-cyan-300">{m.bot ? 'Nexus Assistant · auto-reply' : 'Gemini Nexus'}</p>}
+                      {!mine && !deleted && !groupedWithPrev && <p className="mb-0.5 text-[11px] font-semibold text-cyan-300">{m.bot ? 'Nexa · auto-reply' : (m.senderLabel || 'Gemini Nexus')}</p>}
                       {replied && (
                         <div className="mb-1 rounded border-l-2 border-cyan-300/60 bg-black/20 px-2 py-1 text-[11px] text-slate-300">
                           <span className="block font-semibold text-cyan-200">{replied.sender === 'user' ? 'You' : 'Gemini Nexus'}</span>

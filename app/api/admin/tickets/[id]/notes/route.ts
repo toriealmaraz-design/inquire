@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { submissions, ticketNotes, users } from '@/lib/db/schema'
+import { chatContactFlags, submissions, ticketNotes, users } from '@/lib/db/schema'
+import { detectContacts, maskContacts, maskedExcerpt } from '@/lib/chat-guard'
 import { can } from '@/lib/authz'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
@@ -27,8 +28,17 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: 'This ticket is not assigned to you.' }, { status: 403 })
   }
 
-  const [row] = await db.insert(ticketNotes).values({ submissionId: id, authorId: user.id, body: note }).returning()
-  await recordTicketEvent({ submissionId: id, actor: user, type: 'note', detail: note.slice(0, 200) })
+  // Contact guard (internal direction): mask + flag, never store raw contact details in notes.
+  const hits = detectContacts(note)
+  const storedBody = hits.length ? maskContacts(note, hits) : note
+  const [row] = await db.insert(ticketNotes).values({ submissionId: id, authorId: user.id, body: storedBody }).returning()
+  if (hits.length) {
+    await db.insert(chatContactFlags).values(hits.map((h) => ({
+      messageId: null, conversationId: null, direction: 'internal', kind: h.kind,
+      actorId: user.id, maskedExcerpt: maskedExcerpt(h), blocked: false,
+    })))
+  }
+  await recordTicketEvent({ submissionId: id, actor: user, type: 'note', detail: storedBody.slice(0, 200) })
   await audit({ actor: user, action: 'ticket.note', entity: 'submission', entityId: id, request })
 
   return NextResponse.json({ ok: true, note: { ...row, authorName: user.name } })

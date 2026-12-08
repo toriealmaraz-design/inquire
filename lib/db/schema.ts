@@ -85,6 +85,9 @@ export const conversations = pgTable('conversations', {
   clientName: varchar('client_name', { length: 255 }).notNull(),
   clientEmail: varchar('client_email', { length: 255 }),
   status: varchar('status', { length: 20 }).default('active'), // 'active', 'closed'
+  channel: varchar('channel', { length: 16 }).notNull().default('client'), // client | owner
+  ticketId: varchar('ticket_id', { length: 20 }),
+  ownerThreadUserId: integer('owner_thread_user_id').references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
   assignedTo: integer('assigned_to').references(() => users.id),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -98,6 +101,11 @@ export const messages = pgTable('messages', {
   senderId: integer('sender_id').references(() => users.id),
   content: text('content').notNull(),
   read: boolean('read').default(false),
+  replyTo: integer('reply_to'),
+  editedAt: timestamp('edited_at', { withTimezone: true }),
+  reactions: jsonb('reactions'),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  rawContentPresent: boolean('raw_content_present').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 })
 
@@ -611,6 +619,39 @@ export const promotionCases = pgTable('promotion_cases', {
 export type PromotionRule = typeof promotionRules.$inferSelect
 export type PromotionSnapshot = typeof promotionSnapshots.$inferSelect
 export type PromotionCase = typeof promotionCases.$inferSelect
+
+// Stage C: off-platform contact guard flags + server-only raw-message secrets + chat sessions.
+export const chatContactFlags = pgTable('chat_contact_flags', {
+  id: serial('id').primaryKey(),
+  messageId: integer('message_id').references((): AnyPgColumn => messages.id, { onDelete: 'set null' }),
+  conversationId: integer('conversation_id').references((): AnyPgColumn => conversations.id, { onDelete: 'set null' }),
+  direction: varchar('direction', { length: 20 }).notNull(), // staff_to_client | client_to_staff | internal
+  kind: varchar('kind', { length: 20 }).notNull(), // phone | email | contact_link | handle
+  actorId: integer('actor_id').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  maskedExcerpt: varchar('masked_excerpt', { length: 120 }),
+  blocked: boolean('blocked').notNull().default(false),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  reviewedBy: integer('reviewed_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const chatMessageSecrets = pgTable('chat_message_secrets', {
+  messageId: integer('message_id').primaryKey().references((): AnyPgColumn => messages.id, { onDelete: 'cascade' }),
+  rawContent: text('raw_content').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const chatSessions = pgTable('chat_sessions', {
+  token: varchar('token', { length: 64 }).primaryKey(),
+  conversationId: integer('conversation_id').notNull().references((): AnyPgColumn => conversations.id, { onDelete: 'cascade' }),
+  ticketRef: varchar('ticket_ref', { length: 20 }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type ChatContactFlag = typeof chatContactFlags.$inferSelect
+export type ChatMessageSecret = typeof chatMessageSecrets.$inferSelect
+export type ChatSession = typeof chatSessions.$inferSelect
 
 export type AgentRun = typeof agentRuns.$inferSelect
 export type AgentSuggestion = typeof agentSuggestions.$inferSelect

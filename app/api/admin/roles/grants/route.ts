@@ -39,7 +39,7 @@ export async function PUT(request: Request) {
   if (roleKey === 'owner' && cap.risk === 'critical' && scope === null) {
     return NextResponse.json({ error: 'The Owner role must always retain every critical capability.' }, { status: 400 })
   }
-  if (cap.risk === 'critical') {
+  if (cap.risk === 'critical' || capability === 'owner.contact') {
     const aal = await requireAal2({ factorRequired: true })
     if (!aal.ok) return aal.response
   }

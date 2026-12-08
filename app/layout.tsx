@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { ChatbotWidget } from '@/components/chatbot-widget'
+import { ChatLaunchButton } from '@/components/chat-launch-button'
 import { BrandingProvider } from '@/components/branding'
 import { getBranding } from '@/lib/branding'
 import { SoffitBackground } from '@/components/visual/soffit-background'
@@ -57,6 +58,7 @@ export default async function RootLayout({
           <SoffitBackground />
           <div className="relative z-10 min-h-screen">{children}</div>
           <ChatbotWidget />
+          <ChatLaunchButton />
           <NexusHud />
           <CommandBar />
           <PageTransition />

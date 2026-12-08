@@ -339,3 +339,56 @@ alter table public.settings drop column if exists telegram_username;
 alter table public.settings drop column if exists instagram_username;
 alter table public.settings drop column if exists snapchat_username;
 alter table public.settings drop column if exists contact_email;
+
+-- ---------------------------------------------------------------------------
+-- 25 (Stage C slice). Live chat as the only channel: contact-guard flags,
+-- chat channel + ticket binding, owner-contact capability, chat sessions.
+-- Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create table if not exists public.chat_contact_flags (
+  id serial primary key,
+  message_id integer references public.messages(id) on delete set null,
+  conversation_id integer references public.conversations(id) on delete set null,
+  direction varchar(20) not null,
+  kind varchar(20) not null,
+  actor_id integer references public.users(id) on delete set null,
+  masked_excerpt varchar(120),
+  blocked boolean not null default false,
+  reviewed_at timestamptz,
+  reviewed_by integer references public.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists chat_contact_flags_actor_idx on public.chat_contact_flags(actor_id, created_at);
+create index if not exists chat_contact_flags_conv_idx on public.chat_contact_flags(conversation_id, created_at);
+alter table public.chat_contact_flags enable row level security;
+grant select on public.chat_contact_flags to authenticated;
+drop policy if exists chat_contact_flags_select_staff on public.chat_contact_flags;
+create policy chat_contact_flags_select_staff on public.chat_contact_flags for select to authenticated using (public.is_staff());
+create table if not exists public.chat_message_secrets (
+  message_id integer primary key references public.messages(id) on delete cascade,
+  raw_content text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.chat_message_secrets enable row level security;
+create table if not exists public.chat_sessions (
+  token varchar(64) primary key,
+  conversation_id integer not null references public.conversations(id) on delete cascade,
+  ticket_ref varchar(20),
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+alter table public.chat_sessions enable row level security;
+alter table public.conversations add column if not exists channel varchar(16) not null default 'client';
+alter table public.conversations add column if not exists ticket_id varchar(20);
+alter table public.conversations add column if not exists owner_thread_user_id integer references public.users(id) on delete cascade;
+create index if not exists conversations_ticket_idx on public.conversations(ticket_id);
+create unique index if not exists conversations_owner_thread_idx
+  on public.conversations(owner_thread_user_id) where channel = 'owner';
+alter table public.messages add column if not exists raw_content_present boolean not null default false;
+insert into public.capabilities (key,label,description,risk,protected_flag) values
+  ('owner.contact','Message the Owner directly','Open staff-to-Owner threads and see Owner presence.','high',false)
+on conflict (key) do nothing;
+insert into public.role_capabilities (role_key,capability_key,scope,constraints) values
+  ('owner','owner.contact','all','{}'::jsonb),
+  ('admin','owner.contact','all','{}'::jsonb)
+on conflict (role_key,capability_key) do nothing;

@@ -160,7 +160,9 @@ check(diffs.filter((d) => ['super_admin', 'field_specialist', 'agent'].includes(
 
 // --- SQL section 22 + schema wiring ---
 const sql = read('supabase_setup.sql')
-const sql22 = sql.slice(sql.indexOf('-- 22. Role architecture core'))
+const sql22Start = sql.indexOf('-- 22. Role architecture core')
+const sql23Start = sql.indexOf('-- 23. Stage 2', sql22Start)
+const sql22 = sql.slice(sql22Start, sql23Start > sql22Start ? sql23Start : undefined)
 check(sql22.length > 1000, 'SQL section 22 missing')
 for (const table of ['capabilities', 'roles', 'role_capabilities', 'user_role_assignments', 'permission_grants', 'policy_versions']) {
   check(sql22.includes(`create table if not exists public.${table}`), `SQL 22 missing table ${table}`)

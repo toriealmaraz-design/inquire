@@ -38,6 +38,7 @@ import { PeoplePanel } from '@/components/admin/people-panel'
 import { PromotionsPanel } from '@/components/admin/promotions-panel'
 import { RolesPanel } from '@/components/admin/roles-panel'
 import { CopilotPanel } from '@/components/admin/copilot-panel'
+import { OwnerThreadWidget } from '@/components/owner-thread-widget'
 import { MorningDigestCard } from '@/components/admin/morning-digest-card'
 import { ExportsPanel } from '@/components/admin/exports-panel'
 import { InboxesPanel } from '@/components/admin/inboxes-panel'
@@ -603,6 +604,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
       }
     >
           <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} page={tab} ticketId={openTicketId} />
+          <div className="mx-auto w-full max-w-3xl px-4 pb-4"><OwnerThreadWidget principal={permissions.principal} /></div>
           <div className="mt-6"><PushPrompt showTest /></div>
         <RoleWatcher role={user.role} status={user.status} field={user.field} />
         {(isSuperAdmin || isSubAdmin) && <SupportPresence userId={String(user.id ?? user.email)} />}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Inbox, MessageCircle, MessageSquareWarning, Star } from 'lucide-react'
+import { Check, Inbox, MessageCircle, MessageSquareWarning, ShieldAlert, Star } from 'lucide-react'
 import { EmptyState, ErrorState, LoadingState, formatDate, panel, secondaryButton } from '@/components/admin/ui'
 
 type InboxData = {
@@ -9,7 +9,25 @@ type InboxData = {
   conversations: { id: number; client_name: string; status: string | null; updated_at: string | null; unread: number; last_message_at: string | null; last_message: string | null }[]
 }
 
+type FlagRow = { id: number; conversationId: number | null; direction: string; kind: string; actorId: number | null; actorName: string | null; maskedExcerpt: string | null; blocked: boolean; reviewedAt: string | null; createdAt: string }
+
 export function InboxesPanel({ onNavigate }: { onNavigate?: (tab: string) => void }) {
+  const [flags, setFlags] = useState<FlagRow[]>([])
+  const [repeatCounts, setRepeatCounts] = useState<Record<string, number>>({})
+  const loadFlags = () => {
+    fetch('/api/admin/chat-flags')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) { setFlags(Array.isArray(d.flags) ? d.flags : []); setRepeatCounts(d.repeatCounts || {}) } })
+      .catch(() => {})
+  }
+  const reviewFlag = async (flagId: number) => {
+    await fetch('/api/admin/chat-flags', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flagId, action: 'review' }),
+    }).catch(() => null)
+    loadFlags()
+  }
   const [data, setData] = useState<InboxData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -27,7 +45,7 @@ export function InboxesPanel({ onNavigate }: { onNavigate?: (tab: string) => voi
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [])
+  useEffect(() => { load(); loadFlags() }, [])
 
   const cards = [
     { key: 'chat', label: 'Client chat', count: data?.unread.chat ?? 0, icon: MessageCircle, tab: 'Chats', tone: 'text-cyan-300 bg-cyan-400/10' },
@@ -85,6 +103,39 @@ export function InboxesPanel({ onNavigate }: { onNavigate?: (tab: string) => voi
                       </span>
                       <span className="shrink-0 text-[10px] text-slate-500">{formatDate(conversation.last_message_at || conversation.updated_at)}</span>
                     </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className={`${panel} overflow-hidden`}>
+            <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
+              <ShieldAlert className="size-4 text-amber-300" />
+              <h3 className="text-sm font-bold text-white">Contact-detail flags</h3>
+              <span className="text-[11px] text-slate-500">Messages containing phone numbers, emails or external contact links. Staff messages are blocked; client messages are masked.</span>
+            </div>
+            {flags.length === 0 ? (
+              <p className="px-4 py-3 text-xs text-slate-500">No flags. Anything detected in chat or notes appears here for review.</p>
+            ) : (
+              <ul className="divide-y divide-white/[.06]">
+                {flags.map((f) => (
+                  <li key={f.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-xs">
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${f.blocked ? 'border-rose-300/30 bg-rose-300/10 text-rose-200' : 'border-amber-300/30 bg-amber-300/10 text-amber-200'}`}>{f.blocked ? 'blocked' : 'masked'}</span>
+                    <span className="font-semibold capitalize text-slate-200">{f.kind}</span>
+                    <span className="text-slate-400">{f.direction.replace(/_/g, ' → ')}</span>
+                    <span className="text-slate-500">{f.maskedExcerpt || ''}</span>
+                    <span className="text-slate-500">
+                      {f.actorName || 'Client'}{f.actorId ? '' : ''}
+                      {f.actorId != null && repeatCounts[String(f.actorId)] ? ` · ${repeatCounts[String(f.actorId)]} flags` : ''}
+                    </span>
+                    {f.reviewedAt ? (
+                      <span className="ml-auto text-emerald-300">Reviewed {formatDate(f.reviewedAt)}</span>
+                    ) : (
+                      <button type="button" onClick={() => void reviewFlag(f.id)} className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-cyan-300 hover:bg-white/5">
+                        <Check className="size-3.5" /> Mark reviewed
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
