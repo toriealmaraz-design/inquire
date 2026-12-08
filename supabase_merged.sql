@@ -494,3 +494,75 @@ alter table public.growth_events enable row level security;
 grant select on public.growth_events to authenticated;
 drop policy if exists growth_events_select_staff on public.growth_events;
 create policy growth_events_select_staff on public.growth_events for select to authenticated using (public.is_staff());
+
+-- ---------------------------------------------------------------------------
+-- 26 (Group 1 slice). Double actions and payments: server idempotency
+-- store (24h replay), one brief per submission key, one paid ledger row
+-- per reference, one live pending Paystack reference per ticket, and one
+-- issued receipt per payment. Idempotent — safe to re-run. The two
+-- dedupe updates below run before the unique indexes so a deployment
+-- with historical duplicates still applies cleanly.
+-- ---------------------------------------------------------------------------
+create table if not exists public.idempotency_keys (
+  id serial primary key,
+  actor_key varchar(128) not null,
+  scope varchar(80) not null,
+  idempotency_key varchar(80) not null,
+  request_hash varchar(64) not null,
+  status varchar(16) not null default 'in_progress',
+  response_status integer,
+  response_body jsonb,
+  resource_type varchar(40),
+  resource_id varchar(80),
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  constraint idempotency_keys_uniq unique (actor_key, scope, idempotency_key)
+);
+create index if not exists idempotency_keys_expires_idx on public.idempotency_keys(expires_at);
+alter table public.idempotency_keys enable row level security;
+revoke all on public.idempotency_keys from anon, authenticated;
+
+alter table public.submissions add column if not exists idempotency_key varchar(80);
+
+with ranked as (
+  select id, row_number() over (partition by reference order by id) as rn
+  from public.payments
+  where status = 'paid' and reference is not null and trim(reference) <> ''
+)
+update public.payments p
+set status = 'duplicate'
+from ranked r
+where p.id = r.id and r.rn > 1;
+
+with ranked as (
+  select id, row_number() over (partition by submission_id order by created_at desc, id desc) as rn
+  from public.paystack_payments
+  where status = 'pending'
+)
+update public.paystack_payments pp
+set status = 'superseded', updated_at = now()
+from ranked r
+where pp.id = r.id and r.rn > 1;
+
+create unique index if not exists submissions_idempotency_uniq
+  on public.submissions(idempotency_key) where idempotency_key is not null;
+create unique index if not exists payments_reference_uniq
+  on public.payments(reference) where reference is not null and status = 'paid';
+create unique index if not exists paystack_one_pending_uniq
+  on public.paystack_payments(submission_id) where status = 'pending';
+
+create table if not exists public.payment_receipts (
+  id serial primary key,
+  payment_id integer unique references public.payments(id) on delete cascade,
+  submission_id integer not null references public.submissions(id) on delete cascade,
+  reference varchar(120) not null unique,
+  pdf_sha256 varchar(64),
+  issued_by integer references public.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists payment_receipts_submission_idx on public.payment_receipts(submission_id);
+alter table public.payment_receipts enable row level security;
+grant select on public.payment_receipts to authenticated;
+drop policy if exists payment_receipts_select_staff on public.payment_receipts;
+create policy payment_receipts_select_staff on public.payment_receipts for select to authenticated using (public.is_staff());
+insert into public.schema_migrations (section) values ('26') on conflict (section) do nothing;

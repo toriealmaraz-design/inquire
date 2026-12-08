@@ -233,14 +233,14 @@ export function PeoplePanel() {
                     />
                     {app.workerStatus === 'pending' && (
                       <>
-                        <button type="button" disabled={busyId === `w-${app.id}`} onClick={() => act(`w-${app.id}`, app.id, { action: 'approve', mode: 'worker' }, `${app.name} approved as a Worker.`)} className={primaryButton}><Check className="size-4" /> Approve worker</button>
-                        <button type="button" disabled={busyId === `w-${app.id}`} onClick={() => reasonFor(app.id) ? act(`w-${app.id}`, app.id, { action: 'reject', mode: 'worker', reason: reasonFor(app.id) }, `${app.name} declined as a Worker.`) : setNotice('Write a reason before rejecting.')} className={dangerButton}><X className="size-4" /> Reject worker</button>
+                        <button type="button" disabled={busyId === `w-${app.id}`} onClick={() => act(`w-${app.id}`, app.id, { action: 'approve', mode: 'worker' }, `${app.name} approved as a Worker.`)} className={primaryButton}><Check className="size-4" /> {busyId === `w-${app.id}` ? 'Approving…' : 'Approve worker'}</button>
+                        <button type="button" disabled={busyId === `w-${app.id}`} onClick={() => reasonFor(app.id) ? act(`w-${app.id}`, app.id, { action: 'reject', mode: 'worker', reason: reasonFor(app.id) }, `${app.name} declined as a Worker.`) : setNotice('Write a reason before rejecting.')} className={dangerButton}><X className="size-4" /> {busyId === `w-${app.id}` ? 'Rejecting…' : 'Reject worker'}</button>
                       </>
                     )}
                     {app.referrerStatus === 'pending' && (
                       <>
-                        <button type="button" disabled={busyId === `r-${app.id}`} onClick={() => act(`r-${app.id}`, app.id, { action: 'approve', mode: 'referrer' }, `${app.name} approved as a Referrer.`)} className={primaryButton}><Check className="size-4" /> Approve referrer</button>
-                        <button type="button" disabled={busyId === `r-${app.id}`} onClick={() => reasonFor(app.id) ? act(`r-${app.id}`, app.id, { action: 'reject', mode: 'referrer', reason: reasonFor(app.id) }, `${app.name} declined as a Referrer.`) : setNotice('Write a reason before rejecting.')} className={dangerButton}><X className="size-4" /> Reject referrer</button>
+                        <button type="button" disabled={busyId === `r-${app.id}`} onClick={() => act(`r-${app.id}`, app.id, { action: 'approve', mode: 'referrer' }, `${app.name} approved as a Referrer.`)} className={primaryButton}><Check className="size-4" /> {busyId === `r-${app.id}` ? 'Approving…' : 'Approve referrer'}</button>
+                        <button type="button" disabled={busyId === `r-${app.id}`} onClick={() => reasonFor(app.id) ? act(`r-${app.id}`, app.id, { action: 'reject', mode: 'referrer', reason: reasonFor(app.id) }, `${app.name} declined as a Referrer.`) : setNotice('Write a reason before rejecting.')} className={dangerButton}><X className="size-4" /> {busyId === `r-${app.id}` ? 'Rejecting…' : 'Reject referrer'}</button>
                       </>
                     )}
                     <button type="button" disabled={busyId === `m-${app.id}`} onClick={() => reasonFor(app.id) ? act(`m-${app.id}`, app.id, { action: 'ask_info', reason: reasonFor(app.id) }, `Message sent to ${app.name}.`) : setNotice('Write what you need from the applicant first.')} className={secondaryButton}><Send className="size-4" /> Ask for more info</button>

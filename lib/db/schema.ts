@@ -161,6 +161,8 @@ export const submissions = pgTable('submissions', {
   reviewNote: text('review_note'),
   reviewRound: integer('review_round').notNull().default(1),
   paystackReference: varchar('paystack_reference', { length: 100 }),
+  // Group 1: client-generated key for this brief form instance; unique when present.
+  idempotencyKey: varchar('idempotency_key', { length: 80 }),
   specialistFeeGhs: numeric('specialist_fee_ghs', { precision: 10, scale: 2 }),
   quoteNetMarginGhs: numeric('quote_net_margin_ghs', { precision: 10, scale: 2 }),
   // Written by the admin payout-batch API when a MoMo batch is exported.
@@ -706,6 +708,38 @@ export const paystackPayments = pgTable('paystack_payments', {
 })
 
 export type PaystackPayment = typeof paystackPayments.$inferSelect
+
+// Group 1: server-side idempotency store. One claimed key per actor/scope for
+// 24 hours; the completed response is replayed verbatim on a repeat request.
+export const idempotencyKeys = pgTable('idempotency_keys', {
+  id: serial('id').primaryKey(),
+  actorKey: varchar('actor_key', { length: 128 }).notNull(),
+  scope: varchar('scope', { length: 80 }).notNull(),
+  idempotencyKey: varchar('idempotency_key', { length: 80 }).notNull(),
+  requestHash: varchar('request_hash', { length: 64 }).notNull(),
+  status: varchar('status', { length: 16 }).notNull().default('in_progress'), // in_progress | completed
+  responseStatus: integer('response_status'),
+  responseBody: jsonb('response_body'),
+  resourceType: varchar('resource_type', { length: 40 }),
+  resourceId: varchar('resource_id', { length: 80 }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type IdempotencyKey = typeof idempotencyKeys.$inferSelect
+
+// Group 1: one issued receipt per payment (the completing ledger payment).
+export const paymentReceipts = pgTable('payment_receipts', {
+  id: serial('id').primaryKey(),
+  paymentId: integer('payment_id').unique().references((): AnyPgColumn => payments.id, { onDelete: 'cascade' }),
+  submissionId: integer('submission_id').notNull().references((): AnyPgColumn => submissions.id, { onDelete: 'cascade' }),
+  reference: varchar('reference', { length: 120 }).notNull().unique(),
+  pdfSha256: varchar('pdf_sha256', { length: 64 }),
+  issuedBy: integer('issued_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type PaymentReceipt = typeof paymentReceipts.$inferSelect
 
 export type AgentRun = typeof agentRuns.$inferSelect
 export type AgentSuggestion = typeof agentSuggestions.$inferSelect

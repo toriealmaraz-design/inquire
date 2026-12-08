@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
 import { initializeForTicket } from '@/lib/paystack'
 
 export const runtime = 'nodejs'
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic'
  * stored quote on the server (deposit % in Settings); the browser only
  * supplies the ticket number + brief contact for verification.
  */
-export async function POST(request: Request) {
+async function handleInitialize(request: Request) {
   try {
     const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown'
     const body = await request.json().catch(() => null)
@@ -35,4 +36,15 @@ export async function POST(request: Request) {
     console.error('Paystack initialize route failed:', error)
     return NextResponse.json({ error: 'Could not start the payment. Please try again.' }, { status: 500 })
   }
+}
+
+export async function POST(request: Request) {
+  const payload = await request.clone().json().catch(() => null)
+  const actorKey = await actorKeyFor(request)
+  return runIdempotent(request, {
+    scope: 'payments.initialize',
+    actorKey,
+    payload,
+    execute: () => handleInitialize(request),
+  })
 }

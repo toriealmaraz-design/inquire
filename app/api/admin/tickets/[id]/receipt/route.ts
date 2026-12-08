@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import { eq } from 'drizzle-orm'
+import { asc, desc, eq } from 'drizzle-orm'
 import { createHash } from 'node:crypto'
 import { db } from '@/lib/db'
-import { submissions } from '@/lib/db/schema'
+import { payments, paymentReceipts, submissions } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { buildReceiptPdf } from '@/lib/pdf'
@@ -45,6 +45,22 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const contactKey = ticket.clientContact?.trim() ? ticket.clientContact.trim() : `unknown-${ticket.id}`
   const clientCode = `CL-${createHash('md5').update(contactKey).digest('hex').slice(0, 8).toUpperCase()}`
 
+  // Group 1: one issued receipt per payment. The completing ledger payment
+  // (the one that reaches the ticket price) owns the receipt; a repeat
+  // download reuses the same record instead of issuing a new one.
+  const ledgerRows = await db.select().from(payments)
+    .where(eq(payments.submissionId, id)).orderBy(asc(payments.paidAt), asc(payments.id))
+    .catch(() => [] as Array<typeof payments.$inferSelect>)
+  const price = Number(ticket.priceGhs)
+  let cumulative = 0
+  let completing = ledgerRows.filter((r) => r.status === 'paid').at(-1) || null
+  for (const r of ledgerRows) {
+    if (r.status !== 'paid') continue
+    cumulative += Number(r.amountGhs || 0)
+    if (cumulative >= price - 0.005) { completing = r; break }
+  }
+  const receiptReference = completing?.reference || `manual-${ticket.ticketId}-${ticket.paidAt.toISOString()}`
+
   const pdf = buildReceiptPdf({
     businessName: 'Gemini Nexus',
     tagline: 'Academic & Technical Solutions',
@@ -57,12 +73,35 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     paidAt: ticket.paidAt.toISOString(),
   })
 
+  const pdfSha256 = createHash('sha256').update(pdf).digest('hex')
+  let receiptId: number | null = null
+  try {
+    const [inserted] = await db.insert(paymentReceipts).values({
+      paymentId: completing?.id ?? null,
+      submissionId: id,
+      reference: receiptReference,
+      pdfSha256,
+      issuedBy: user.id,
+    }).onConflictDoNothing().returning({ id: paymentReceipts.id })
+    if (inserted) {
+      receiptId = inserted.id
+    } else {
+      const [existing] = await db.select({ id: paymentReceipts.id }).from(paymentReceipts)
+        .where(eq(paymentReceipts.submissionId, id)).orderBy(desc(paymentReceipts.id)).limit(1)
+      receiptId = existing?.id ?? null
+    }
+  } catch (error) {
+    // Pre-§26 deployments have no payment_receipts table; the PDF still
+    // downloads exactly as before.
+    console.error('Receipt record failed:', error)
+  }
+
   await audit({
     actor: user,
     action: 'receipt.download',
     entity: 'submission',
     entityId: id,
-    detail: { ticketId: ticket.ticketId, amountGhs: Number(ticket.priceGhs), clientCode },
+    detail: { ticketId: ticket.ticketId, amountGhs: Number(ticket.priceGhs), clientCode, receiptId, paymentId: completing?.id ?? null, reference: receiptReference },
     request,
   })
 

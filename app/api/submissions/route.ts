@@ -18,6 +18,7 @@ import { runTriageSuggestion } from '@/lib/agents/triage'
 import { loadOperationsConfig } from '@/lib/operations'
 import { detectSelfReferral } from '@/lib/self-referral'
 import { recordGrowthEvent } from '@/lib/growth'
+import { actorKeyFor, idempotencyKeyFrom, runIdempotent } from '@/lib/idempotency'
 
 export const runtime = 'nodejs'
 
@@ -240,7 +241,7 @@ export async function GET() {
 }
 
 // Public: a client submits a brief from the homepage
-export async function POST(request: Request) {
+async function createBrief(request: Request) {
   const body = await request.json().catch(() => null)
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
@@ -300,6 +301,8 @@ export async function POST(request: Request) {
       fileUrls: clean(body.fileUrls, 1000),
       referredBy,
       uplineAgentId,
+      // Group 1: final DB guard against a retried brief form (unique index in §26).
+      idempotencyKey: idempotencyKeyFrom(request),
     }
     // Fall back to the pre-§14 shape if the source columns have not been
     // applied yet, so intake never breaks on a missing column.
@@ -307,7 +310,7 @@ export async function POST(request: Request) {
     try {
       ;[created] = await db.insert(submissions).values({ ...baseValues, source, campaign, consentAt, consentVersion }).returning({ id: submissions.id, ticketId: submissions.ticketId })
     } catch (insertError) {
-      if (!/source|campaign|consent/.test(String((insertError as Error)?.message || insertError))) throw insertError
+      if (!/source|campaign|consent|idempotency/.test(String((insertError as Error)?.message || insertError))) throw insertError
       ;[created] = await db.insert(submissions).values(baseValues).returning({ id: submissions.id, ticketId: submissions.ticketId })
     }
     if (!created) throw new Error('Insert failed')
@@ -379,6 +382,18 @@ export async function POST(request: Request) {
     console.error('Submission insert failed:', error)
     return NextResponse.json({ error: 'We could not save your brief. Please try again or use Live Chat.' }, { status: 500 })
   }
+}
+
+
+export async function POST(request: Request) {
+  const payload = await request.clone().json().catch(() => null)
+  const actorKey = await actorKeyFor(request)
+  return runIdempotent(request, {
+    scope: 'submissions.create',
+    actorKey,
+    payload,
+    execute: () => createBrief(request),
+  })
 }
 
 // Admins:

@@ -4,6 +4,8 @@ import { db, pool } from '@/lib/db'
 import { auditLogs } from '@/lib/db/schema'
 import { loadNotificationConfig } from '@/lib/notifications'
 import { emailConfigured, sendEmail } from '@/lib/email'
+import { reconcileRecentPaystackTransactions } from '@/lib/paystack'
+import { pruneExpiredIdempotencyKeys } from '@/lib/idempotency'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -39,16 +41,31 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  // Group 1: daily payment reconciliation + expired idempotency cleanup.
+  // Runs before the alert-channel early returns so a quiet inbox can never
+  // silently skip the money check.
+  let paymentReconciliation: unknown = { skipped: true }
+  try {
+    const [reconciled, prunedIdempotencyKeys] = await Promise.all([
+      reconcileRecentPaystackTransactions(100).catch(() => null),
+      pruneExpiredIdempotencyKeys().catch(() => 0),
+    ])
+    paymentReconciliation = reconciled ? { ...reconciled, prunedIdempotencyKeys } : { skipped: true, prunedIdempotencyKeys }
+  } catch (error) {
+    console.error('Payment reconciliation failed:', error)
+    paymentReconciliation = { skipped: true, error: 'reconciliation_failed' }
+  }
+
   const config = await loadNotificationConfig()
   const levels: Level[] = []
   if (config.deadline24h) levels.push('24h')
   if (config.deadline6h) levels.push('6h')
-  if (!levels.length) return NextResponse.json({ sent: 0, reason: 'deadline alerts disabled' })
+  if (!levels.length) return NextResponse.json({ sent: 0, reason: 'deadline alerts disabled', paymentReconciliation })
 
   const channel = config.email ? 'email' : null
-  if (!channel) return NextResponse.json({ sent: 0, reason: 'no delivery channel enabled' })
+  if (!channel) return NextResponse.json({ sent: 0, reason: 'no delivery channel enabled', paymentReconciliation })
   if (!emailConfigured() || !config.recipients) {
-    return NextResponse.json({ sent: 0, reason: 'email is not configured' })
+    return NextResponse.json({ sent: 0, reason: 'email is not configured', paymentReconciliation })
   }
 
   try {
@@ -117,7 +134,7 @@ export async function GET(request: Request) {
       )
     }
 
-    return NextResponse.json({ sent, checked: result.rows.length, channel })
+    return NextResponse.json({ sent, checked: result.rows.length, channel, paymentReconciliation })
   } catch (error) {
     console.error('Deadline alert sweep failed:', error)
     return NextResponse.json({ error: 'Deadline alert sweep failed.' }, { status: 500 })

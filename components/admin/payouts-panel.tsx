@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Download } from 'lucide-react'
 import { EmptyState, ErrorState, LoadingState, formatGhs, input, label, panel, primaryButton, secondaryButton } from '@/components/admin/ui'
+import { newIdempotencyKey } from '@/lib/idempotency-key'
 
 type PayoutRow = { specialist_id: number; specialist: string; tickets: number; total_fee: number; ticket_ids: number[] }
 type PayoutsData = { weekStart: string; weekEnd: string; rows: PayoutRow[]; allTime: PayoutRow[]; totalFee: number }
@@ -15,6 +16,7 @@ export function SpecialistPayoutsPanel() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
+  const payoutKeysRef = useRef<Record<number, string>>({})
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -37,13 +39,15 @@ export function SpecialistPayoutsPanel() {
     setBusyId(row.specialist_id)
     setNotice('')
     try {
+      payoutKeysRef.current[row.specialist_id] ||= newIdempotencyKey()
       const response = await fetch('/api/admin/payouts/specialists', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': payoutKeysRef.current[row.specialist_id] },
         body: JSON.stringify({ ticketIds: row.ticket_ids, reference: reference.trim() || undefined }),
       })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(body.error || 'Could not mark these payouts as paid.')
+      delete payoutKeysRef.current[row.specialist_id]
       setNotice(`Marked ${body.updated} ticket(s) for ${row.specialist} as paid (${formatGhs(body.totalGhs)}).`)
       await load()
     } catch (caught) {
@@ -73,7 +77,7 @@ export function SpecialistPayoutsPanel() {
         <label><span className={label}>Week of (any day)</span><input type="date" value={week} onChange={(e) => setWeek(e.target.value)} className={`${input} mt-1`} /></label>
         <label className="sm:col-span-2">
           <span className={label}>Payout reference (optional)</span>
-          <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. MoMo batch 2026-12" className={`${input} mt-1`} />
+          <input value={reference} onChange={(e) => { payoutKeysRef.current = {}; setReference(e.target.value) }} placeholder="e.g. MoMo batch 2026-12" className={`${input} mt-1`} />
         </label>
       </div>
       {notice && <p role="status" className="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-xs leading-5 text-cyan-100">{notice}</p>}
@@ -100,7 +104,7 @@ export function SpecialistPayoutsPanel() {
                   <td className="px-4 py-3 text-right text-sm tabular-nums text-slate-300">{formatGhs(allTimeById.get(row.specialist_id)?.total_fee ?? row.total_fee)}</td>
                   <td className="px-4 py-3 text-right">
                     <button type="button" disabled={busyId === row.specialist_id} onClick={() => markPaid(row)} className={`${primaryButton} !min-h-11 !px-3 !text-xs`}>
-                      <Check className="size-4" /> Mark paid
+                      <Check className="size-4" /> {busyId === row.specialist_id ? 'Marking…' : 'Mark paid'}
                     </button>
                   </td>
                 </tr>

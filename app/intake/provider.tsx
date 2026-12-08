@@ -8,6 +8,7 @@ import { defaultQuote, quoteFor, type QuoteSelection, type ScopeTrack } from '@/
 import { quoteForPreset, type QuickScopePreset } from '@/components/intake/quick-scope'
 import { usePricingConfig } from '@/components/intake/use-pricing-config'
 import { GROWTH_ATTRIBUTION_KEY, hasAttribution, parseAttribution, sanitizeAttribution, type GrowthAttribution } from '@/lib/growth-core'
+import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
 
 export type Track = ScopeTrack
 
@@ -132,6 +133,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
   const [returningClient, setReturningClient] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const submitKeyRef = useRef(newIdempotencyKey())
   const file = files[0] ?? null
 
   useEffect(() => {
@@ -269,7 +271,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
       const attribution = readSource()
       const response = await fetch('/api/submissions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...idempotencyHeaders(submitKeyRef.current) },
         body: JSON.stringify({
           category: track,
           serviceType: quote.category,
@@ -291,6 +293,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error(data.error || 'We could not send your brief. Please try again.')
       saveClientProfile({ name: clientName.trim(), phone: phone.trim(), university: university.trim(), department: department.trim() })
       setReturningClient(true)
+      submitKeyRef.current = newIdempotencyKey()
       setDraft((current) => ({ ...current, ticketId: data.ticketId || '', sent: true }))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Something went wrong. Please try again.')
@@ -311,6 +314,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     })
     setFiles([])
     setError('')
+    submitKeyRef.current = newIdempotencyKey()
     try { sessionStorage.removeItem(STORAGE_KEY) } catch {}
   }, [])
 

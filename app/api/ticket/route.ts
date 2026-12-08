@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { deliverableFiles, payments, submissions } from '@/lib/db/schema'
-import { asc, eq } from 'drizzle-orm'
+import { deliverableFiles, payments, paystackPayments, submissions } from '@/lib/db/schema'
+import { asc, desc, eq } from 'drizzle-orm'
 import { briefTitle, normTicket, TICKET_RE } from '@/lib/fields'
 import { completionWindow, MAX_REVISIONS, parseFileLinks, scopeSummaryFor } from '@/components/intake/trust-terms'
 
@@ -55,6 +55,10 @@ export async function GET(request: Request) {
     .where(sql`${payments.submissionId} = ${row.id} and ${payments.status} = 'paid'`)
     .catch(() => [{ total: 0 }])
   const paidGhs = Number(paymentRows[0]?.total ?? 0)
+  const [latestPayment] = await db.select({ status: paystackPayments.status })
+    .from(paystackPayments).where(eq(paystackPayments.submissionId, row.id))
+    .orderBy(desc(paystackPayments.createdAt)).limit(1).catch(() => [])
+  const paymentStatus = latestPayment?.status || null
   const priceGhs = row.priceGhs != null ? Number(row.priceGhs) : null
   const deliverables = approved || delivered
     ? (await db.select({
@@ -90,6 +94,7 @@ export async function GET(request: Request) {
     priceGhs,
     paidGhs,
     remainingGhs: priceGhs != null ? Math.max(0, Math.round((priceGhs - paidGhs) * 100) / 100) : null,
+    paymentStatus,
     completionWindow: completionWindow(row.urgency),
     handoffNote,
     handoffAt: asIso(row.handoffAt),

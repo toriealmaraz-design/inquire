@@ -7,10 +7,11 @@ import { can } from '@/lib/authz'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { recordTicketEvent } from '@/lib/ticket-events'
+import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
 
 export const runtime = 'nodejs'
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+async function handleCreateNote(request: Request, context: { params: Promise<{ id: string }> }) {
   const allowed = await guard('update_assigned_ticket')
   if (!allowed.ok) return allowed.response
   const { user, principal } = allowed
@@ -42,6 +43,18 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   await audit({ actor: user, action: 'ticket.note', entity: 'submission', entityId: id, request })
 
   return NextResponse.json({ ok: true, note: { ...row, authorName: user.name } })
+}
+
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const payload = await request.clone().json().catch(() => null)
+  const actorKey = await actorKeyFor(request, true)
+  const id = Number((await context.params).id)
+  return runIdempotent(request, {
+    scope: `ticket.notes:${Number.isInteger(id) ? id : 'unknown'}`,
+    actorKey,
+    payload,
+    execute: () => handleCreateNote(request, context),
+  })
 }
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {

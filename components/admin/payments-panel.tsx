@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, CreditCard, Loader2, RefreshCw, Send } from 'lucide-react'
 import { EmptyState, ErrorState, LoadingState, dangerButton, formatDate, formatGhs, input, label, panel, secondaryButton } from '@/components/admin/ui'
+import { newIdempotencyKey } from '@/lib/idempotency-key'
 
 type PaymentRow = {
   id: number; reference: string; status: string; amountGhs: number; expectedGhs: number; currency: string
@@ -31,6 +32,7 @@ export function PaymentsPanel() {
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
   const [refundAmounts, setRefundAmounts] = useState<Record<number, string>>({})
+  const refundKeysRef = useRef<Record<number, string>>({})
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -54,9 +56,14 @@ export function PaymentsPanel() {
     setBusyId(paymentId)
     setNotice('')
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (action === 'refund') {
+        refundKeysRef.current[paymentId] ||= newIdempotencyKey()
+        headers['Idempotency-Key'] = refundKeysRef.current[paymentId]
+      }
       const res = await fetch('/api/admin/payments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ action, paymentId, ...extra }),
       })
       const body = await res.json().catch(() => ({}))
@@ -67,6 +74,7 @@ export function PaymentsPanel() {
         action === 'verify' ? 'Verification checked.' :
         'Refund started at Paystack.',
       )
+      if (action === 'refund') delete refundKeysRef.current[paymentId]
       await load()
     } catch (caught) {
       setNotice(caught instanceof Error ? caught.message : 'That action failed.')
@@ -143,7 +151,7 @@ export function PaymentsPanel() {
                         <span className="flex items-center gap-2">
                           <label>
                             <span className={label}>Refund GHS</span>
-                            <input type="number" min="0" step="0.01" value={refundAmounts[p.id] || ''} onChange={(e) => setRefundAmounts((cur) => ({ ...cur, [p.id]: e.target.value }))} placeholder={String(p.amountGhs)} className={`${input} mt-1 !w-28`} />
+                            <input type="number" min="0" step="0.01" value={refundAmounts[p.id] || ''} onChange={(e) => { delete refundKeysRef.current[p.id]; setRefundAmounts((cur) => ({ ...cur, [p.id]: e.target.value })) }} placeholder={String(p.amountGhs)} className={`${input} mt-1 !w-28`} />
                           </label>
                           <button type="button" disabled={busyId === p.id} onClick={() => void act(p.id, 'refund', { amountGhs: refundAmounts[p.id] ? Number(refundAmounts[p.id]) : undefined })} className={`${dangerButton} !min-h-11 !px-2.5 !text-[11px]`}>
                             <Check className="size-3.5" /> Refund

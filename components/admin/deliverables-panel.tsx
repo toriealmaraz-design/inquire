@@ -467,7 +467,7 @@ export function DeliverablesPanel(props: Props) {
         {canReview && (
           <>
             <button type="button" disabled={busy} onClick={() => void review('approve')} className={primaryButton}>
-              <Check className="size-4" /> Approve
+              <Check className="size-4" /> {busy ? 'Approving…' : 'Approve'}
             </button>
             <span className="flex min-w-56 flex-1 items-center gap-2">
               <input value={changeNote} onChange={(e) => setChangeNote(e.target.value)} placeholder="What needs to change?" aria-label="Change request note" className={`${input} flex-1`} />

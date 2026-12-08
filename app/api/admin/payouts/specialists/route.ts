@@ -7,6 +7,7 @@ import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { csvDownload, csvText, isoDate } from '@/lib/report-range'
 import { notifyIfPref } from '@/lib/notify'
+import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -81,7 +82,7 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+async function handleMarkSpecialistPayouts(request: Request) {
   const allowed = await guard('record_payments')
   if (!allowed.ok) return allowed.response
   const { user } = allowed
@@ -125,4 +126,15 @@ export async function POST(request: Request) {
     console.error('Mark specialist payout paid failed:', error)
     return NextResponse.json({ error: 'Could not mark these payouts as paid.' }, { status: 500 })
   }
+}
+
+export async function POST(request: Request) {
+  const payload = await request.clone().json().catch(() => null)
+  const actorKey = await actorKeyFor(request, true)
+  return runIdempotent(request, {
+    scope: 'payouts.specialists',
+    actorKey,
+    payload,
+    execute: () => handleMarkSpecialistPayouts(request),
+  })
 }

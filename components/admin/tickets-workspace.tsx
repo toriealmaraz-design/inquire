@@ -11,6 +11,7 @@ import { TriagePanel } from '@/components/admin/triage-panel'
 import { DeliverablesPanel } from '@/components/admin/deliverables-panel'
 import { BriefHelperPanel } from '@/components/admin/brief-helper'
 import { GUIDANCE_TEMPLATE_TITLE } from '@/lib/canned'
+import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
 import {
   EmptyState, ErrorState, LoadingState, Modal, StatusPill, dangerButton, formatDate, formatGhs,
   input, label, panel, primaryButton, relativeHours, secondaryButton,
@@ -128,6 +129,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
   const [movingId, setMovingId] = useState<number | null>(null)
   const [includedRounds, setIncludedRounds] = useState(2)
   const [exportOpen, setExportOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -287,10 +289,12 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
   }
 
   const exportSelection = () => {
-    if (!selected.size) return
+    if (!selected.size || exporting) return
+    setExporting(true)
     downloadUrl(`/api/admin/exports?type=tickets&format=csv&ids=${[...selected].join(',')}`)
     setExportOpen(false)
     setNotice(`Exporting ${selected.size} selected ticket(s). The download is logged.`)
+    window.setTimeout(() => setExporting(false), 4000)
   }
 
   const alertCount = useMemo(() => rows.filter((row) => row.dueAt && !row.paidAt && new Date(row.dueAt).getTime() - Date.now() < 24 * 3_600_000).length, [rows])
@@ -307,7 +311,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
           </div>
           <div className="flex flex-wrap gap-2">
             {canManage && (
-              <button type="button" onClick={() => setExportOpen(true)} disabled={!selected.size} className={secondaryButton}>
+              <button type="button" onClick={() => setExportOpen(true)} disabled={!selected.size || exporting} className={secondaryButton}>
                 <Download className="size-4" /> Export selection
               </button>
             )}
@@ -534,7 +538,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
         description={`This downloads one CSV file containing ${selected.size} ticket record(s): ticket ID, lane, service, status, specialist, price, payment method, paid date, deadline, and created date. It contains no passwords, tokens, or API keys.`}
         footer={<>
           <button type="button" onClick={() => setExportOpen(false)} className={secondaryButton}>Cancel</button>
-          <button type="button" onClick={exportSelection} className={primaryButton}><Download className="size-4" /> Download CSV</button>
+          <button type="button" onClick={exportSelection} disabled={exporting} className={primaryButton}><Download className="size-4" /> {exporting ? 'Preparing…' : 'Download CSV'}</button>
         </>}
       />
     </div>
@@ -575,6 +579,10 @@ function TicketDrawer({
   const [note, setNote] = useState('')
   const [payment, setPayment] = useState({ amount: '', method: 'Mobile Money', reference: '' })
   const fileRef = useRef<HTMLInputElement>(null)
+  const noteKeyRef = useRef(newIdempotencyKey())
+  const paymentKeyRef = useRef(newIdempotencyKey())
+  useEffect(() => { noteKeyRef.current = newIdempotencyKey() }, [note])
+  useEffect(() => { paymentKeyRef.current = newIdempotencyKey() }, [payment])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -627,7 +635,7 @@ function TicketDrawer({
     try {
       const response = await fetch(`/api/admin/tickets/${id}/notes`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...idempotencyHeaders(noteKeyRef.current) },
         body: JSON.stringify({ body: note }),
       })
       const data = await response.json().catch(() => ({}))
@@ -648,11 +656,12 @@ function TicketDrawer({
     try {
       const response = await fetch(`/api/admin/tickets/${id}/payments`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...idempotencyHeaders(paymentKeyRef.current) },
         body: JSON.stringify({ paid, amountGhs: payment.amount, method: payment.method, reference: payment.reference }),
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Could not record the payment.')
+      if (paid) paymentKeyRef.current = newIdempotencyKey()
       setNotice(paid ? 'Payment recorded.' : 'Payment reversed.')
       await load()
       onChanged()
@@ -664,6 +673,7 @@ function TicketDrawer({
   }
 
   const upload = async (file: File) => {
+    if (busy) return
     setBusy(true)
     setNotice('')
     try {
@@ -857,7 +867,7 @@ function TicketDrawer({
                     <label><span className={label}>Reference</span><input value={payment.reference} onChange={(event) => setPayment({ ...payment, reference: event.target.value })} placeholder="MoMo / receipt" className={`${input} mt-1`} /></label>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={busy} onClick={() => recordPayment(true)} className={primaryButton}><Check className="size-4" /> Record paid</button>
+                    <button type="button" disabled={busy} onClick={() => recordPayment(true)} className={primaryButton}><Check className="size-4" /> {busy ? 'Recording…' : 'Record paid'}</button>
                     <button type="button" disabled={busy || !ticket.paidAt} onClick={() => recordPayment(false)} className={dangerButton}><Trash2 className="size-4" /> Mark unpaid</button>
                     {ticket.paidAt && ticket.refundStatus !== 'refunded' && (
                       <a href={`/api/admin/tickets/${id}/receipt`} download className={secondaryButton}><Download className="size-4" /> Download receipt</a>
@@ -898,7 +908,7 @@ function TicketDrawer({
                       onClick={() => patch({ refund: { status: refundStatus, amountGhs: refundAmount.trim() === '' ? 0 : Number(refundAmount), reason: refundReason } }, 'Refund status saved.')}
                       className={`${secondaryButton} mt-3`}
                     >
-                      Save refund status
+                      {busy ? 'Saving…' : 'Save refund status'}
                     </button>
                     <p className="mt-2 text-[11px] leading-4 text-slate-500">Refunded and disputed amounts are excluded from revenue totals.</p>
                   </div>
@@ -925,7 +935,7 @@ function TicketDrawer({
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                 <h3 className="text-xs font-bold uppercase tracking-[.14em] text-slate-400">Attachments</h3>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <input ref={fileRef} type="file" onChange={(event) => { const file = event.target.files?.[0]; if (file) upload(file) }} aria-label="Attach a file to this ticket" className="block w-full text-xs text-slate-400 file:mr-3 file:min-h-10 file:rounded-xl file:border-0 file:bg-white/10 file:px-3 file:text-xs file:font-semibold file:text-white" />
+                  <input ref={fileRef} type="file" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file) }} aria-label="Attach a file to this ticket" className="block w-full text-xs text-slate-400 file:mr-3 file:min-h-10 file:rounded-xl file:border-0 file:bg-white/10 file:px-3 file:text-xs file:font-semibold file:text-white" />
                 </div>
                 <ul className="mt-3 divide-y divide-white/10 border-t border-white/10 text-xs">
                   {(detail?.files || []).length === 0 && <li className="py-3 text-slate-500">No attachments yet.</li>}
@@ -934,7 +944,7 @@ function TicketDrawer({
                       <a href={file.fileUrl} target="_blank" rel="noreferrer" className="min-w-0 truncate text-cyan-300 hover:underline">{file.fileName}</a>
                       <span className="flex items-center gap-2 text-slate-500">
                         <span>{file.fileSize ? `${Math.round(file.fileSize / 1024)} KB` : ''}</span>
-                        {canManage && <button type="button" onClick={() => removeFile(file.id)} aria-label={`Remove ${file.fileName}`} className="flex min-h-9 min-w-9 items-center justify-center rounded-lg hover:bg-rose-500/10 hover:text-rose-300"><Trash2 className="size-3.5" /></button>}
+                        {canManage && <button type="button" disabled={busy} onClick={() => removeFile(file.id)} aria-label={`Remove ${file.fileName}`} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"><Trash2 className="size-3.5" /></button>}
                       </span>
                     </li>
                   ))}

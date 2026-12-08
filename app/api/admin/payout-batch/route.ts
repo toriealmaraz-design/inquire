@@ -5,6 +5,7 @@ import { payoutDetails, submissions, users } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { agentDisplayLabel, momoFromProfile, roundGhs } from '@/lib/commission'
 import { notifyIfPref } from '@/lib/notify'
+import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -73,7 +74,7 @@ const CREDENTIAL_KEYS = new Set(['password', 'pin', 'otp', 'secret', 'token', 'a
 const badRequest = (error: string) => NextResponse.json({ error }, { status: 400 })
 
 /** Admin-only reference log: records accounting metadata, never credentials. */
-export async function PATCH(request: Request) {
+async function handleRecordPayoutReceipt(request: Request) {
   const allowed = await guard('record_payments')
   if (!allowed.ok) return allowed.response
   const user = allowed.user
@@ -155,4 +156,16 @@ export async function PATCH(request: Request) {
     console.error('Payout reference update failed:', error)
     return NextResponse.json({ error: 'Could not record the payout receipt.' }, { status: 500 })
   }
+}
+
+export async function PATCH(request: Request) {
+  const payload = await request.clone().json().catch(() => null)
+  const actorKey = await actorKeyFor(request, true)
+  const ticketId = typeof (payload as { ticketId?: unknown } | null)?.ticketId === 'string' ? (payload as { ticketId: string }).ticketId : ''
+  return runIdempotent(request, {
+    scope: `payouts.agent_receipt:${ticketId}`,
+    actorKey,
+    payload,
+    execute: () => handleRecordPayoutReceipt(request),
+  })
 }

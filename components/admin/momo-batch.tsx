@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download, ReceiptText, WalletCards } from 'lucide-react'
+import { newIdempotencyKey } from '@/lib/idempotency-key'
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 type BatchRow = { agent: string; subAgent: string; momoNumber: string; amountGhs: number }
@@ -22,6 +23,8 @@ export function MomoBatch() {
   const [receiptDate, setReceiptDate] = useState('')
   const [receiptBusy, setReceiptBusy] = useState(false)
   const [receiptSaved, setReceiptSaved] = useState('')
+  const receiptKeyRef = useRef(newIdempotencyKey())
+  useEffect(() => { receiptKeyRef.current = newIdempotencyKey() }, [receiptTicket, receiptReference, receiptDate])
 
   const saveReceipt = async () => {
     if (receiptBusy) return
@@ -31,12 +34,13 @@ export function MomoBatch() {
     try {
       const res = await fetch('/api/admin/payout-batch', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': receiptKeyRef.current },
         body: JSON.stringify({ ticketId: receiptTicket, payoutReference: receiptReference, settlementDate: receiptDate }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not record the payout receipt.')
       setReceiptSaved(`Receipt recorded for ticket ${String(data.ticketId || receiptTicket)}.`)
+      receiptKeyRef.current = newIdempotencyKey()
       setReceiptReference('')
       setReceiptDate('')
     } catch (caught) {
@@ -82,7 +86,7 @@ export function MomoBatch() {
           <AnimatedHeading as="h2" className="mt-1 text-base font-bold">Cleared MoMo payments</AnimatedHeading>
           <p className="mt-1 text-xs text-slate-500">Only client-signed-off commissions and overrides are included.</p>
         </div>
-        <button type="button" onClick={exportCsv} disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-300 px-4 text-xs font-bold text-slate-950 transition hover:bg-emerald-200 disabled:opacity-60">
+        <button type="button" onClick={exportCsv} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-300 px-4 text-xs font-bold text-slate-950 transition hover:bg-emerald-200 disabled:opacity-60">
           <Download className="size-4" /> {busy ? 'Exporting the batch' : 'Export MoMo CSV'}
         </button>
       </div>
@@ -95,19 +99,19 @@ export function MomoBatch() {
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <label className="text-[11px] font-semibold text-slate-400">
             Job ticket identifier
-            <input value={receiptTicket} onChange={(e) => setReceiptTicket(e.target.value)} maxLength={20} placeholder="AC-2610-001" className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
+            <input value={receiptTicket} onChange={(e) => setReceiptTicket(e.target.value)} maxLength={20} placeholder="AC-2610-001" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
           </label>
           <label className="text-[11px] font-semibold text-slate-400">
             MoMo transaction reference
-            <input value={receiptReference} onChange={(e) => setReceiptReference(e.target.value)} maxLength={120} placeholder="Transaction reference" className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
+            <input value={receiptReference} onChange={(e) => setReceiptReference(e.target.value)} maxLength={120} placeholder="Transaction reference" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
           </label>
           <label className="text-[11px] font-semibold text-slate-400">
             Settlement date
-            <input type="date" value={receiptDate} onChange={(e) => setReceiptDate(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none focus:border-cyan-300/60" />
+            <input type="date" value={receiptDate} onChange={(e) => setReceiptDate(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none focus:border-cyan-300/60" />
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={saveReceipt} disabled={receiptBusy || !receiptTicket.trim() || (!receiptReference.trim() && !receiptDate)} className="inline-flex h-9 items-center gap-2 rounded-lg bg-cyan-300 px-3 text-[11px] font-bold text-[#060B14] transition hover:bg-cyan-200 disabled:opacity-50">
+          <button type="button" onClick={saveReceipt} disabled={receiptBusy || !receiptTicket.trim() || (!receiptReference.trim() && !receiptDate)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-cyan-300 px-3 text-[11px] font-bold text-[#060B14] transition hover:bg-cyan-200 disabled:opacity-50">
             {receiptBusy ? 'Recording receipt' : 'Record payout receipt'}
           </button>
           {receiptSaved && <span role="status" className="text-[11px] text-emerald-300">{receiptSaved}</span>}

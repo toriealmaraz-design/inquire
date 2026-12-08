@@ -6,6 +6,7 @@ import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { createRefund, getPaystackKeys, initializeForTicket, listTransactions, recordRefundByReference, recordVerifiedPayment, verifyTransaction } from '@/lib/paystack'
 import { toMinorUnits } from '@/lib/paystack-core'
+import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -65,7 +66,7 @@ export async function GET() {
 }
 
 /** Admin actions: resend payment link, refund via Paystack, retry verification. */
-export async function POST(request: Request) {
+async function handleAdminPaymentAction(request: Request) {
   const allowed = await guard('record_payments')
   if (!allowed.ok) return allowed.response
   const { user } = allowed
@@ -124,4 +125,19 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ error: 'Choose an action: resend, verify or refund.' }, { status: 400 })
+}
+
+export async function POST(request: Request) {
+  const payload = await request.clone().json().catch(() => null) as { action?: unknown; paymentId?: unknown } | null
+  // Refunds move money at Paystack: replay the stored response for a repeat
+  // key instead of calling Paystack a second time. Resend is already safe
+  // (one pending reference per ticket) and verify is read-and-record.
+  if (payload?.action !== 'refund') return handleAdminPaymentAction(request)
+  const actorKey = await actorKeyFor(request, true)
+  return runIdempotent(request, {
+    scope: `payments.refund:${String(payload.paymentId || '')}`,
+    actorKey,
+    payload,
+    execute: () => handleAdminPaymentAction(request),
+  })
 }

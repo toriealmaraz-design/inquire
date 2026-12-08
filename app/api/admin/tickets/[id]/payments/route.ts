@@ -6,6 +6,7 @@ import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { recordTicketEvent } from '@/lib/ticket-events'
 import { isPaymentMethod } from '@/lib/ticket-status'
+import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
 
 export const runtime = 'nodejs'
 
@@ -18,7 +19,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   return NextResponse.json(rows)
 }
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+async function handleRecordPayment(request: Request, context: { params: Promise<{ id: string }> }) {
   const allowed = await guard('record_payments')
   if (!allowed.ok) return allowed.response
   const { user } = allowed
@@ -65,4 +66,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     console.error('Payment record failed:', error)
     return NextResponse.json({ error: 'Could not record the payment.' }, { status: 500 })
   }
+}
+
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const payload = await request.clone().json().catch(() => null)
+  const actorKey = await actorKeyFor(request, true)
+  const id = Number((await context.params).id)
+  return runIdempotent(request, {
+    scope: `ticket.payments:${Number.isInteger(id) ? id : 'unknown'}`,
+    actorKey,
+    payload,
+    execute: () => handleRecordPayment(request, context),
+  })
 }

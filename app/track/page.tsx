@@ -1,7 +1,7 @@
 'use client'
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 
-import { useState, useEffect } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { ArrowLeft, Search, Loader2, AlertCircle } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
 import { SiteFooter } from '@/components/site-footer'
@@ -10,6 +10,7 @@ import { PostDeliveryRating } from '@/components/track/post-delivery-rating'
 import { DeliveryManifest } from '@/components/track/delivery-manifest'
 import { ScopeBoundary } from '@/components/intake/scope-boundary'
 import { completionWindow } from '@/components/intake/trust-terms'
+import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
 
 type Result =
   | {
@@ -36,6 +37,7 @@ type Result =
       priceGhs?: number | null
       paidGhs?: number
       remainingGhs?: number | null
+      paymentStatus?: string | null
     }
   | { found: false; ticketId: string }
 
@@ -46,7 +48,8 @@ export default function TrackPage() {
   const [payContact, setPayContact] = useState('')
   const [payBusy, setPayBusy] = useState(false)
   const [payError, setPayError] = useState('')
-  const [payReturn, setPayReturn] = useState<{ status: string; amountGhs?: number } | null>(null)
+  const [payReturn, setPayReturn] = useState<{ status: string; amountGhs?: number; timedOut?: boolean } | null>(null)
+  const payKeyRef = useRef(newIdempotencyKey())
   const [error, setError] = useState('')
 
   const lookup = async (e: React.FormEvent) => {
@@ -76,13 +79,32 @@ export default function TrackPage() {
     const params = new URLSearchParams(window.location.search)
     const id = params.get('id')
     if (id) { setTicket(id.toUpperCase()); run(id) }
-    // Paystack return: display DB-recorded status only (webhook is the source of truth)
+    // Paystack return: the webhook is the source of truth, so poll the
+    // read-only status endpoint for up to 2 minutes while it says pending.
     const reference = params.get('reference')
     if (params.get('payment') === 'return' && reference) {
-      fetch(`/api/payments/paystack/status?reference=${encodeURIComponent(reference)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (d) setPayReturn({ status: d.status, amountGhs: d.amountGhs }) })
-        .catch(() => {})
+      let cancelled = false
+      const poll = async () => {
+        const deadline = Date.now() + 120_000
+        for (;;) {
+          try {
+            const r = await fetch(`/api/payments/paystack/status?reference=${encodeURIComponent(reference)}`)
+            const d = r.ok ? await r.json().catch(() => null) : null
+            if (!cancelled && d?.status) {
+              setPayReturn({ status: d.status, amountGhs: d.amountGhs })
+              if (d.status !== 'pending') break
+            }
+          } catch {}
+          if (cancelled) break
+          if (Date.now() >= deadline) {
+            if (!cancelled) setPayReturn((prev) => (prev?.status === 'pending' ? { ...prev, timedOut: true } : prev || { status: 'pending', timedOut: true }))
+            break
+          }
+          await new Promise((resolve) => setTimeout(resolve, 3000))
+        }
+      }
+      void poll()
+      return () => { cancelled = true }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -150,12 +172,25 @@ export default function TrackPage() {
               commissionStatus={result.commissionStatus}
             />
 
+            {result.paymentStatus === 'pending' && (
+              <p role="status" className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">
+                Payment pending — we’re confirming your payment with Paystack. Please don’t pay again.
+              </p>
+            )}
+            {result.paymentStatus === 'failed' && (
+              <p role="alert" className="mt-4 rounded-2xl border border-rose-300/30 bg-rose-300/10 px-4 py-3 text-sm text-rose-100">
+                The last payment attempt didn’t complete. You can try again below — you won’t be charged twice for a paid ticket.
+              </p>
+            )}
+
             {payReturn && (
               <p role="status" className="mt-6 rounded-3xl border border-cyan-300/30 bg-cyan-300/10 px-5 py-4 text-sm text-cyan-100">
                 {payReturn.status === 'paid'
                   ? `Payment confirmed${payReturn.amountGhs ? ` — GHS ${payReturn.amountGhs}` : ''}. Thank you!`
                   : payReturn.status === 'pending'
-                    ? 'We’re confirming your payment — this page updates in a moment. Please don’t pay again.'
+                    ? (payReturn.timedOut
+                      ? 'We’re confirming your payment, check back on your tracking page'
+                      : 'Payment pending — we’re confirming your payment. Please don’t pay again.')
                     : `Payment status: ${payReturn.status}. If you were charged, chat with us and we’ll sort it out.`}
               </p>
             )}
@@ -176,7 +211,7 @@ export default function TrackPage() {
                     try {
                       const res = await fetch('/api/payments/paystack/initialize', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...idempotencyHeaders(payKeyRef.current) },
                         body: JSON.stringify({ ticketId: result.ticketId, contact: payContact }),
                       })
                       const data = await res.json().catch(() => ({}))
@@ -188,7 +223,7 @@ export default function TrackPage() {
                     }
                   }}
                 >
-                  <input value={payContact} onChange={(e) => setPayContact(e.target.value)} placeholder="Phone or email from your brief" aria-label="Phone or email from your brief" className="h-12 flex-1 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 px-4 text-sm text-[#F8FAFC] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#00F0FF]/60" />
+                  <input value={payContact} onChange={(e) => { setPayContact(e.target.value); payKeyRef.current = newIdempotencyKey() }} placeholder="Phone or email from your brief" aria-label="Phone or email from your brief" className="h-12 flex-1 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 px-4 text-sm text-[#F8FAFC] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#00F0FF]/60" />
                   <button type="submit" disabled={payBusy || !payContact.trim()} className="flex h-12 items-center justify-center rounded-2xl bg-[#00F0FF] px-6 text-sm font-bold text-[#060B14] transition hover:bg-[#F8FAFC] disabled:opacity-50">
                     {payBusy ? 'Starting…' : 'Pay now'}
                   </button>

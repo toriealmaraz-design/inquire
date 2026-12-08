@@ -23,6 +23,7 @@ export function ExportsPanel() {
   const [confirm, setConfirm] = useState<{ row: SummaryRow; format: 'csv' | 'json' } | null>(null)
   const [confirmAll, setConfirmAll] = useState(false)
   const [notice, setNotice] = useState('')
+  const [exporting, setExporting] = useState(false)
 
   const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString()
 
@@ -44,6 +45,8 @@ export function ExportsPanel() {
   useEffect(() => { load() }, [load])
 
   const download = (row: SummaryRow, format: 'csv' | 'json') => {
+    if (exporting) return
+    setExporting(true)
     const url = `/api/admin/exports?type=${row.type}&format=${format}${query ? `&${query}` : ''}`
     const anchor = document.createElement('a')
     anchor.href = url
@@ -53,9 +56,12 @@ export function ExportsPanel() {
     anchor.remove()
     setConfirm(null)
     setNotice(`Downloading ${row.label} (${format.toUpperCase()})${typeof row.count === 'number' ? ` — ${row.count} row(s)` : ''}. This export is logged.`)
+    window.setTimeout(() => setExporting(false), 4000)
   }
 
   const downloadAll = () => {
+    if (exporting) return
+    setExporting(true)
     const anchor = document.createElement('a')
     anchor.href = `/api/admin/exports/all${query ? `?${query}` : ''}`
     anchor.rel = 'noopener'
@@ -64,6 +70,7 @@ export function ExportsPanel() {
     anchor.remove()
     setConfirmAll(false)
     setNotice('Downloading the full archive (ZIP). This export is logged.')
+    window.setTimeout(() => setExporting(false), 4000)
   }
 
   return (
@@ -76,7 +83,7 @@ export function ExportsPanel() {
               Server-generated CSV or JSON. Columns are allow-listed, so password hashes, auth IDs, session tokens, API keys, bot tokens, and push keys are never included. Exports are rate limited and logged.
             </p>
           </div>
-          <button type="button" onClick={() => setConfirmAll(true)} className={primaryButton}><Archive className="size-4" /> Export everything (ZIP)</button>
+          <button type="button" onClick={() => setConfirmAll(true)} disabled={exporting} className={primaryButton}><Archive className="size-4" /> Export everything (ZIP)</button>
         </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
@@ -126,8 +133,8 @@ export function ExportsPanel() {
                     <td className="px-4 py-3 text-[11px] leading-5 text-slate-400">{row.columns.join(', ')}</td>
                     <td className="px-4 py-3">
                       <span className="flex justify-end gap-2">
-                        <button type="button" onClick={() => setConfirm({ row, format: 'csv' })} className={`${secondaryButton} !min-h-9 !px-3 !text-xs`}><FileSpreadsheet className="size-3.5" /> CSV</button>
-                        <button type="button" onClick={() => setConfirm({ row, format: 'json' })} className={`${secondaryButton} !min-h-9 !px-3 !text-xs`}><FileJson className="size-3.5" /> JSON</button>
+                        <button type="button" onClick={() => setConfirm({ row, format: 'csv' })} disabled={exporting} className={`${secondaryButton} !min-h-11 !px-3 !text-xs`}><FileSpreadsheet className="size-3.5" /> CSV</button>
+                        <button type="button" onClick={() => setConfirm({ row, format: 'json' })} disabled={exporting} className={`${secondaryButton} !min-h-11 !px-3 !text-xs`}><FileJson className="size-3.5" /> JSON</button>
                       </span>
                     </td>
                   </tr>
@@ -146,7 +153,7 @@ export function ExportsPanel() {
         description={confirm ? `This downloads one ${confirm.format.toUpperCase()} file (${confirm.row.label}) containing ${confirm.row.count === null ? 'the matching' : `${confirm.row.count}`} row(s) with these columns: ${confirm.row.columns.join(', ')}. It contains no passwords, tokens, or API keys.` : undefined}
         footer={<>
           <button type="button" onClick={() => setConfirm(null)} className={secondaryButton}>Cancel</button>
-          <button type="button" onClick={() => confirm && download(confirm.row, confirm.format)} className={primaryButton}><Download className="size-4" /> Download {confirm ? confirm.format.toUpperCase() : ''}</button>
+          <button type="button" onClick={() => confirm && download(confirm.row, confirm.format)} disabled={exporting} className={primaryButton}><Download className="size-4" /> {exporting ? 'Preparing…' : `Download ${confirm ? confirm.format.toUpperCase() : ''}`}</button>
         </>}
       />
 
@@ -157,7 +164,7 @@ export function ExportsPanel() {
         description="This downloads one ZIP archive containing a CSV and a JSON file for each table, plus a README listing every column and the export time. Staff accounts are included only for the owner. No raw database dump, passwords, tokens, or API keys are included."
         footer={<>
           <button type="button" onClick={() => setConfirmAll(false)} className={secondaryButton}>Cancel</button>
-          <button type="button" onClick={downloadAll} className={primaryButton}><HardDriveDownload className="size-4" /> Download ZIP</button>
+          <button type="button" onClick={downloadAll} disabled={exporting} className={primaryButton}><HardDriveDownload className="size-4" /> {exporting ? 'Preparing…' : 'Download ZIP'}</button>
         </>}
       />
     </div>

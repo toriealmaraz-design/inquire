@@ -20,12 +20,16 @@ export function InboxesPanel({ onNavigate }: { onNavigate?: (tab: string) => voi
       .then((d) => { if (d) { setFlags(Array.isArray(d.flags) ? d.flags : []); setRepeatCounts(d.repeatCounts || {}) } })
       .catch(() => {})
   }
+  const [reviewingId, setReviewingId] = useState<number | null>(null)
   const reviewFlag = async (flagId: number) => {
+    if (reviewingId === flagId) return
+    setReviewingId(flagId)
     await fetch('/api/admin/chat-flags', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ flagId, action: 'review' }),
     }).catch(() => null)
+    setReviewingId(null)
     loadFlags()
   }
   const [data, setData] = useState<InboxData | null>(null)
@@ -132,8 +136,8 @@ export function InboxesPanel({ onNavigate }: { onNavigate?: (tab: string) => voi
                     {f.reviewedAt ? (
                       <span className="ml-auto text-emerald-300">Reviewed {formatDate(f.reviewedAt)}</span>
                     ) : (
-                      <button type="button" onClick={() => void reviewFlag(f.id)} className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-cyan-300 hover:bg-white/5">
-                        <Check className="size-3.5" /> Mark reviewed
+                      <button type="button" disabled={reviewingId === f.id} onClick={() => void reviewFlag(f.id)} className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-cyan-300 hover:bg-white/5 disabled:opacity-50">
+                        <Check className="size-3.5" /> {reviewingId === f.id ? 'Reviewing…' : 'Mark reviewed'}
                       </button>
                     )}
                   </li>
