@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     .where(eq(testimonials.status, 'approved'))
     .orderBy(desc(testimonials.createdAt))
     .limit(60)
-  return NextResponse.json(rows)
+  return NextResponse.json(rows, { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } })
 }
 
 // Public: submit feedback. Stored as 'pending' until an admin approves it.

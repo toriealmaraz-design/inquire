@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
+import { apiError } from '@/lib/api-errors'
 import { getStaffUser } from '@/lib/auth'
-import { createUploadTicket, validateUploadInput } from '@/lib/storage/r2'
+import { createUploadTicket, StorageInputError, validateUploadInput } from '@/lib/storage/r2'
 
 export const runtime = 'nodejs'
 
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
   try {
     input = validateUploadInput(body)
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Invalid upload request.' }, { status: 400 })
+    return apiError(400, error instanceof StorageInputError ? error.message : 'That upload request was not valid. Please choose the file again.', { label: 'storage.upload', cause: error })
   }
 
   if (input.scope === 'site-assets') {
@@ -24,6 +25,6 @@ export async function POST(request: Request) {
     return NextResponse.json(ticket, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error('Upload ticket failed:', error)
-    return NextResponse.json({ error: 'Could not prepare the upload.' }, { status: 500 })
+    return apiError(500, 'Could not prepare the upload. Please try again.', { label: 'storage.upload', cause: error })
   }
 }

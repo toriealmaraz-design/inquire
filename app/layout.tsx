@@ -13,6 +13,7 @@ import { GrowthTracker } from '@/components/growth-tracker'
 import { BrowserHint } from '@/components/browser-hint'
 import { FocusScroll } from '@/components/focus-scroll'
 import { ScrollRestore } from '@/components/scroll-restore'
+import { ToastProvider } from '@/components/toast'
 import { NexusHud } from '@/components/nexus-hud'
 
 const staticIcons: Metadata['icons'] = {
@@ -84,6 +85,7 @@ export default async function RootLayout({
       </head>
       <body className="antialiased">
         <BrandingProvider logoUrl={logoUrl}>
+          <ToastProvider>
           <SoffitBackground />
           <BrowserHint />
           <div className="relative z-10 min-h-screen">{children}</div>
@@ -96,6 +98,7 @@ export default async function RootLayout({
           <CommandBar />
           <PageTransition />
           <DotRingCursor />
+          </ToastProvider>
         </BrandingProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

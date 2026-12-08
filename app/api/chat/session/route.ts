@@ -45,6 +45,10 @@ export async function POST(request: Request) {
   try {
     const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown'
     const body = await request.json().catch(() => null)
+    const startLimit = await consumeRateLimit(`chat-start:${ip}`, 20, 3600)
+    if (!startLimit.allowed) {
+      return NextResponse.json({ error: 'We’re very busy right now. Please wait a minute and try again.' }, { status: 429 })
+    }
     if (body?.action === 'start') {
       const startMatch = typeof body?.ticketId === 'string' ? body.ticketId.match(TICKET_RE) : null
       let boundTicketRef: string | null = null

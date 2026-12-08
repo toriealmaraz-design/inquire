@@ -1792,3 +1792,23 @@ begin
   end loop;
 end $$;
 insert into public.schema_migrations (section) values ('28') on conflict (section) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 29 (Group 4 slice). Load indexes for the common public/admin queries:
+-- normalised ticket lookup, ticket lists by status/deadline, and chat
+-- history by conversation. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+create index if not exists submissions_ticket_norm_idx
+  on public.submissions (replace(upper(ticket_id), '-', ''));
+create index if not exists submissions_status_created_idx
+  on public.submissions (status, created_at desc);
+create index if not exists submissions_due_idx on public.submissions (due_at);
+create index if not exists submissions_source_created_idx
+  on public.submissions (source, created_at desc);
+create index if not exists messages_conversation_created_idx
+  on public.messages (conversation_id, created_at desc);
+create index if not exists conversations_status_updated_idx
+  on public.conversations (status, updated_at desc);
+create index if not exists paystack_payments_status_created_idx
+  on public.paystack_payments (status, created_at desc);
+insert into public.schema_migrations (section) values ('29') on conflict (section) do nothing;

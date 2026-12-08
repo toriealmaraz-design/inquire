@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       const agentCfg = await loadAgentConfig()
       agentEnabled = agentCfg.enabled && agentCfg.agents.intake.enabled && !!(await getGatewayApiKey())
     } catch {}
-    return NextResponse.json({ greeting: cfg?.greeting ?? '', awayMessage: cfg?.awayMessage ?? '', autoReplyEnabled: cfg?.autoReplyEnabled ?? true, replies, agentEnabled })
+    return NextResponse.json({ greeting: cfg?.greeting ?? '', awayMessage: cfg?.awayMessage ?? '', autoReplyEnabled: cfg?.autoReplyEnabled ?? true, replies, agentEnabled }, admin ? undefined : { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } })
   } catch (error) {
     console.error('Chatbot GET failed:', error)
     return NextResponse.json({ greeting: '', autoReplyEnabled: false, replies: [], agentEnabled: false })

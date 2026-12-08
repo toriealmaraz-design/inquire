@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { apiError } from '@/lib/api-errors'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { deliverableFiles } from '@/lib/db/schema'
@@ -65,7 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return NextResponse.json({ error: 'The upload did not arrive. Please retry the upload.' }, { status: 400 })
     }
     console.error('Deliverable verify failed:', error)
-    return NextResponse.json({ error: msg || 'Could not verify the uploaded file.' }, { status: 500 })
+    return apiError(500, 'Could not verify the uploaded file. Please upload it again.', { label: 'deliverable.complete', cause: error })
   }
   if (stat.size !== Number(file.sizeBytes)) {
     return reject('Uploaded file size does not match. Please upload it again.')

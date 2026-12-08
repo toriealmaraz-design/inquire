@@ -19,6 +19,10 @@ import { runTriageSuggestion } from '@/lib/agents/triage'
 import { loadOperationsConfig } from '@/lib/operations'
 import { detectSelfReferral } from '@/lib/self-referral'
 import { recordGrowthEvent } from '@/lib/growth'
+import { consumeRateLimit } from '@/lib/rate-limit'
+import { clientIp } from '@/lib/audit'
+import { verifyTurnstile } from '@/lib/turnstile'
+import { apiError, busyError } from '@/lib/api-errors'
 import { normalizeContact } from '@/lib/email-normalize'
 import { actorKeyFor, idempotencyKeyFrom, runIdempotent } from '@/lib/idempotency'
 
@@ -270,6 +274,14 @@ async function createBrief(request: Request) {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
   }
 
+  // Group 4: throttle public brief submission per IP, then the free
+  // Turnstile bot check when configured. Failures are plain sentences.
+  const intakeLimit = await consumeRateLimit(`intake:${clientIp(request) || 'unknown'}`, 10, 3600)
+  if (!intakeLimit.allowed) return busyError('submissions.create')
+  if (!(await verifyTurnstile(typeof body.botToken === 'string' ? body.botToken : '', clientIp(request) || undefined))) {
+    return NextResponse.json({ error: 'Please complete the bot check below, then try again.' }, { status: 400 })
+  }
+
   if (body.consent !== true) {
     return NextResponse.json({ error: 'Please accept the terms and privacy policy to submit your brief.' }, { status: 400 })
   }
@@ -402,8 +414,7 @@ async function createBrief(request: Request) {
 
     return NextResponse.json({ ticketId: created.ticketId }, { status: 201 })
   } catch (error) {
-    console.error('Submission insert failed:', error)
-    return NextResponse.json({ error: 'We could not save your brief. Please try again or use Live Chat.' }, { status: 500 })
+    return apiError(500, 'We could not save your brief. Please try again or use Live Chat.', { label: 'submissions.create', cause: error })
   }
 }
 

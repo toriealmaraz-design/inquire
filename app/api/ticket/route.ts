@@ -5,6 +5,9 @@ import { deliverableFiles, payments, paystackPayments, submissions } from '@/lib
 import { asc, desc, eq } from 'drizzle-orm'
 import { briefTitle, normTicket, TICKET_RE } from '@/lib/fields'
 import { completionWindow, MAX_REVISIONS, parseFileLinks, scopeSummaryFor } from '@/components/intake/trust-terms'
+import { consumeRateLimit } from '@/lib/rate-limit'
+import { clientIp } from '@/lib/audit'
+import { busyError } from '@/lib/api-errors'
 
 export const runtime = 'nodejs'
 
@@ -16,6 +19,8 @@ const asIso = (value: unknown): string | null => {
 
 // Public: status of a brief by ticket number. Returns no client contact details.
 export async function GET(request: Request) {
+  const lookupLimit = await consumeRateLimit(`ticket-lookup:${clientIp(request) || 'unknown'}`, 60, 60)
+  if (!lookupLimit.allowed) return busyError('ticket.lookup')
   const raw = (new URL(request.url).searchParams.get('id') || '').match(TICKET_RE)
   if (!raw) return NextResponse.json({ error: 'Ticket numbers look like AC-2610-001.' }, { status: 400 })
   const ticketId = raw[0].toUpperCase()

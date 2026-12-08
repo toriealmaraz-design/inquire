@@ -11,6 +11,8 @@ import { DeliveryManifest } from '@/components/track/delivery-manifest'
 import { ScopeBoundary } from '@/components/intake/scope-boundary'
 import { completionWindow } from '@/components/intake/trust-terms'
 import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
+import { friendlyApiError, friendlyErrorText } from '@/lib/api-error'
+import { useToast } from '@/components/toast'
 
 type Result =
   | {
@@ -42,6 +44,7 @@ type Result =
   | { found: false; ticketId: string }
 
 export default function TrackPage() {
+  const toast = useToast()
   const [ticket, setTicket] = useState('')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
@@ -64,11 +67,18 @@ export default function TrackPage() {
     setResult(null)
     try {
       const res = await fetch(`/api/ticket?id=${encodeURIComponent(id)}`)
-      const d = await res.json()
-      if (!res.ok) throw new Error(d.error || 'Please enter a valid ticket number.')
+      const d = await res.json().catch(() => null)
+      if (!res.ok) {
+        const friendly = friendlyApiError(d, 'Please enter a valid ticket number.')
+        setError(friendlyErrorText(d, 'Please enter a valid ticket number.'))
+        toast.showError(friendly.message, { reference: friendly.reference, retryLabel: 'Try again', onRetry: () => { void run(id) } })
+        return
+      }
       setResult(d)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.')
+    } catch {
+      const fallback = 'Could not load that ticket just now.'
+      setError(fallback)
+      toast.showError(fallback, { retryLabel: 'Try again', onRetry: () => { void run(id) } })
     } finally {
       setBusy(false)
     }
@@ -215,7 +225,7 @@ export default function TrackPage() {
                         body: JSON.stringify({ ticketId: result.ticketId, contact: payContact }),
                       })
                       const data = await res.json().catch(() => ({}))
-                      if (!res.ok) throw new Error(data.error || 'Could not start the payment.')
+                      if (!res.ok) throw new Error(friendlyErrorText(data, 'Could not start the payment. Please try again.'))
                       window.location.href = data.authorizationUrl
                     } catch (caught) {
                       setPayError(caught instanceof Error ? caught.message : 'Could not start the payment.')

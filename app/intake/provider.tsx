@@ -11,6 +11,7 @@ import { GROWTH_ATTRIBUTION_KEY, hasAttribution, parseAttribution, sanitizeAttri
 import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
 import { MAX_UPLOAD_BYTES } from '@/lib/file-sniff'
 import { prepareImageFile } from '@/lib/image-prep'
+import { friendlyErrorText } from '@/lib/api-error'
 
 export type Track = ScopeTrack
 
@@ -29,6 +30,7 @@ type Draft = {
   ticketId: string
   sent: boolean
   consent: boolean
+  botToken?: string
 }
 
 type IntakeContextValue = Draft & {
@@ -43,6 +45,7 @@ type IntakeContextValue = Draft & {
   setBrief: (value: string) => void
   setContact: (value: string) => void
   setConsent: (value: boolean) => void
+  setBotToken: (value: string) => void
   setUrgency: (value: string) => void
   setClientName: (value: string) => void
   setPhone: (value: string) => void
@@ -53,7 +56,7 @@ type IntakeContextValue = Draft & {
   updateQuote: (selection: QuoteSelection) => void
   applyQuickScope: (preset: QuickScopePreset) => void
   selectFile: (file: File | null) => void
-  selectFiles: (files: File[]) => void
+  selectFiles: (files: File[]) => Promise<void>
   removeFile: (index: number) => void
   dispatch: () => Promise<void>
   reset: () => void
@@ -203,8 +206,8 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return
     try {
-      const { contact: _c, phone: _p, clientName: _n, ...safeDraft } = draft
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ draft: { ...safeDraft, contact: '', phone: '', clientName: '' }, savedAt: Date.now() }))
+      const { contact: _c, phone: _p, clientName: _n, botToken: _b, ...safeDraft } = draft
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ draft: { ...safeDraft, contact: '', phone: '', clientName: '', botToken: '' }, savedAt: Date.now() }))
     } catch {}
   }, [draft, hydrated])
 
@@ -331,10 +334,11 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
           campaign: attribution.campaign,
           medium: attribution.medium,
           content: attribution.content,
+          botToken: draft.botToken || '',
         }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || 'We could not send your brief. Please try again.')
+      if (!response.ok) throw new Error(friendlyErrorText(data, 'We could not send your brief. Please try again.'))
       saveClientProfile({ name: clientName.trim(), phone: phone.trim(), university: university.trim(), department: department.trim() })
       setReturningClient(true)
       submitKeyRef.current = newIdempotencyKey()
@@ -375,6 +379,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     setBrief: (value) => update('brief', value),
     setContact: (value) => update('contact', value),
     setConsent: (value) => update('consent', value),
+    setBotToken: (value) => update('botToken', value),
     setUrgency: (value) => update('urgency', value),
     setClientName: (value) => update('clientName', value),
     setPhone: (value) => update('phone', value),

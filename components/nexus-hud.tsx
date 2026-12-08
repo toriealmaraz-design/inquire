@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Activity, ChevronDown, Clock3, MessageCircle, Radio } from 'lucide-react'
-import { hasStaff, usePresence } from '@/lib/presence'
 import { openCommandBar } from '@/components/command-bar'
 import { isDashboardPath } from '@/lib/dashboard-route'
 
@@ -20,8 +19,10 @@ export function NexusHud() {
   const pathname = usePathname()
   const [time, setTime] = useState('')
   const [expanded, setExpanded] = useState(false)
-  const { state } = usePresence()
-  const online = hasStaff(state)
+  // Group 4: the public HUD no longer opens a Realtime connection — a
+  // viral landing page must not burn the connection budget before anyone
+  // opens chat. Presence connects only inside chat/dashboard surfaces.
+  const online = false
 
   useEffect(() => {
     setTime(ghanaTime())

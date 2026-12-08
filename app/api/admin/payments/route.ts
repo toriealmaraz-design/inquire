@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { apiError } from '@/lib/api-errors'
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { paystackPayments, submissions } from '@/lib/db/schema'
@@ -104,7 +105,7 @@ async function handleAdminPaymentAction(request: Request) {
       return NextResponse.json({ ok: true, alreadyRecorded: result.alreadyRecorded })
     } catch (error) {
       console.error('Paystack verify retry failed:', error)
-      return NextResponse.json({ error: error instanceof Error ? error.message : 'Verification failed.' }, { status: 502 })
+      return apiError(502, 'Verification failed. Please try again in a moment.', { label: 'payments.verify', cause: error })
     }
   }
 
@@ -116,7 +117,7 @@ async function handleAdminPaymentAction(request: Request) {
       await createRefund(row.reference, toMinorUnits(amountGhs))
     } catch (error) {
       console.error('Paystack refund failed:', error)
-      return NextResponse.json({ error: error instanceof Error ? error.message : 'The refund could not be started at Paystack.' }, { status: 502 })
+      return apiError(502, 'The refund could not be started at Paystack. Please try again in a moment.', { label: 'payments.refund', cause: error })
     }
     const result = await recordRefundByReference(row.reference, amountGhs, user.id)
     if (!result.ok) return NextResponse.json({ error: `Refund started at Paystack but could not be recorded (${result.error}).` }, { status: 500 })

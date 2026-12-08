@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-role-usage.mjs && node scripts/check-roles-stage1.mjs && node scripts/check-roles-stage2.mjs && node scripts/check-final-stage.mjs && node scripts/check-deliverables.mjs && node scripts/check-public-surface.mjs && node scripts/check-chat-stage.mjs && node --experimental-strip-types scripts/check-payments.mjs && node --experimental-strip-types scripts/check-nexa-stage.mjs && node --experimental-strip-types scripts/check-growth-stage.mjs && node --experimental-strip-types scripts/check-group1.mjs && node --experimental-strip-types scripts/check-group2.mjs && node --experimental-strip-types scripts/check-group3.mjs && next build",
+    "build": "node scripts/check-role-usage.mjs && node scripts/check-roles-stage1.mjs && node scripts/check-roles-stage2.mjs && node scripts/check-final-stage.mjs && node scripts/check-deliverables.mjs && node scripts/check-public-surface.mjs && node scripts/check-chat-stage.mjs && node --experimental-strip-types scripts/check-payments.mjs && node --experimental-strip-types scripts/check-nexa-stage.mjs && node --experimental-strip-types scripts/check-growth-stage.mjs && node --experimental-strip-types scripts/check-group1.mjs && node --experimental-strip-types scripts/check-group2.mjs && node --experimental-strip-types scripts/check-group3.mjs && node --experimental-strip-types scripts/check-group4.mjs && next build",
     "check:roles": "node scripts/check-role-usage.mjs",
     "test:roles": "node scripts/check-roles-stage1.mjs",
     "test:roles2": "node scripts/check-roles-stage2.mjs",
@@ -19,6 +19,7 @@
     "test:group1": "node --experimental-strip-types scripts/check-group1.mjs",
     "test:group2": "node --experimental-strip-types scripts/check-group2.mjs",
     "test:group3": "node --experimental-strip-types scripts/check-group3.mjs",
+    "test:group4": "node --experimental-strip-types scripts/check-group4.mjs",
     "test:ai": "node --experimental-strip-types scripts/check-ai-gateway.mjs",
     "typecheck": "tsc --noEmit",
     "start": "next start"

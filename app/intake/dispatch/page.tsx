@@ -7,12 +7,13 @@ import { IntakeShell } from '@/components/intake/intake-shell'
 import { formatFileSize } from '@/components/intake/file-manifest'
 import { useIntake } from '../provider'
 import { TERMS_VERSION } from '@/lib/consent'
+import { TurnstileWidget } from '@/components/turnstile'
 
 const MIN_SUBMIT_MS = 3000
 
 export default function IntakeDispatchPage() {
   const router = useRouter()
-  const { contact, setContact, consent, setConsent, quote, files, deliverables, error, setError, submitting, dispatch, sent } = useIntake()
+  const { contact, setContact, consent, setConsent, quote, files, deliverables, error, setError, submitting, dispatch, sent, setBotToken } = useIntake()
   const [honeypot, setHoneypot] = useState('')
   const openedAt = useRef(Date.now())
   const totalBytes = files.reduce((sum, item) => sum + item.size, 0)
@@ -69,6 +70,8 @@ export default function IntakeDispatchPage() {
       </label>
 
       {error && <p role="alert" className="mt-4 rounded-xl border border-rose-300/30 bg-rose-300/10 px-4 py-3 text-sm text-rose-200">{error}</p>}
+
+      <div className="mt-6"><TurnstileWidget onToken={setBotToken} /></div>
 
       <p className="mb-3 mt-8 text-center text-xs text-[#94A3B8]">{submitting ? 'Sending your brief now' : 'Custom GHS quote in Live Chat · Zero deposit required'}</p>
       <button disabled={submitting} onClick={submit} className="portal-focus flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#00F0FF] font-bold text-[#060B14] transition hover:bg-[#F8FAFC] disabled:cursor-wait disabled:opacity-50">

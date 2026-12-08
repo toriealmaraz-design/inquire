@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { apiError } from '@/lib/api-errors'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { deliverableFiles, submissions } from '@/lib/db/schema'
@@ -79,7 +80,7 @@ async function handlePost(request: Request) {
     return NextResponse.json({ url, expiresIn: 900, name: file.originalName })
   } catch (error) {
     console.error('Client deliverable download failed:', error)
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not create a download link.' }, { status: 500 })
+    return apiError(500, 'Could not create a download link. Please try again.', { label: 'ticket.download', cause: error })
   }
 }
 
