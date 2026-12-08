@@ -41,7 +41,7 @@ async function detectSelfReferralInner(input: {
   const payoutByUser = new Map(payouts.map((p) => [p.userId, keyOf(p.number)]))
 
   const profile = (referrer?.profile && typeof referrer.profile === 'object' ? referrer.profile : {}) as Record<string, unknown>
-  const referrerPhones = [profile.whatsapp, profile.phone]
+  const referrerPhones = [profile.phone]
     .map((v) => keyOf(typeof v === 'string' ? v : null))
     .filter(Boolean)
   const referrerPayout = payoutByUser.get(referredBy) || ''

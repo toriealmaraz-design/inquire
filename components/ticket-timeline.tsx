@@ -5,7 +5,6 @@ import { Check, Copy, Link2, MessageCircle, RotateCcw, ShieldCheck } from 'lucid
 import { MAX_REVISIONS } from '@/components/intake/trust-terms'
 
 const STEPS = ['Received', 'Quoted', 'In progress', 'Review', 'Delivered']
-const DISPATCH_NUMBER = '233206478727'
 
 function stageOf(status: string): number {
   const value = status.toLowerCase()
@@ -43,7 +42,7 @@ export function TicketTimeline({
 
   const delivered = /delivered|complete|paid/i.test(status)
   const signedOff = Boolean(signedAt) || commission === 'AVAILABLE'
-  const whatsappHref = `https://wa.me/${DISPATCH_NUMBER}?text=${encodeURIComponent(`Hi Gemini Nexus, I need help with ticket ${ticketId}.`)}`
+  const chatHref = `/chat?ticket=${encodeURIComponent(ticketId)}`
 
   const copy = async (kind: 'ticket' | 'link') => {
     const text = kind === 'ticket' ? ticketId : `${window.location.origin}/track?id=${encodeURIComponent(ticketId)}`
@@ -99,8 +98,8 @@ export function TicketTimeline({
           {copied === 'link' ? <Check className="size-3.5 text-emerald-300" /> : <Link2 className="size-3.5" />}
           {copied === 'link' ? 'Link copied' : 'Copy tracking link'}
         </button>
-        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="portal-focus flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:border-emerald-300/60">
-          <MessageCircle className="size-3.5" /> Chat on WhatsApp
+        <a href={chatHref} className="portal-focus flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:border-emerald-300/60">
+          <MessageCircle className="size-3.5" /> Chat with us
         </a>
         <span className="text-[11px] text-[#94A3B8]" aria-live="polite">{copied ? 'Ready to paste anywhere.' : ''}</span>
       </div>
@@ -147,7 +146,7 @@ export function TicketTimeline({
           {signedOff ? (
             <p role="status" className="flex items-start gap-2 text-xs leading-5 text-emerald-100">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" />
-              Delivery confirmed{confirmed ? ` on ${confirmed}` : ''}. The commission is now AVAILABLE. Need anything else? <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="font-bold text-[#00F0FF] underline">Message us on WhatsApp</a>.
+              Delivery confirmed{confirmed ? ` on ${confirmed}` : ''}. The commission is now AVAILABLE. Need anything else? <a href={chatHref} className="font-bold text-[#00F0FF] underline">Chat with us</a>.
             </p>
           ) : (
             <>
@@ -163,7 +162,7 @@ export function TicketTimeline({
                   <RotateCcw className="size-3.5" /> Request a revision ({revisions} of {MAX_REVISIONS})
                 </button>
               </div>
-              {revisions >= MAX_REVISIONS && <p className="mt-2 text-[11px] text-amber-200">Revision limit reached ({MAX_REVISIONS} of {MAX_REVISIONS}). Continue in WhatsApp for anything else.</p>}
+              {revisions >= MAX_REVISIONS && <p className="mt-2 text-[11px] text-amber-200">Revision limit reached ({MAX_REVISIONS} of {MAX_REVISIONS}). Chat with us for anything else.</p>}
               {error && <p role="alert" className="mt-2 text-[11px] text-rose-300">{error}</p>}
             </>
           )}

@@ -18,7 +18,7 @@ type Draft = {
   contact: string
   urgency: string
   clientName: string
-  whatsapp: string
+  phone: string
   university: string
   department: string
   deliverables: string[]
@@ -41,7 +41,7 @@ type IntakeContextValue = Draft & {
   setConsent: (value: boolean) => void
   setUrgency: (value: string) => void
   setClientName: (value: string) => void
-  setWhatsapp: (value: string) => void
+  setPhone: (value: string) => void
   setUniversity: (value: string) => void
   setDepartment: (value: string) => void
   setDeliverables: (value: string[]) => void
@@ -69,7 +69,7 @@ const defaults: Draft = {
   contact: '',
   urgency: 'Standard',
   clientName: '',
-  whatsapp: '',
+  phone: '',
   university: '',
   department: '',
   deliverables: [],
@@ -146,10 +146,10 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
       setDraft((current) => ({
         ...current,
         clientName: current.clientName || profile.name,
-        whatsapp: current.whatsapp || profile.whatsapp,
+        phone: current.phone || profile.phone,
         university: current.university || profile.university,
         department: current.department || profile.department,
-        contact: current.contact || profile.whatsapp,
+        contact: current.contact || profile.phone,
       }))
     }
     // Deep links from service cards / agent promo presets preselect the brief.
@@ -232,9 +232,9 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
 
   const dispatch = useCallback(async () => {
     if (submitting) return
-    const { title, brief, contact, quote, track, deliverables, clientName, whatsapp, university, department, consent } = draft
-    if (!title.trim() || !brief.trim() || !contact.trim()) {
-      setError('A title, brief description and contact detail are required to dispatch your request.')
+    const { title, brief, contact, quote, track, deliverables, clientName, phone, university, department, consent } = draft
+    if (!title.trim() || !brief.trim()) {
+      setError('A title and brief description are required to dispatch your request.')
       return
     }
     setSubmitting(true)
@@ -256,7 +256,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
         deliverables.length ? `Deliverables: ${deliverables.join(', ')}` : '',
         [
           clientName && `Client: ${clientName}`,
-          whatsapp && `WhatsApp: ${whatsapp}`,
+          phone && `Phone (optional): ${phone}`,
           university && `University: ${university}`,
           department && `Department: ${department}`,
         ].filter(Boolean).join('; '),
@@ -281,7 +281,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'We could not send your brief. Please try again.')
-      saveClientProfile({ name: clientName.trim(), whatsapp: whatsapp.trim(), university: university.trim(), department: department.trim() })
+      saveClientProfile({ name: clientName.trim(), phone: phone.trim(), university: university.trim(), department: department.trim() })
       setReturningClient(true)
       setDraft((current) => ({ ...current, ticketId: data.ticketId || '', sent: true }))
     } catch (caught) {
@@ -296,10 +296,10 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     setDraft({
       ...defaults,
       clientName: profile?.name ?? '',
-      whatsapp: profile?.whatsapp ?? '',
+      phone: profile?.phone ?? '',
       university: profile?.university ?? '',
       department: profile?.department ?? '',
-      contact: profile?.whatsapp ?? '',
+      contact: profile?.phone ?? '',
     })
     setFiles([])
     setError('')
@@ -321,7 +321,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     setConsent: (value) => update('consent', value),
     setUrgency: (value) => update('urgency', value),
     setClientName: (value) => update('clientName', value),
-    setWhatsapp: (value) => update('whatsapp', value),
+    setPhone: (value) => update('phone', value),
     setUniversity: (value) => update('university', value),
     setDepartment: (value) => update('department', value),
     setDeliverables: (value) => update('deliverables', value),

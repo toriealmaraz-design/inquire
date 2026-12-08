@@ -78,9 +78,6 @@ export function CannedRepliesSection({ ticket, clientCode, presetTitle, presetBo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, templates, ticket.ticketId, ticket.priceGhs, ticket.dueAt, clientCode])
 
-  const digits = (ticket.clientContact || '').replace(/\D/g, '')
-  const whatsappHref = digits.length >= 7 ? `https://wa.me/${digits}?text=${encodeURIComponent(filled)}` : null
-
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(filled)
@@ -130,17 +127,8 @@ export function CannedRepliesSection({ ticket, clientCode, presetTitle, presetBo
             <button type="button" onClick={copy} disabled={!filled} className={primaryButton}>
               {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? 'Copied' : 'Copy message'}
             </button>
-            {whatsappHref ? (
-              <a href={whatsappHref} target="_blank" rel="noreferrer" className={secondaryButton}>
-                <MessageCircle className="size-4" /> Open in WhatsApp
-              </a>
-            ) : (
-              <span className={secondaryButton} title="No WhatsApp number on this brief" aria-disabled="true">
-                <MessageCircle className="size-4 opacity-50" /> WhatsApp unavailable
-              </span>
-            )}
           </div>
-          {!whatsappHref && <p className="mt-2 text-[11px] leading-4 text-slate-500">This brief has no phone number to open in WhatsApp.</p>}
+          <p className="mt-2 text-[11px] leading-4 text-slate-500">Paste this into Live Chat with the client.</p>
         </>
       )}
 

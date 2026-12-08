@@ -22,7 +22,7 @@ const num = (v: unknown, lo: number, hi: number) => {
 }
 const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '')
 const NETWORKS = ['MTN', 'Telecel', 'AirtelTigo', 'Mobile Money']
-const SHARE_CHANNELS = ['WhatsApp', 'TikTok', 'Campus', 'Other']
+const SHARE_CHANNELS = ['Campus', 'Social', 'Other']
 
 /**
  * Onboarding wizard submit. The server is the only authority on modes,
@@ -59,7 +59,6 @@ export async function POST(request: Request) {
   if (fullName.trim().length < 2) return NextResponse.json({ error: 'Add your full name.' }, { status: 400 })
   const phone = str(basics.phone, 30)
   if (phone.replace(/\D/g, '').length < 9) return NextResponse.json({ error: 'Add a phone number the team can reach you on.' }, { status: 400 })
-  const whatsapp = str(basics.whatsapp, 30) || phone
 
   const prevWorkerStatus = user.workerStatus || 'none'
   const prevReferrerStatus = user.referrerStatus || 'none'
@@ -135,7 +134,6 @@ export async function POST(request: Request) {
   const profile: Record<string, unknown> = {
     ...existingProfile,
     phone,
-    whatsapp,
     displayName: str(basics.displayName, 80) || fullName,
     photoUrl: str(basics.photoUrl, 500) || (existingProfile.photoUrl as string) || '',
     city: str(basics.city, 60),

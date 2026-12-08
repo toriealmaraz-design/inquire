@@ -35,11 +35,6 @@ export const users = pgTable('users', {
 
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey().default(1),
-  whatsappNumber: varchar('whatsapp_number', { length: 20 }).default('233206478727'),
-  telegramUsername: varchar('telegram_username', { length: 50 }).default('GeminiNexusAdmin'),
-  instagramUsername: varchar('instagram_username', { length: 50 }).default('GeminiNexusAdmin'),
-  snapchatUsername: varchar('snapchat_username', { length: 50 }).default('GeminiNexus'),
-  contactEmail: varchar('contact_email', { length: 120 }),
   telegramBotToken: text('telegram_bot_token').default(''),
   telegramChatId: varchar('telegram_chat_id', { length: 50 }).default(''),
   fileRetentionDays: integer('file_retention_days').notNull().default(7),

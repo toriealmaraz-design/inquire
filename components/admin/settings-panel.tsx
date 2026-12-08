@@ -137,13 +137,12 @@ export function SettingsPanel() {
 
           <section className={`${panel} p-5`}>
             <h3 className="flex items-center gap-2 text-sm font-bold text-white"><Bell className="size-4 text-cyan-300" /> Deadline alerts</h3>
-            <p className="mt-1 text-xs text-slate-400">Dashboard alerts are always on. WhatsApp and email are optional and require a webhook or recipient list.</p>
+            <p className="mt-1 text-xs text-slate-400">Dashboard alerts are always on. Email alerts are optional and require a recipient list.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {[
                 { key: 'deadline24h', label: 'Warn 24 hours before due' },
                 { key: 'deadline6h', label: 'Warn 6 hours before due' },
                 { key: 'email', label: 'Send email alerts' },
-                { key: 'whatsapp', label: 'Send WhatsApp alerts' },
                 { key: 'weeklyDigest', label: 'Weekly digest' },
               ].map((option) => (
                 <label key={option.key} className="flex min-h-11 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-slate-200">
@@ -154,7 +153,6 @@ export function SettingsPanel() {
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label><span className={label}>Email recipients (comma separated)</span><input value={notifications.recipients} onChange={(event) => setNotifications({ ...notifications, recipients: event.target.value })} placeholder="ops@example.com" className={`${input} mt-1`} /></label>
-              <label><span className={label}>WhatsApp webhook URL</span><input value={notifications.whatsappWebhook} onChange={(event) => setNotifications({ ...notifications, whatsappWebhook: event.target.value })} placeholder="https://…" className={`${input} mt-1`} /></label>
             </div>
           </section>
 

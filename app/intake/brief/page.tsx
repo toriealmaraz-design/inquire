@@ -12,7 +12,7 @@ export default function IntakeBriefPage() {
   const router = useRouter()
   const {
     title, setTitle, brief, setBrief, error, setError,
-    clientName, setClientName, whatsapp, setWhatsapp,
+    clientName, setClientName, phone, setPhone,
     university, setUniversity, department, setDepartment,
     returningClient,
   } = useIntake()
@@ -38,7 +38,7 @@ export default function IntakeBriefPage() {
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div><label htmlFor="client-name" className="block text-[11px] font-semibold text-[#94A3B8]">Full name</label><input id="client-name" value={clientName} onChange={(event) => setClientName(event.target.value)} maxLength={80} placeholder="Your name" autoComplete="name" className="portal-input mt-1.5 h-11 w-full px-3 text-sm" /></div>
-          <div><label htmlFor="client-whatsapp" className="block text-[11px] font-semibold text-[#94A3B8]">WhatsApp number</label><input id="client-whatsapp" type="tel" value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} maxLength={40} placeholder="For example, 024 000 0000" className="portal-input mt-1.5 h-11 w-full px-3 text-sm" /></div>
+          <div><label htmlFor="client-phone" className="block text-[11px] font-semibold text-[#94A3B8]">Phone (optional)</label><input id="client-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} placeholder="Optional — we’ll talk in Live Chat" className="portal-input mt-1.5 h-11 w-full px-3 text-sm" /></div>
           <div><label htmlFor="client-university" className="block text-[11px] font-semibold text-[#94A3B8]">University</label><input id="client-university" value={university} onChange={(event) => setUniversity(event.target.value)} maxLength={100} placeholder="For example, University of Ghana" className="portal-input mt-1.5 h-11 w-full px-3 text-sm" /></div>
           <div><label htmlFor="client-department" className="block text-[11px] font-semibold text-[#94A3B8]">Department</label><input id="client-department" value={department} onChange={(event) => setDepartment(event.target.value)} maxLength={100} placeholder="For example, Computer Science" className="portal-input mt-1.5 h-11 w-full px-3 text-sm" /></div>
         </div>

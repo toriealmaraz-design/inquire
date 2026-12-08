@@ -22,7 +22,7 @@ Older `/?ref=CODE` links still attribute briefs but do not count clicks.
 
 ## Share kit
 
-Use the templates in the portal's Share kit card (WhatsApp message + TikTok caption with your link filled in). Keep wording to **guidance, structuring, debugging, formatting and study support** — never promise “we'll do your assignment” or specific earnings/prices/delivery dates.
+Use the templates in the portal's Share kit card (share message + TikTok caption with your link filled in). Keep wording to **guidance, structuring, debugging, formatting and study support** — never promise “we'll do your assignment” or specific earnings/prices/delivery dates.
 
 ## Ranks
 

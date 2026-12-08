@@ -28,7 +28,7 @@ type Level = '24h' | '6h'
 /**
  * Daily deadline sweep (see vercel.json — Vercel Hobby allows at most one
  * cron run per day per job). The dashboard always shows the same warnings;
- * this cron only adds the optional email/WhatsApp copy. Each ticket receives
+ * this cron only adds the optional email copy. Each ticket receives
  * at most one alert per level per day (deduped via the audit log), so reruns
  * and manual invocations cannot spam the team. On the daily schedule the
  * 24h/6h levels simply become that morning's digest groups.
@@ -45,13 +45,10 @@ export async function GET(request: Request) {
   if (config.deadline6h) levels.push('6h')
   if (!levels.length) return NextResponse.json({ sent: 0, reason: 'deadline alerts disabled' })
 
-  const channel = config.whatsapp ? 'whatsapp' : config.email ? 'email' : null
+  const channel = config.email ? 'email' : null
   if (!channel) return NextResponse.json({ sent: 0, reason: 'no delivery channel enabled' })
-  if (channel === 'email' && (!emailConfigured() || !config.recipients)) {
+  if (!emailConfigured() || !config.recipients) {
     return NextResponse.json({ sent: 0, reason: 'email is not configured' })
-  }
-  if (channel === 'whatsapp' && !config.whatsappWebhook) {
-    return NextResponse.json({ sent: 0, reason: 'WhatsApp webhook is not set' })
   }
 
   try {
@@ -100,25 +97,11 @@ export async function GET(request: Request) {
       })
       const text = `${title}\n\n${lines.join('\n')}\n\nOpen the dashboard: /dashboard?tab=Tickets`
 
-      let delivered = false
-      if (channel === 'email') {
-        delivered = await sendEmail({
-          to: config.recipients.split(/[;,]/).map((value) => value.trim()).filter(Boolean),
-          subject: `Gemini Nexus · ${title} (${rows.length})`,
-          html: `<p>${title}:</p><ul>${rows.map((row) => `<li>${escapeHtml(row.ticket_id)} · ${escapeHtml(row.title || row.service_type || 'Brief')} · due ${new Date(row.effective_due).toISOString()}${row.assignee_name ? ` · ${escapeHtml(row.assignee_name)}` : ' · unassigned'}</li>`).join('')}</ul><p><a href="/dashboard?tab=Tickets">Open the dashboard</a></p>`,
-        })
-      } else {
-        try {
-          const response = await fetch(config.whatsappWebhook, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text, level, count: rows.length }),
-          })
-          delivered = response.ok
-        } catch (error) {
-          console.error('WhatsApp deadline alert failed:', error)
-        }
-      }
+      const delivered = await sendEmail({
+        to: config.recipients.split(/[;,]/).map((value) => value.trim()).filter(Boolean),
+        subject: `Gemini Nexus · ${title} (${rows.length})`,
+        html: `<p>${title}:</p><ul>${rows.map((row) => `<li>${escapeHtml(row.ticket_id)} · ${escapeHtml(row.title || row.service_type || 'Brief')} · due ${new Date(row.effective_due).toISOString()}${row.assignee_name ? ` · ${escapeHtml(row.assignee_name)}` : ' · unassigned'}</li>`).join('')}</ul><p><a href="/dashboard?tab=Tickets">Open the dashboard</a></p>`,
+      })
 
       if (!delivered) continue
       sent += rows.length

@@ -1,7 +1,7 @@
 /** Repeat-client details kept only in this browser — never sent as a separate field. */
 export type ClientProfile = {
   name: string
-  whatsapp: string
+  phone: string
   university: string
   department: string
 }
@@ -18,7 +18,7 @@ export function readClientProfile(): ClientProfile | null {
     const saved = JSON.parse(raw) as Partial<ClientProfile>
     return {
       name: asText(saved.name),
-      whatsapp: asText(saved.whatsapp),
+      phone: asText(saved.phone),
       university: asText(saved.university),
       department: asText(saved.department),
     }

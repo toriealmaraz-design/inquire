@@ -1478,3 +1478,26 @@ insert into storage.buckets (id, name, public) values ('deliverables', 'delivera
 on conflict (id) do nothing;
 insert into public.schema_migrations (section) values ('24')
 on conflict (section) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 25. Stage W: remove WhatsApp + staff contact handles; chat is the only
+--     contact channel. (Later stages C/P/N append their slices to §25.)
+--     Deploy the Stage W code BEFORE running the column drops.
+--     Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+update public.canned_replies
+set body = regexp_replace(regexp_replace(body, 'https?://wa\.me/\S+', 'Live Chat', 'gi'), 'WhatsApp', 'Live Chat', 'g')
+where body ~* 'whatsapp|wa\.me';
+update public.chatbot_replies
+set reply = regexp_replace(regexp_replace(reply, 'https?://wa\.me/\S+', 'Live Chat', 'gi'), 'WhatsApp', 'Live Chat', 'g'),
+    question = regexp_replace(regexp_replace(question, 'https?://wa\.me/\S+', 'Live Chat', 'gi'), 'WhatsApp', 'Live Chat', 'g')
+where reply ~* 'whatsapp|wa\.me' or question ~* 'whatsapp|wa\.me';
+update public.announcements
+set body = regexp_replace(regexp_replace(body, 'https?://wa\.me/\S+', 'Live Chat', 'gi'), 'WhatsApp', 'Live Chat', 'g'),
+    title = regexp_replace(title, 'WhatsApp', 'Live Chat', 'g')
+where body ~* 'whatsapp|wa\.me' or title ~* 'whatsapp';
+alter table public.settings drop column if exists whatsapp_number;
+alter table public.settings drop column if exists telegram_username;
+alter table public.settings drop column if exists instagram_username;
+alter table public.settings drop column if exists snapchat_username;
+alter table public.settings drop column if exists contact_email;

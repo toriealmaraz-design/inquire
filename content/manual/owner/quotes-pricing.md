@@ -32,5 +32,5 @@ A quote or assignment is blocked when specialist fee + commissions would exceed 
 ## Where to click
 
 - **Build a quote:** ticket drawer → Quote builder → pick lane, size and deadline → Save (or Save & mark sent).
-- **Copy/send the wording:** drawer → Canned replies → "Quote sent" template → Copy, or open in WhatsApp.
+- **Copy/send the wording:** drawer → Canned replies → "Quote sent" template → Copy, then paste it into Live Chat.
 - **Change rates:** Settings → Pricing & alerts → lane rates / deadlines → Save settings.

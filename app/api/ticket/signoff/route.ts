@@ -70,8 +70,8 @@ export async function POST(request: Request) {
     const signedOff = Boolean(row.clientSignoffAt) || row.commissionStatus === 'AVAILABLE'
 
     if (action === 'revision') {
-      if (signedOff) return NextResponse.json({ error: 'Delivery already confirmed — continue in WhatsApp for further changes.' }, { status: 409 })
-      if (revisions >= MAX_REVISIONS) return NextResponse.json({ error: `Revision limit reached (${MAX_REVISIONS} of ${MAX_REVISIONS}). Use WhatsApp for anything else.` }, { status: 409 })
+      if (signedOff) return NextResponse.json({ error: 'Delivery already confirmed — continue in Live Chat for further changes.' }, { status: 409 })
+      if (revisions >= MAX_REVISIONS) return NextResponse.json({ error: `Revision limit reached (${MAX_REVISIONS} of ${MAX_REVISIONS}). Chat with us for anything else.` }, { status: 409 })
       const revisionCount = revisions + 1
       const note = typeof body?.note === 'string' ? stripContactInfo(body.note.trim().slice(0, 1000)).text : ''
       const updates: Partial<typeof submissions.$inferInsert> = { revisionCount }

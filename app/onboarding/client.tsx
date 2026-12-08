@@ -31,7 +31,7 @@ const CITATIONS = ['APA', 'MLA', 'Harvard', 'Chicago', 'IEEE', 'Vancouver', 'OSC
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const EDUCATION = ['Senior high school', 'Diploma or Higher National Diploma', "Bachelor's degree", "Master's degree", 'Doctorate', 'Other']
 const NETWORKS = ['MTN', 'Telecel', 'AirtelTigo']
-const SHARE_CHANNELS = ['WhatsApp', 'TikTok', 'Campus', 'Other']
+const SHARE_CHANNELS = ['Campus', 'Social', 'Other']
 
 type StepId = 'mode' | 'basics' | 'worker' | 'referrer' | 'review'
 
@@ -86,7 +86,6 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
     fullName: name,
     displayName: init('displayName', name) as string,
     phone: init('phone', '') as string,
-    whatsapp: (init('whatsapp', '') as string) || (init('phone', '') as string),
     photoUrl: init('photoUrl', '') as string,
     city: init('city', '') as string,
     education: init('education', '') as string,
@@ -179,7 +178,7 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          basics: { phone: p.phone, whatsapp: p.whatsapp, displayName: p.displayName, photoUrl: p.photoUrl, city: p.city, education: p.education, institution: p.institution, programme: p.programme, bio: p.bio },
+          basics: { phone: p.phone, displayName: p.displayName, photoUrl: p.photoUrl, city: p.city, education: p.education, institution: p.institution, programme: p.programme, bio: p.bio },
           worker: modes.worker ? { lanes: p.fields, primaryField: p.primaryField, skills: p.skills, otherSkills: p.otherSkills, subjects: p.subjects, levels: p.levels, citationStyles: p.citationStyles, tools: p.tools, experienceYears: p.experienceYears, hoursPerWeek: p.hoursPerWeek, days: p.days, urgentOk: p.urgentOk, maxJobs: p.maxJobs, preferredHours: p.preferredHours, portfolio: p.portfolio, sampleText: p.sampleText } : undefined,
           referrer: modes.referrer ? { shareChannels: p.shareChannels } : undefined,
         }),
@@ -224,7 +223,7 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           modes,
-          basics: { fullName: p.fullName, displayName: p.displayName, phone: p.phone, whatsapp: p.whatsapp, city: p.city, education: p.education, institution: p.institution, programme: p.programme, bio: p.bio, photoUrl: p.photoUrl },
+          basics: { fullName: p.fullName, displayName: p.displayName, phone: p.phone, city: p.city, education: p.education, institution: p.institution, programme: p.programme, bio: p.bio, photoUrl: p.photoUrl },
           worker: {
             fields: p.fields, primaryField: p.primaryField, skills: p.skills, otherSkills: p.otherSkills, subjects: p.subjects,
             levels: p.levels, citationStyles: p.citationStyles, tools: p.tools, experienceYears: p.experienceYears,
@@ -326,7 +325,6 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div><Label>Phone number</Label><input className={input} value={p.phone} onChange={(e) => set('phone', e.target.value)} placeholder="024 000 0000" inputMode="tel" /></div>
-                <div><Label hint="where clients/team reach you">WhatsApp number</Label><input className={input} value={p.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} placeholder="024 000 0000" inputMode="tel" /></div>
               </div>
               <div>
                 <Label hint="optional">Photo</Label>

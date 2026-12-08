@@ -113,7 +113,6 @@ export async function GET() {
     const notify = await loadNotificationConfig()
     checks.push(
       { id: 'notify-email', label: 'Email notifications enabled with recipients', ok: notify.email && !!notify.recipients, detail: notify.email ? (notify.recipients ? 'On' : 'Recipients missing') : 'Off' },
-      { id: 'notify-whatsapp', label: 'WhatsApp notifications enabled with webhook', ok: notify.whatsapp && !!notify.whatsappWebhook, detail: notify.whatsapp ? (notify.whatsappWebhook ? 'On' : 'Webhook missing') : 'Off' },
     )
   } catch {
     checks.push({ id: 'notify-email', label: 'Email notifications configured', ok: null })

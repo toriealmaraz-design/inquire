@@ -13,7 +13,7 @@ const SYNONYMS: Record<string, string> = {
   thesis: 'dissertation', project: 'project', ppt: 'slides', powerpoint: 'slides', deck: 'slides',
   cv: 'resume', app: 'application', site: 'website', web: 'website', refund: 'refund', cancel: 'cancel',
   plagiarised: 'plagiarism', plagiarized: 'plagiarism', ai: 'ai', chatgpt: 'ai', turnitin: 'plagiarism',
-  whatsapp: 'contact', call: 'contact', phone: 'contact', email: 'contact',
+  call: 'contact', phone: 'contact', email: 'contact',
 }
 
 function stem(w: string) {

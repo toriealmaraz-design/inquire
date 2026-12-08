@@ -10,7 +10,6 @@ order: 9
 Settings → Pricing & alerts (owner/admin). One line per setting:
 
 - **Commission %** — default agent/referrer commission on paid jobs (per-person overrides can replace it within caps).
-- **Contact handles** (WhatsApp, Telegram, Instagram, Snapchat, email) — shown to admins for reaching the owner; WhatsApp number also powers client handoff links.
 - **Logo / favicon** — site-wide branding uploads.
 - **Lane rates** — low/high GHS per unit for each service lane; drives every quote.
 - **Level multipliers** — Diploma/Undergraduate/Master's/Doctoral price factors.
@@ -19,7 +18,6 @@ Settings → Pricing & alerts (owner/admin). One line per setting:
 - **Max volume** — caps quote size per ticket (default 20).
 - **Deadline warnings 24h / 6h** — which automated alerts are generated.
 - **Email alerts + recipients** — who gets deadline/digest email (needs SMTP configured server-side).
-- **WhatsApp alerts + webhook URL** — posts alerts to your webhook endpoint.
 - **Weekly digest** — include the weekly summary in notifications.
 - **Revision rounds included free** — beyond this, tickets show “Extra rounds requested”.
 - **Anonymize closed tickets after (months)** — retention sweep in the weekly cleanup.

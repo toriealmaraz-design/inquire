@@ -23,5 +23,5 @@ order: 10
 ## Golden rules
 
 1. Never ask clients for passwords/PINs.
-2. Never send exports or screenshots with contact details to personal email/WhatsApp.
+2. Never send exports or screenshots with contact details to personal email.
 3. If something looks wrong (odd export, unexpected access), check the **Audit log** tab first — it records who did what, when, and from which IP.

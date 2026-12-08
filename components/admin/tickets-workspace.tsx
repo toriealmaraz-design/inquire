@@ -1051,7 +1051,6 @@ function QuoteBuilder({ ticket, busy, onSave }: { ticket: TicketRow; busy: boole
   }
 
   const contact = (ticket.clientContact || '').replace(/\D/g, '')
-  const whatsapp = contact ? `https://wa.me/${contact.replace(/^0/, '233')}?text=${encodeURIComponent(result?.message || '')}` : ''
   const email = ticket.clientContact?.includes('@') ? `mailto:${ticket.clientContact}?body=${encodeURIComponent(result?.message || '')}` : ''
 
   return (
@@ -1103,7 +1102,6 @@ function QuoteBuilder({ ticket, busy, onSave }: { ticket: TicketRow; busy: boole
         <button type="button" disabled={busy || !result} onClick={() => result && onSave({ ...form, hours: form.hours || null, pages: form.pages || null, citationAudit: form.citationAudit }, false)} className={secondaryButton}><Save className="size-4" /> Save quote</button>
         <button type="button" disabled={busy || !result} onClick={() => result && onSave({ ...form, hours: form.hours || null, pages: form.pages || null, citationAudit: form.citationAudit }, true)} className={primaryButton}><Send className="size-4" /> Save and mark sent</button>
         <button type="button" disabled={!result} onClick={copy} className={secondaryButton}><Copy className="size-4" /> {copying ? 'Copied' : 'Copy message'}</button>
-        {whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer" className={secondaryButton}><MessageCircle className="size-4" /> WhatsApp</a>}
         {email && <a href={email} className={secondaryButton}><Send className="size-4" /> Email</a>}
       </div>
       {result && <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-[#060B14] p-3 text-[11px] leading-5 text-slate-300">{result.message}</pre>}

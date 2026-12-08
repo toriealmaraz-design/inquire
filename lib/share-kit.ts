@@ -3,7 +3,7 @@
  * completes work for submission, and no earnings promises.
  */
 
-export const WHATSAPP_SHARE_TEMPLATE =
+export const SHARE_MESSAGE_TEMPLATE =
   'Hi! I use Gemini Nexus for study support — guidance, structuring, debugging and formatting help to strengthen my own work. You can get a free GHS quote here: {{link}}'
 
 export const TIKTOK_SHARE_CAPTION =

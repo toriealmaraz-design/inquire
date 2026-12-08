@@ -9,7 +9,7 @@ import { roleLabelOf } from '@/lib/authz'
 
 type Reply = { id: number; question: string; keywords: string; reply: string }
 type QuoteCard = { service: string; unit: string; volume: number; deadline: string; low: number; high: number; total: number }
-type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; manualSlug?: string; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; whatsappUrl?: string }
+type Line = { from: 'bot' | 'me'; text: string; handoff?: string; brief?: boolean; manual?: boolean; manualSlug?: string; quote?: QuoteCard; draft?: { ticketId: string; trackUrl: string }; chatUrl?: string }
 
 const roleLabel = roleLabelOf
 
@@ -31,7 +31,6 @@ export function ChatbotWidget() {
   const [open, setOpen] = useState(false)
   const [replies, setReplies] = useState<Reply[]>([])
   const [agentEnabled, setAgentEnabled] = useState(false)
-  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null)
   const [me, setMe] = useState<Me | null>(null)
   const [lines, setLines] = useState<Line[]>([])
   const [input, setInput] = useState('')
@@ -72,7 +71,7 @@ export function ChatbotWidget() {
     fetch('/api/chatbot').then((r) => (r.ok ? r.json() : { replies: [] })).then((d) => {
       setReplies(d.replies || [])
       setAgentEnabled(!!d.agentEnabled)
-      setWhatsappUrl(d.whatsappUrl || null)
+      
     }).catch(() => {})
   }, [open, replies.length])
 
@@ -177,7 +176,7 @@ export function ChatbotWidget() {
           produced = true
           if (data.toolName === 'estimate_quote' && !data.output.error) patch((l) => ({ ...l, quote: data.output as unknown as QuoteCard }))
           else if (data.toolName === 'create_draft_brief' && typeof data.output.ticketId === 'string') patch((l) => ({ ...l, draft: data.output as unknown as { ticketId: string; trackUrl: string } }))
-          else if (data.toolName === 'handoff_to_human' && typeof data.output?.whatsappUrl === 'string') { const url = data.output.whatsappUrl; patch((l) => ({ ...l, whatsappUrl: url })) }
+          else if (data.toolName === 'handoff_to_human' && typeof data.output?.chatUrl === 'string') { const url = data.output.chatUrl; patch((l) => ({ ...l, chatUrl: url })) }
         } else if (data.type === 'error') {
           throw new Error('agent stream error')
         }
@@ -264,9 +263,9 @@ export function ChatbotWidget() {
                       <FileText className="size-3.5" /> Track draft brief {l.draft.ticketId}
                     </a>
                   )}
-                  {l.whatsappUrl && (
-                    <a href={l.whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-400/10 px-3 py-2 text-center text-xs font-bold text-emerald-100 hover:bg-emerald-400/20">
-                      <MessageCircle className="size-3.5" /> Talk to a person on WhatsApp
+                  {l.chatUrl && (
+                    <a href={l.chatUrl} className="mt-2 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-400/10 px-3 py-2 text-center text-xs font-bold text-emerald-100 hover:bg-emerald-400/20">
+                      <MessageCircle className="size-3.5" /> Talk to a person in Live Chat
                     </a>
                   )}
                   {l.handoff !== undefined && (
@@ -327,7 +326,6 @@ export function ChatbotWidget() {
               <>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px]">
                   <a href="/chat" className="text-slate-400 hover:text-cyan-200">Prefer a person? Open Live Chat →</a>
-                  {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-emerald-200 hover:text-emerald-100"><MessageCircle className="mr-1 size-3.5" /> WhatsApp us</a>}
                 </div>
                 <p className="mt-1 text-center text-[10px] leading-4 text-slate-500">By creating a brief in this chat you agree to our <a href="/terms" target="_blank" rel="noreferrer" className="underline">Terms</a> &amp; <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Privacy Policy</a>.</p>
               </>

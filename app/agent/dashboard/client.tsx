@@ -20,7 +20,7 @@ import { CommissionBreakdown } from '@/components/agent/commission-breakdown'
 import { CampaignCards } from '@/components/agent/campaign-cards'
 import type { CommissionStage } from '@/lib/commission'
 import { urgencyLabel } from '@/components/intake/trust-terms'
-import { WHATSAPP_SHARE_TEMPLATE, TIKTOK_SHARE_CAPTION, fillShareTemplate } from '@/lib/share-kit'
+import { SHARE_MESSAGE_TEMPLATE, TIKTOK_SHARE_CAPTION, fillShareTemplate } from '@/lib/share-kit'
 import { DashboardShell } from '@/components/dashboard/shell'
 import { StatCard } from '@/components/dashboard/stat-card'
 
@@ -424,15 +424,15 @@ export function AgentDashboardClient({ user }: { user: User }) {
           </div>
           <div className={`${glass} mt-4 grid gap-4 rounded-3xl p-5 sm:p-6 lg:grid-cols-2`}>
             <div>
-              <p className="flex items-center gap-2 text-sm font-bold text-white"><Share2 className="size-4 text-emerald-300" /> WhatsApp message</p>
-              <p className="mt-2 whitespace-pre-wrap rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm leading-6 text-slate-200">{fillShareTemplate(WHATSAPP_SHARE_TEMPLATE, referralLink)}</p>
+              <p className="flex items-center gap-2 text-sm font-bold text-white"><Share2 className="size-4 text-emerald-300" /> Share message</p>
+              <p className="mt-2 whitespace-pre-wrap rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm leading-6 text-slate-200">{fillShareTemplate(SHARE_MESSAGE_TEMPLATE, referralLink)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" onClick={() => copy(fillShareTemplate(WHATSAPP_SHARE_TEMPLATE, referralLink), setShareCopiedW)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-xs font-bold text-slate-950 hover:bg-cyan-200">
+                <button type="button" onClick={() => copy(fillShareTemplate(SHARE_MESSAGE_TEMPLATE, referralLink), setShareCopiedW)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-xs font-bold text-slate-950 hover:bg-cyan-200">
                   {shareCopiedW ? <><Check className="size-4" /> Copied</> : <><Copy className="size-4" /> Copy message</>}
                 </button>
-                <a href={`https://wa.me/?text=${encodeURIComponent(fillShareTemplate(WHATSAPP_SHARE_TEMPLATE, referralLink))}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-300/10 px-4 text-xs font-bold text-emerald-100 hover:bg-emerald-300/20">
-                  <Share2 className="size-4" /> Share on WhatsApp
-                </a>
+                <button type="button" onClick={() => { const text = fillShareTemplate(SHARE_MESSAGE_TEMPLATE, referralLink); if (navigator.share) { void navigator.share({ text }).catch(() => {}) } else void copy(text, setShareCopiedW) }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-300/10 px-4 text-xs font-bold text-emerald-100 hover:bg-emerald-300/20">
+                  <Share2 className="size-4" /> Share…
+                </button>
               </div>
             </div>
             <div>
@@ -559,7 +559,7 @@ function ProfileSection({ user }: { user: User }) {
   const referrerStatus = user.referrerStatus || 'none'
   const workerStatus = user.workerStatus || 'none'
   const items: { label: string; done: boolean }[] = [
-    { label: 'Add your phone or WhatsApp number', done: !!(profile.phone || profile.whatsapp) },
+    { label: 'Add your phone number (private)', done: !!profile.phone },
     { label: 'Add your city or town', done: !!profile.city },
     { label: 'Add a short bio', done: !!profile.bio },
     { label: 'Add a profile photo', done: !!profile.photoUrl },

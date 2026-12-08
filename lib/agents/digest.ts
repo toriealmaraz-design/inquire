@@ -110,7 +110,7 @@ export async function runMorningDigest(opts?: { userId?: number | null }) {
       .onConflictDoUpdate({ target: morningDigests.digestDate, set: { content, stats } })
 
     // Optional delivery via the existing notification settings.
-    const delivered = { email: false, whatsapp: false }
+    const delivered = { email: false }
     try {
       const notify = await loadNotificationConfig()
       const html = `<p>${content.replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`
@@ -120,14 +120,6 @@ export async function runMorningDigest(opts?: { userId?: number | null }) {
           subject: `Gemini Nexus morning digest — ${digestDate}`,
           html,
         })
-      }
-      if (notify.whatsapp && notify.whatsappWebhook) {
-        const response = await fetch(notify.whatsappWebhook, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: `Morning digest — ${digestDate}\n\n${content}` }),
-        })
-        delivered.whatsapp = response.ok
       }
     } catch (error) {
       console.error('Digest delivery failed:', error)

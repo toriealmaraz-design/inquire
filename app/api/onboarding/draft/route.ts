@@ -47,7 +47,6 @@ export async function POST(request: Request) {
     updates.profile = {
       ...prev,
       phone: str(basics.phone, 30) || prev.phone,
-      whatsapp: str(basics.whatsapp, 30) || prev.whatsapp,
       displayName: str(basics.displayName, 80) || prev.displayName,
       photoUrl: str(basics.photoUrl, 500) || prev.photoUrl,
       city: str(basics.city, 60),

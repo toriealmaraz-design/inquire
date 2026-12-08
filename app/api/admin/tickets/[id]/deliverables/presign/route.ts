@@ -38,8 +38,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const size = Number(body?.size)
   const checksum = typeof body?.checksum === 'string' && /^[a-f0-9]{64}$/.test(body.checksum.trim().toLowerCase()) ? body.checksum.trim().toLowerCase() : null
   if (!name || name.length > 255) return NextResponse.json({ error: 'A file name is required.' }, { status: 400 })
+  // Contact details must never ride along in file names (storage keys or manifests).
+  const GH_PHONE_LIKE = /(?:\+233|00233|0)(?:20|23|24|25|26|27|50|53|54|55|56|57|59)\d{7}/g
+  const safeOriginalName = GH_PHONE_LIKE.test(name)
+    ? `deliverable${name.match(/\.[a-z0-9]{1,8}$/i)?.[0] || ''}`
+    : name
   if (!Number.isFinite(size) || size <= 0) return NextResponse.json({ error: 'That file is empty.' }, { status: 400 })
-  if (!expectedFamily(type, name)) {
+  if (!expectedFamily(type, safeOriginalName)) {
     return NextResponse.json({ error: 'That file type is not allowed for deliverables. Use documents, spreadsheets, slides, images, ZIP archives or text files.' }, { status: 400 })
   }
 
@@ -68,7 +73,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   let ticketResult
   try {
     ticketResult = await createUploadTicket(
-      { name, type, size, scope: 'deliverables' },
+      { name: safeOriginalName, type, size, scope: 'deliverables' },
       maxFileBytes,
     )
   } catch (error) {
@@ -82,7 +87,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     submissionId: id,
     uploadedBy: user.id,
     kind: 'file',
-    originalName: name.slice(0, 255),
+    originalName: safeOriginalName.slice(0, 255),
     sizeBytes: Math.round(size),
     contentType: type || null,
     storageKey,
@@ -91,6 +96,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     status: 'draft',
   }).returning({ id: deliverableFiles.id })
 
-  await audit({ actor: user, action: 'deliverable.presign', entity: 'submission', entityId: id, detail: { fileId: row.id, name, size }, request })
+  await audit({ actor: user, action: 'deliverable.presign', entity: 'submission', entityId: id, detail: { fileId: row.id, name: safeOriginalName, size }, request })
   return NextResponse.json({ fileId: row.id, storageKey, ...ticketResult }, { headers: { 'Cache-Control': 'no-store' } })
 }

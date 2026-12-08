@@ -31,10 +31,6 @@ export default function IntakeDispatchPage() {
       setError('That was a little too quick. Take a moment to review your brief, then try again.')
       return
     }
-    if (!contact.trim()) {
-      setError('Add a phone number or email so we can send your GHS quote.')
-      return
-    }
     if (!consent) {
       setError('Please accept the terms and privacy policy to continue.')
       return
@@ -44,8 +40,9 @@ export default function IntakeDispatchPage() {
 
   return (
     <IntakeShell current={3} title="Dispatch details" subtitle="Last step. We include your selected scope and estimate with the brief, then a specialist confirms the final quote. No deposit is required.">
-      <label htmlFor="intake-contact" className="text-sm font-semibold text-[#F8FAFC]">Your phone number or email (so we can reach you)</label>
-      <input id="intake-contact" value={contact} onChange={(event) => setContact(event.target.value)} placeholder="For example, 024 000 0000 or you@email.com" aria-invalid={Boolean(error) && !contact.trim()} className="portal-input mt-3 h-12 w-full px-4 text-sm" />
+      <label htmlFor="intake-contact" className="text-sm font-semibold text-[#F8FAFC]">Email for a copy of your quote (optional)</label>
+      <input id="intake-contact" type="email" value={contact} onChange={(event) => setContact(event.target.value)} placeholder="you@email.com" className="portal-input mt-3 h-12 w-full px-4 text-sm" />
+      <p className="mt-2 text-xs text-[#94A3B8]">Optional — we’ll talk in Live Chat. Add an email only if you’d like a copy of your quote.</p>
 
       <div aria-hidden="true" className="pointer-events-none absolute left-[-9999px] top-0 h-0 w-0 overflow-hidden opacity-0">
         <label htmlFor="intake-website">Website</label>

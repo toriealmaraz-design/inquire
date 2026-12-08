@@ -14,4 +14,4 @@ These points could not be fully verified from the code alone. Please confirm or 
 3. **Upline override default:** currently off for new accruals. Confirm you want it off (regulatory caution) or on.
 4. **Rate caps:** referrer commission cap 25% and specialist fee cap 70% were chosen as defaults in earlier builds — confirm or adjust in Settings.
 5. **Chat retention:** chat transcripts never auto-expire in the current setup (only files expire after 7 days by default). Confirm whether chat text should also be retention-anonymized with closed tickets.
-6. **Digest delivery defaults:** the morning digest emails/WhatsApps only when those toggles and recipients/webhook are set in Settings — confirm the intended recipients.
+6. **Digest delivery defaults:** the morning digest emails only when email alerts and recipients are set in Settings — confirm the intended recipients.

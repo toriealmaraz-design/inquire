@@ -205,7 +205,6 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
   const [intake, setIntake] = useState<IntakeRow[]>([])
   const [commissionPercent, setCommissionPercent] = useState('')
   const [flagged, setFlagged] = useState<Flag[]>([])
-  const [handles, setHandles] = useState({ whatsapp: '', telegram: '', instagram: '', snapchat: '', email: '' })
   const [settingsError, setSettingsError] = useState('')
   const [priceDraft, setPriceDraft] = useState<Record<number, string>>({})
   const [specialistDraft, setSpecialistDraft] = useState<Record<number, string>>({})
@@ -373,7 +372,6 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
         setIntake(Array.isArray(intakeData) ? intakeData : [])
         setFlagged(Array.isArray(flaggedData?.flags) ? flaggedData.flags : [])
         if (settingsData.commissionPercent !== undefined) setCommissionPercent(String(settingsData.commissionPercent))
-        if (isSuperAdmin) setHandles({ whatsapp: settingsData.whatsapp || '', telegram: settingsData.telegram || '', instagram: settingsData.instagram || '', snapchat: settingsData.snapchat || '', email: settingsData.email || '' })
       } catch (error) {
         console.error('Error fetching data:', error)
         setIntakeError(true)
@@ -428,7 +426,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
       const res = await fetch('/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...handles, commissionPercent: commissionPercent === '' ? undefined : Number(commissionPercent) }),
+        body: JSON.stringify({ commissionPercent: commissionPercent === '' ? undefined : Number(commissionPercent) }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -454,7 +452,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
     const v = (raw || '').trim().toLowerCase()
     if (!v) return ''
     const digits = v.replace(/\D/g, '')
-    return digits.length >= 9 && digits.length >= v.replace(/[\s+()-]/g, '').length - 1 ? `tel:${digits.slice(-9)}` : v.replace(/^@/, '')
+    return digits.length >= 9 && digits.length >= v.replace(/[\s+()-]/g, '').length - 1 ? `ph:${digits.slice(-9)}` : v.replace(/^@/, '')
   }
   const flaggedKeys = new Set(flagged.map((flag) => contactKey(flag.phoneKey || flag.phone)))
   type ClientFolder = { key: string; name: string; contact: string; briefs: IntakeRow[]; files: UploadRow[]; last: number }
@@ -638,7 +636,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
                       <p className="text-xs font-bold text-[#F8FAFC]">Revision limit</p>
-                      <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two revision rounds are included per ticket. Further changes are handled in WhatsApp after the client signs off.</p>
+                      <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two revision rounds are included per ticket. Further changes are handled in Live Chat after the client signs off.</p>
                     </div>
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
                       <p className="text-xs font-bold text-[#F8FAFC]">Internal quality assurance buffer</p>
@@ -1160,30 +1158,6 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
                     className="w-full h-11 rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-slate-600 outline-none focus:border-cyan-500/50"
                   />
                   <p className="mt-2 text-[11px] text-slate-500">Agents earn this % of the job price when a brief from their link is marked paid.</p>
-                </div>
-
-                <div className="mt-8 border-t border-white/10 pt-6">
-                  <AnimatedHeading as="h3" className="font-semibold">Your contact handles</AnimatedHeading>
-                  <p className="mt-1 text-xs text-slate-500">Shown to admins (never to clients or agents) so they can reach you directly.</p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {([
-                      ['whatsapp', 'WhatsApp number', '233206478727'],
-                      ['telegram', 'Telegram username', 'GeminiNexusAdmin'],
-                      ['instagram', 'Instagram username', 'yourhandle'],
-                      ['snapchat', 'Snapchat username', 'yourhandle'],
-                      ['email', 'Email', 'you@gmail.com'],
-                    ] as const).map(([k, label, ph]) => (
-                      <label key={k} className="text-xs text-slate-400">
-                        {label}
-                        <input
-                          value={handles[k]}
-                          onChange={(e) => setHandles((h) => ({ ...h, [k]: e.target.value }))}
-                          placeholder={ph}
-                          className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-500/50"
-                        />
-                      </label>
-                    ))}
-                  </div>
                 </div>
 
                 <AssetManager />
