@@ -10,13 +10,16 @@ import { logError } from '@/lib/log'
  */
 export async function notifyUsers(
   userIds: number[],
-  note: { title: string; body?: string | null; url?: string | null; tag: string },
+  note: { title: string; body?: string | null; url?: string | null; tag: string; conversationId?: number; entityType?: string; readAt?: Date },
 ): Promise<void> {
   const ids = [...new Set(userIds.filter((id) => Number.isInteger(id) && id > 0))].slice(0, 200)
   if (!ids.length) return
   try {
     await db.insert(notifications).values(ids.map((userId) => ({
       userId,
+      conversationId: note.conversationId,
+      entityType: note.entityType || 'chat',
+      readAt: note.readAt,
       title: note.title.slice(0, 160),
       body: (note.body || '').slice(0, 500) || null,
       url: (note.url || '').slice(0, 300) || null,

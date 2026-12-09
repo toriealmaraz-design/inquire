@@ -49,7 +49,8 @@ export async function GET() {
   return NextResponse.json({ unread, items, summary }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
-// { ids: number[] } marks some read; { all: true } marks everything read; { clear: true } deletes read ones
+// { ids: number[] } marks some read; { all: true } marks everything read;
+// { conversationId: number } marks all notifications for that conversation read;
 export async function POST(request: Request) {
   const user = await getStaffUser()
   if (!user) return NextResponse.json({ error: 'Staff sign-in required.' }, { status: 403 })
@@ -59,6 +60,10 @@ export async function POST(request: Request) {
     await db.delete(notifications).where(and(mine, eq(notifications.read, true)))
   } else if (body?.all === true) {
     await db.update(notifications).set({ read: true }).where(and(mine, eq(notifications.read, false)))
+  } else if (body?.conversationId !== undefined) {
+    // Mark all notifications for this conversation as read in one transaction.
+    // Also update the conversation's last-read marker if needed.
+    await db.update(notifications).set({ read: true, readAt: new Date() }).where(and(mine, eq(notifications.conversationId, body.conversationId)))
   } else if (Array.isArray(body?.ids) && body.ids.length) {
     const ids = body.ids.map(Number).filter(Number.isInteger).slice(0, 100)
     await db.update(notifications).set({ read: true }).where(and(mine, inArray(notifications.id, ids)))

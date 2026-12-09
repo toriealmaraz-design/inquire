@@ -287,7 +287,7 @@ export function AgentChatClient({ user }: { user: User }) {
     }
   }, [supabase, loadConversations])
 
-  // Load messages when a conversation is opened + mark client msgs read
+  // Load messages when a conversation is opened + mark client msgs + notifications read
   useEffect(() => {
     if (!activeConvo) {
       setMessages([])
@@ -295,22 +295,29 @@ export function AgentChatClient({ user }: { user: User }) {
     }
     let active = true
     ;(async () => {
-      const { data } = await supabase
+      const { data: msgs } = await supabase
         .from('messages')
         .select('*')
         .eq('conversation_id', activeConvo)
         .order('created_at', { ascending: true })
-      if (active && data) setMessages((data as DbMessage[]).map(rowToMessage))
-      fetch(`/api/admin/chat-flags?conversationId=${activeConvo}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (active && d) setFlaggedIds(new Set(d.flaggedMessageIds || [])) })
-        .catch(() => {})
+      if (active && msgs) setMessages((msgs as DbMessage[]).map(rowToMessage))
+      // Mark client messages as read
       await supabase
         .from('messages')
         .update({ read: true })
         .eq('conversation_id', activeConvo)
         .eq('sender_type', 'client')
         .eq('read', false)
+      // Mark notifications for this conversation as read in one server transaction
+      await fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversationId: activeConvo })
+      }).then(() => {}).catch(() => {})
+      fetch(`/api/admin/chat-flags?conversationId=${activeConvo}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (active && d) setFlaggedIds(new Set(d.flaggedMessageIds || [])) })
+        .catch(() => {})
       loadConversations()
     })()
     return () => {

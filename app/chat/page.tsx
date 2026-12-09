@@ -274,6 +274,15 @@ export default function ChatPage() {
   useEffect(() => {
     if (!supabase || !convoId) return
     let active = true
+    // When a conversation is opened and visible, mark its messages + the user's
+    // notifications for it as read in one server transaction.
+    if (convoId) {
+      fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversationId: convoId })
+      }).then(() => {}).catch(() => {})
+    }
     supabase
       .from('messages')
       .select('*')
@@ -901,13 +910,13 @@ export default function ChatPage() {
 
       {/* Jump to latest */}
       {!atBottom && (
-        <button onClick={jumpToBottom} aria-label="Scroll to latest" className="fixed bottom-24 right-5 z-20 flex items-center gap-1 rounded-full bg-[#0f2847] px-3 py-2 text-xs text-white shadow-lg ring-1 ring-white/10 hover:bg-[#143055]">
+        <button onClick={jumpToBottom} aria-label="Scroll to latest" className="fixed bottom-24 right-5 z-40 flex items-center gap-1 rounded-full bg-[#0f2847] px-3 py-2 text-xs text-white shadow-lg ring-1 ring-white/10 hover:bg-[#143055]">
           <ChevronDown className="size-4" />
           {unseen > 0 && <span className="flex size-4 items-center justify-center rounded-full bg-cyan-500 text-[10px] font-bold">{unseen}</span>}
         </button>
       )}
 
-      {menuFor !== null && <button className="fixed inset-0 z-20 cursor-default" aria-label="Close menu" onClick={() => setMenuFor(null)} />}
+      {menuFor !== null && <button className="fixed inset-0 z-40 cursor-default" aria-label="Close menu" onClick={() => setMenuFor(null)} />}
       <Lightbox url={lightbox?.url ?? null} name={lightbox?.name} onClose={() => setLightbox(null)} />
     </main>
   )

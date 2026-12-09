@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { notifications, pushSubscriptions, users } from '@/lib/db/schema'
 import { logError } from '@/lib/log'
 
-export type PushPayload = { title: string; body: string; url?: string; tag?: string }
+export type PushPayload = { title: string; body: string; url?: string; tag?: string; conversationId?: number; entityType?: string; readAt?: Date }
 
 type Target = { userIds?: number[]; field?: string | null }
 
@@ -54,7 +54,7 @@ export async function sendPush(target: Target, payload: PushPayload) {
         await db.delete(notifications).where(and(inArray(notifications.userId, recipients), eq(notifications.tag, payload.tag), eq(notifications.read, false)))
       }
       await db.insert(notifications).values(
-        recipients.map((userId) => ({ userId, title: payload.title.slice(0, 160), body: payload.body?.slice(0, 500), url: payload.url || null, tag: payload.tag || null }))
+        recipients.map((userId) => ({ userId, conversationId: payload.conversationId, entityType: payload.entityType || 'chat', readAt: payload.readAt, title: payload.title.slice(0, 160), body: payload.body?.slice(0, 500), url: payload.url || null, tag: payload.tag || null }))
       )
     }
   } catch (error) {

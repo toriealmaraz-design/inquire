@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck, Trash2 } from 'lucide-react'
 
-type Item = { id: number; title: string; body: string | null; url: string | null; read: boolean; createdAt: string }
+type Item = { id: number; conversationId: number | null; entityType: string; title: string; body: string | null; url: string | null; read: boolean; readAt: string | null; createdAt: string }
 type Summary = { briefs: number; overdue: number; dueSoon: number; feedback: number | null; chat: number }
 
 function ago(iso: string) {
@@ -120,7 +120,7 @@ export function NotificationBell({ className = '', showSummary = false }: { clas
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-white/15 bg-[#0a1929] shadow-2xl shadow-black/50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:mt-1 sm:w-[380px]">
+        <div className="fixed inset-x-3 top-[calc(var(--header-height,64px)+var(--safe-area-inset-top,0))] z-40 overflow-hidden rounded-2xl border border-white/15 bg-[#0a1929] shadow-2xl shadow-black/50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(var(--header-height,64px)+var(--safe-area-inset-top,0))] sm:mt-1 sm:w-[380px]">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <p className="text-sm font-semibold text-white">Notifications</p>
             <div className="flex gap-3 text-[11px]">

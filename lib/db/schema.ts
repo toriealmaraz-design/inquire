@@ -292,6 +292,9 @@ export type GrowthEvent = typeof growthEvents.$inferSelect
 export const notifications = pgTable('notifications', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  conversationId: integer('conversation_id').references(() => conversations.id),
+  entityType: varchar('entity_type', { length: 50 }).notNull().default('chat'),
+  readAt: timestamp('read_at', { withTimezone: true }),
   title: varchar('title', { length: 160 }).notNull(),
   body: text('body'),
   url: varchar('url', { length: 300 }),
