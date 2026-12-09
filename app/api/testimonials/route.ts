@@ -5,6 +5,7 @@ import { testimonials, users } from '@/lib/db/schema'
 import { notifyUsers } from '@/lib/notify'
 import { getStaffUser } from '@/lib/auth'
 import { can } from '@/lib/authz'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -55,11 +56,11 @@ export async function POST(request: Request) {
         tag: 'feedback',
       })
     } catch (error) {
-      console.error('Feedback notification failed:', error)
+      logError('Feedback notification failed:')
     }
     return NextResponse.json({ ok: true }, { status: 201 })
   } catch (error) {
-    console.error('Testimonial insert failed:', error)
+    logError('Testimonial insert failed:')
     return NextResponse.json({ error: 'Could not save your feedback. Please try again.' }, { status: 500 })
   }
 }
@@ -83,7 +84,7 @@ export async function PATCH(request: Request) {
     if (!updated) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
     return NextResponse.json(updated)
   } catch (error) {
-    console.error('Testimonial update failed:', error)
+    logError('Testimonial update failed:')
     return NextResponse.json({ error: 'Could not update.' }, { status: 500 })
   }
 }

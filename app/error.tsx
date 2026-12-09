@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { logError } from '@/lib/log'
 
 /**
  * Route error boundary (Group 4): plain sentence-case copy, a retry action,
@@ -8,7 +9,7 @@ import { useEffect } from 'react'
  */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error('Page error:', error)
+    logError('Page error:')
   }, [error])
 
   return (

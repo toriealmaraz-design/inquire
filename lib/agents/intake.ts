@@ -11,6 +11,7 @@ import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel
 import { initializeForTicket } from '@/lib/paystack'
 import { searchKnowledgeBase } from '@/lib/nexa-retrieval'
 import { normalizeContact } from '@/lib/email-normalize'
+import { logError } from '@/lib/log'
 
 export type IntakeMessage = { role: 'user' | 'assistant'; content: string }
 
@@ -86,7 +87,7 @@ async function createDraftBrief(input: {
       await db.update(submissions).set({ integrityFlag: true, integrityReason: issue.reason }).where(eq(submissions.id, created.id))
     }
   } catch (error) {
-    console.error('Intake draft integrity flag failed:', error)
+    logError('Intake draft integrity flag failed:')
   }
 
   return { ticketId, trackUrl: `/track?id=${ticketId}` }

@@ -6,6 +6,7 @@ import { loadNotificationConfig } from '@/lib/notifications'
 import { emailConfigured, sendEmail } from '@/lib/email'
 import { reconcileRecentPaystackTransactions } from '@/lib/paystack'
 import { pruneExpiredIdempotencyKeys } from '@/lib/idempotency'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
     ])
     paymentReconciliation = reconciled ? { ...reconciled, prunedIdempotencyKeys } : { skipped: true, prunedIdempotencyKeys }
   } catch (error) {
-    console.error('Payment reconciliation failed:', error)
+    logError('Payment reconciliation failed:')
     paymentReconciliation = { skipped: true, error: 'reconciliation_failed' }
   }
 
@@ -136,7 +137,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ sent, checked: result.rows.length, channel, paymentReconciliation })
   } catch (error) {
-    console.error('Deadline alert sweep failed:', error)
+    logError('Deadline alert sweep failed:')
     return NextResponse.json({ error: 'Deadline alert sweep failed.' }, { status: 500 })
   }
 }

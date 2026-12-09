@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { runPromotionMaintenance } from '@/lib/promotions'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -17,10 +18,9 @@ export async function GET(request: Request) {
   }
   try {
     const summary = await runPromotionMaintenance()
-    console.log('Promotion maintenance:', summary)
     return NextResponse.json({ ok: true, ...summary })
   } catch (error) {
-    console.error('Promotion maintenance failed:', error)
+    logError('Promotion maintenance failed:')
     return NextResponse.json({ error: 'Promotion maintenance failed.' }, { status: 500 })
   }
 }

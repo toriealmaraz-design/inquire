@@ -25,8 +25,9 @@ export async function verifyTurnstile(token: string | null | undefined, remoteIp
     if (!res.ok) return false
     const json = await res.json().catch(() => null) as { success?: boolean } | null
     return json?.success === true
-  } catch (error) {
-    console.error('Turnstile verification failed:', error)
+  } catch {
+    // Generic message only: never log the token, secret or response body.
+    console.error('Turnstile verification failed')
     return false
   }
 }

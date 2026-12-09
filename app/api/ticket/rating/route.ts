@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { submissions, ticketRatings } from '@/lib/db/schema'
 import { clientIp } from '@/lib/audit'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
       })
     return NextResponse.json({ ok: true })
   } catch (error) {
-    console.error('Ticket rating failed:', error)
+    logError('Ticket rating failed:')
     return NextResponse.json({ error: 'Could not save your rating. Please try again.' }, { status: 500 })
   }
 }

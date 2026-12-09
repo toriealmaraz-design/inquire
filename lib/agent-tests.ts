@@ -5,7 +5,7 @@ import { runTriageSuggestion, type TriageTicketOverride } from '@/lib/agents/tri
 import { buildCopilotTools, copilotTierForUser, startCopilotRun } from '@/lib/agents/copilot'
 import { runBriefSummary } from '@/lib/agents/helper'
 import { makeGatewayModel, sanitizeAgentConfig } from '@/lib/agents/shared'
-import { providerKeyStatus } from '@/lib/ai/vault'
+import { providerKeyStatus } from '@/lib/ai/keys'
 import { generateText } from 'ai'
 import { confirmAction, proposeAction } from '@/lib/agents/copilot-actions'
 import { can } from '@/lib/authz'
@@ -188,12 +188,12 @@ async function runExtraCases(user: AppUser, latestTicket: string): Promise<TestR
     push('gw-sanitize-paid', 'gateway', 'Gateway: paid model ids refused', ok, ok ? `Copilot snapped to ${sanitized.agents.copilot.model}; intake to ${sanitized.agents.intake.model}.` : 'Paid model id survived sanitizing.')
   } catch (e) { push('gw-sanitize-paid', 'gateway', 'Gateway: paid model ids refused', false, String(e).slice(0, 200)) }
 
-  // Gateway: vault status is masked (no full key material anywhere)
+  // Gateway: key status is masked (no full key material anywhere)
   try {
     const status = await providerKeyStatus()
     const blob = JSON.stringify(status)
-    const ok = status.length === 6 && !/sk-[A-Za-z0-9_-]{10,}/.test(blob) && !/AIza[0-9A-Za-z_-]{10,}/.test(blob)
-    push('gw-vault-masked', 'gateway', 'Gateway: key status masked', ok, ok ? 'Provider status carries last-4 only.' : 'Possible unmasked key material in status payload.')
+    const ok = status.length >= 6 && !/sk-[A-Za-z0-9_-]{10,}/.test(blob) && !/AIza[0-9A-Za-z_-]{10,}/.test(blob) && !/"key"\s*:/.test(blob)
+    push('gw-vault-masked', 'gateway', 'Gateway: key status masked', ok, ok ? 'Provider status carries slot labels only.' : 'Possible unmasked key material in status payload.')
   } catch (e) { push('gw-vault-masked', 'gateway', 'Gateway: key status masked', false, String(e).slice(0, 200)) }
 
   // Gateway: paid configured model falls through the free failover chain

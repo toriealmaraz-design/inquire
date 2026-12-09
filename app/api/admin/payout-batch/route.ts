@@ -6,6 +6,7 @@ import { guard } from '@/lib/authz-server'
 import { agentDisplayLabel, momoFromProfile, roundGhs } from '@/lib/commission'
 import { notifyIfPref } from '@/lib/notify'
 import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -65,7 +66,7 @@ export async function GET() {
 
     return NextResponse.json({ rows: payouts, totalGhs: roundGhs(payouts.reduce((sum, p) => sum + p.amountGhs, 0)) })
   } catch (error) {
-    console.error('Payout batch failed:', error)
+    logError('Payout batch failed:')
     return NextResponse.json({ error: 'Could not build the MoMo batch.' }, { status: 500 })
   }
 }
@@ -153,7 +154,7 @@ async function handleRecordPayoutReceipt(request: Request) {
     }
     return NextResponse.json({ ok: true, ticketId: updated.ticketId, payoutReference: reference ?? null, settlementDate: settlement ?? null })
   } catch (error) {
-    console.error('Payout reference update failed:', error)
+    logError('Payout reference update failed:')
     return NextResponse.json({ error: 'Could not record the payout receipt.' }, { status: 500 })
   }
 }

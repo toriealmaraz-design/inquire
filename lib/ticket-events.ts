@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { ticketEvents } from '@/lib/db/schema'
 import type { AppUser } from '@/lib/auth'
+import { logError } from '@/lib/log'
 
 export async function recordTicketEvent(input: {
   submissionId: number
@@ -21,6 +22,6 @@ export async function recordTicketEvent(input: {
       detail: input.detail?.slice(0, 2000) ?? null,
     })
   } catch (error) {
-    console.error('Ticket event write failed:', error)
+    logError('Ticket event write failed:')
   }
 }

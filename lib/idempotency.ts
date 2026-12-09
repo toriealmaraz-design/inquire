@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { idempotencyKeys } from '@/lib/db/schema'
 import { clientIp } from '@/lib/audit'
 import { getUser } from '@/lib/auth'
+import { logError } from '@/lib/log'
 
 /**
  * Server-side idempotency (Group 1, SQL §26).
@@ -93,7 +94,7 @@ async function runClaim(request: Request, key: string, options: RunOptions, atte
     claimedId = claimed?.id ?? null
   } catch (error) {
     // §26 not applied yet (or DB unavailable): run uncached rather than fail.
-    console.error('Idempotency claim failed; running uncached:', error)
+    logError('Idempotency claim failed; running uncached:')
     return options.execute()
   }
 
@@ -125,7 +126,7 @@ async function runClaim(request: Request, key: string, options: RunOptions, atte
         }
       }
     } catch (error) {
-      console.error('Idempotency lookup failed; running uncached:', error)
+      logError('Idempotency lookup failed; running uncached:')
       return options.execute()
     }
   }
@@ -145,7 +146,7 @@ async function runClaim(request: Request, key: string, options: RunOptions, atte
         await db.delete(idempotencyKeys).where(eq(idempotencyKeys.id, claimedId))
       }
     } catch (error) {
-      console.error('Idempotency store failed:', error)
+      logError('Idempotency store failed:')
     }
   }
   return response

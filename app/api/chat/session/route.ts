@@ -7,6 +7,7 @@ import { contactKey } from '@/lib/phone'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { createChatSession, getChatSessionFromRequest, sessionCookieOptions, CHAT_SESSION_COOKIE } from '@/lib/chat-session'
 import { clientCodeFor } from '@/lib/agents/triage'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
     response.cookies.set(CHAT_SESSION_COOKIE, token, sessionCookieOptions())
     return response
   } catch (error) {
-    console.error('Chat session exchange failed:', error)
+    logError('Chat session exchange failed:')
     return NextResponse.json({ error: 'Could not open that chat. Please try again.' }, { status: 500 })
   }
 }

@@ -8,6 +8,7 @@ import { audit } from '@/lib/audit'
 import { createRefund, getPaystackKeys, initializeForTicket, listTransactions, recordRefundByReference, recordVerifiedPayment, verifyTransaction } from '@/lib/paystack'
 import { toMinorUnits } from '@/lib/paystack-core'
 import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -56,7 +57,7 @@ export async function GET() {
         }
       }
     } catch (error) {
-      console.error('Paystack reconciliation fetch failed:', error)
+      logError('Paystack reconciliation fetch failed:')
     }
   }
 
@@ -104,7 +105,7 @@ async function handleAdminPaymentAction(request: Request) {
       if (!result.ok) return NextResponse.json({ error: `Verification did not record a payment (${result.error}).`, code: result.error }, { status: 400 })
       return NextResponse.json({ ok: true, alreadyRecorded: result.alreadyRecorded })
     } catch (error) {
-      console.error('Paystack verify retry failed:', error)
+      logError('Paystack verify retry failed:')
       return apiError(502, 'Verification failed. Please try again in a moment.', { label: 'payments.verify', cause: error })
     }
   }
@@ -116,7 +117,7 @@ async function handleAdminPaymentAction(request: Request) {
     try {
       await createRefund(row.reference, toMinorUnits(amountGhs))
     } catch (error) {
-      console.error('Paystack refund failed:', error)
+      logError('Paystack refund failed:')
       return apiError(502, 'The refund could not be started at Paystack. Please try again in a moment.', { label: 'payments.refund', cause: error })
     }
     const result = await recordRefundByReference(row.reference, amountGhs, user.id)

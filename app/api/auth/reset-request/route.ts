@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { clientIp } from '@/lib/audit'
 import { isPlausibleEmail, normalizeEmail } from '@/lib/email-normalize'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
       redirectTo: `${new URL(request.url).origin}/auth/reset`,
     })
   } catch (error) {
-    console.error('Password reset request failed:', error)
+    logError('Password reset request failed:')
   }
   return generic
 }

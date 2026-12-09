@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(payload)
   } catch (error) {
-    console.error('Reports load failed:', error)
+    logError('Reports load failed:')
     return NextResponse.json({ error: 'Could not build the report.' }, { status: 500 })
   }
 }

@@ -1,6 +1,7 @@
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { payoutDetails, users } from '@/lib/db/schema'
+import { logError } from '@/lib/log'
 
 const keyOf = (value: string | null | undefined) => {
   const digits = (value || '').replace(/\D/g, '')
@@ -22,7 +23,7 @@ export async function detectSelfReferral(input: {
   try {
     return await detectSelfReferralInner(input)
   } catch (error) {
-    console.error('Self-referral check failed (ignored):', error)
+    logError('Self-referral check failed (ignored):')
     return null
   }
 }

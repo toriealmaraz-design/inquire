@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ contact: contact.rows[0], tickets: tickets.rows })
   } catch (error) {
-    console.error('Client reveal failed:', error)
+    logError('Client reveal failed:')
     return NextResponse.json({ error: 'Could not reveal this client.' }, { status: 500 })
   }
 }

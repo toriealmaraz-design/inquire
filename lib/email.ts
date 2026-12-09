@@ -1,6 +1,7 @@
 // Transactional email over SMTP (nodemailer).
 // Inert until SMTP_HOST / SMTP_USER / SMTP_PASS / EMAIL_FROM are set — like push without VAPID keys.
 import nodemailer, { type Transporter } from 'nodemailer'
+import { logError } from '@/lib/log'
 
 type Mail = { to: string | string[]; subject: string; html: string; replyTo?: string }
 
@@ -51,7 +52,7 @@ export async function sendEmail(mail: Mail): Promise<boolean> {
     })
     return true
   } catch (error) {
-    console.error('Email send error:', error)
+    logError('Email send error:')
     return false
   }
 }

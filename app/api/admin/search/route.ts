@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { getStaffUser } from '@/lib/auth'
 import { principalOf } from '@/lib/authz'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -57,7 +58,7 @@ export async function GET(request: Request) {
       })),
     }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
-    console.error('Admin search failed:', error)
+    logError('Admin search failed:')
     return NextResponse.json({ error: 'Search failed.' }, { status: 500 })
   }
 }

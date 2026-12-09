@@ -1,6 +1,7 @@
 'use client'
 
 import { createClient } from '@/lib/supabase/client'
+import { logError } from '@/lib/log'
 
 export type DeleteKind = 'brief' | 'conversation' | 'message' | 'upload' | 'user' | 'announcement' | 'complaint'
 
@@ -48,7 +49,7 @@ export async function superDelete(type: DeleteKind, ids: number[], confirmText: 
   try {
     r2Keys = await r2KeysFor(type, ids)
   } catch (error) {
-    console.error('R2 key lookup failed:', error)
+    logError('R2 key lookup failed:')
   }
 
   const res = await fetch('/api/admin/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, ids }) })
@@ -65,12 +66,12 @@ export async function superDelete(type: DeleteKind, ids: number[], confirmText: 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ keys: r2Keys }),
     }).catch(() => null)
-    if (cleanup && !cleanup.ok) console.error('R2 file cleanup failed:', cleanup.status)
+    if (cleanup && !cleanup.ok) logError('R2 file cleanup failed:')
   }
 
   if (Array.isArray(d.files) && d.files.length) {
     const { error } = await createClient().storage.from('uploads').remove(d.files)
-    if (error) console.error('File cleanup failed:', error.message)
+    if (error) logError('File cleanup failed:')
   }
   return true
 }

@@ -13,6 +13,7 @@ import { uploadStorageFile } from '@/lib/client-upload'
 import { FILE_LINK_SOURCE, embeddedFileUrl, fileLinkRegex, isFileLink } from '@/lib/storage-link'
 import { previewText } from '@/lib/text'
 import { hasStaff, usePresence } from '@/lib/presence'
+import { logError } from '@/lib/log'
 
 type Reactions = Record<string, string[]>
 type Message = {
@@ -260,7 +261,11 @@ export default function ChatPage() {
   const lastSender = messages.filter((m) => !m.bot).at(-1)?.sender
   useEffect(() => {
     if (!convoId || lastSender !== 'user') return
-    const ping = () => fetch('/api/chat/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: convoId }) }).catch(() => {})
+    const ping = () => {
+      // Never nudge admins from a background tab.
+      if (document.visibilityState !== 'visible') return
+      fetch('/api/chat/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: convoId }) }).catch(() => {})
+    }
     const t = setInterval(ping, 60_000)
     return () => clearInterval(t)
   }, [convoId, lastSender])
@@ -450,7 +455,7 @@ export default function ChatPage() {
           }
         }
       } catch (error) {
-        console.error('Nexa away reply failed:', error)
+        logError('Nexa away reply failed:')
       }
     }
     if (!conversationId) {

@@ -7,7 +7,7 @@ import type { PricingConfig } from '@/lib/quote'
 import type { NotificationConfig } from '@/lib/notifications'
 import type { OperationsConfig } from '@/lib/operations'
 
-export function SettingsPanel({ canEditPayments = false }: { canEditPayments?: boolean }) {
+export function SettingsPanel() {
   const [pricing, setPricing] = useState<PricingConfig | null>(null)
   const [defaults, setDefaults] = useState<{ pricingConfig: PricingConfig; notificationConfig: NotificationConfig } | null>(null)
   const [notifications, setNotifications] = useState<NotificationConfig | null>(null)
@@ -222,7 +222,6 @@ export function SettingsPanel({ canEditPayments = false }: { canEditPayments?: b
             </div>
           </section>
 
-          {canEditPayments && <PaymentsKeysSection />}
 
           <div className="flex justify-end">
             <button type="button" onClick={save} disabled={busy} className={primaryButton}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Save settings</button>
@@ -230,140 +229,5 @@ export function SettingsPanel({ canEditPayments = false }: { canEditPayments?: b
         </>
       ) : null}
     </div>
-  )
-}
-
-type PaystackKeyStatus = {
-  secret: { configured: boolean; source: string | null; last4: string | null; needsReentry: boolean }
-  publicKey: { configured: boolean; source: string | null; last4: string | null; needsReentry: boolean }
-  webhook: { configured: boolean; source: string | null; last4: string | null; needsReentry: boolean }
-  vaultUnlocked: boolean
-  webhookUrlPath?: string
-}
-
-function PaymentsKeysSection() {
-  const [status, setStatus] = useState<PaystackKeyStatus | null>(null)
-  const [inputs, setInputs] = useState<Record<string, string>>({})
-  const [testSecret, setTestSecret] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
-
-  const load = () => {
-    fetch('/api/admin/payments/keys')
-      .then(async (r) => { const d = await r.json().catch(() => ({})); if (r.ok) setStatus(d) })
-      .catch(() => {})
-  }
-  useEffect(load, [])
-
-  const saveKey = async (kind: string) => {
-    setBusy(true); setMsg('')
-    try {
-      const res = await fetch('/api/admin/payments/keys', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind, value: inputs[kind] || '' }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not save that key.')
-      setInputs((cur) => ({ ...cur, [kind]: '' }))
-      setMsg('Key saved encrypted. It is never shown again — only the last 4 digits.')
-      if (data.secret) setStatus(data as PaystackKeyStatus)
-      load()
-    } catch (caught) {
-      setMsg(caught instanceof Error ? caught.message : 'Could not save that key.')
-    } finally { setBusy(false) }
-  }
-
-  const removeKey = async (kind: string) => {
-    if (!window.confirm('Remove the saved key from the server vault?')) return
-    setBusy(true); setMsg('')
-    try {
-      const res = await fetch('/api/admin/payments/keys', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not remove that key.')
-      setMsg('Saved key removed.')
-      load()
-    } catch (caught) {
-      setMsg(caught instanceof Error ? caught.message : 'Could not remove that key.')
-    } finally { setBusy(false) }
-  }
-
-  const testKey = async () => {
-    setBusy(true); setMsg('')
-    try {
-      const res = await fetch('/api/admin/payments/keys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ secretKey: testSecret.trim() || undefined }),
-      })
-      const data = await res.json().catch(() => ({}))
-      setMsg(res.ok && data.ok ? 'Key works — Paystack accepted it.' : `Key test failed${data.error ? `: ${data.error}` : ''}`)
-    } catch {
-      setMsg('Key test failed — network error.')
-    } finally { setBusy(false) }
-  }
-
-  const rows: Array<{ kind: string; label: string; hint: string; st: PaystackKeyStatus['secret'] | undefined }> = [
-    { kind: 'secret', label: 'Secret key (sk_…)', hint: 'Server-side only. Start with your test key (sk_test_…); replace with the live key when you go live.', st: status?.secret },
-    { kind: 'public', label: 'Public key (pk_…)', hint: 'Optional — stored for completeness; hosted redirect checkout does not need it.', st: status?.publicKey },
-    { kind: 'webhook', label: 'Webhook signing secret (whsec_…)', hint: 'From Paystack dashboard → Developers → API configuration. Newer events are signed with this, not the secret key.', st: status?.webhook },
-  ]
-
-  return (
-    <section className={`${panel} p-5`} aria-label="Paystack payments">
-      <h3 className="flex items-center gap-2 text-sm font-bold text-white"><Wallet className="size-4 text-cyan-300" /> Payments (Paystack)</h3>
-      <p className="mt-1 text-xs leading-5 text-slate-400">
-        Clients pay by card or Mobile Money through Paystack after a quote is accepted. Keys entered here are encrypted at rest and owner-only
-        (two-factor required to change). Environment variables, when set, take precedence over the vault.
-        Set this webhook URL in your Paystack dashboard: <span className="font-mono text-cyan-200">/api/payments/paystack/webhook</span> on your domain.
-      </p>
-      {status && !status.vaultUnlocked && (
-        <p role="alert" className="mt-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs leading-5 text-amber-100">
-          AI_ENCRYPTION_KEY is not set, so keys cannot be saved here yet. Add it in Vercel → Settings → Environment Variables, redeploy, or set the PAYSTACK_* env vars instead.
-        </p>
-      )}
-      {msg && <p role="status" className="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-xs leading-5 text-cyan-100">{msg}</p>}
-      <div className="mt-4 flex flex-col gap-3">
-        {rows.map(({ kind, label, hint, st }) => (
-          <div key={kind} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-white">{label}</span>
-              {st?.configured
-                ? <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-bold text-emerald-200">{st.source === 'env' ? 'Env' : 'Saved'} ····{st.last4 || ''}</span>
-                : <span className="text-[11px] text-slate-500">Not configured</span>}
-              {st?.needsReentry && <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">Needs re-entry (encryption key changed)</span>}
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">{hint}</p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-              <label>
-                <span className={label}>Paste {kind} key</span>
-                <input type="password" value={inputs[kind] || ''} onChange={(e) => setInputs((cur) => ({ ...cur, [kind]: e.target.value }))} placeholder={kind === 'webhook' ? 'whsec_…' : kind === 'public' ? 'pk_test_…' : 'sk_test_…'} autoComplete="off" className={`${input} mt-1`} />
-              </label>
-              <div className="flex items-end">
-                <button type="button" disabled={busy || (inputs[kind] || '').trim().length < 10} onClick={() => void saveKey(kind)} className={primaryButton}><Check className="size-4" /> Save key</button>
-              </div>
-              {st?.source === 'vault' && (
-                <div className="flex items-end">
-                  <button type="button" disabled={busy} onClick={() => void removeKey(kind)} className={secondaryButton}>Remove saved</button>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-          <label>
-            <span className={label}>Test a secret key (optional — tests the saved key when empty)</span>
-            <input type="password" value={testSecret} onChange={(e) => setTestSecret(e.target.value)} placeholder="sk_test_… or sk_live_…" autoComplete="off" className={`${input} mt-1`} />
-          </label>
-          <div className="flex items-end">
-            <button type="button" disabled={busy} onClick={() => void testKey()} className={secondaryButton}><Check className="size-4" /> Test key</button>
-          </div>
-        </div>
-      </div>
-    </section>
   )
 }

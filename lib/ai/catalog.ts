@@ -41,7 +41,7 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     id: 'google',
     label: 'Google AI Studio',
     keyHint: 'Free key from aistudio.google.com → “Get API key”.',
-    envVars: ['AI_KEYS_GOOGLE', 'GOOGLE_GENERATIVE_AI_API_KEY', 'GOOGLE_API_KEY'],
+    envVars: ['GEMINI_API_KEYS'],
     freeModels: [
       { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
       { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite' },
@@ -54,7 +54,7 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     id: 'groq',
     label: 'Groq',
     keyHint: 'Free key from console.groq.com → API Keys. Free plan limits are tight (GPT-OSS/Qwen models).',
-    envVars: ['AI_KEYS_GROQ', 'GROQ_API_KEY'],
+    envVars: ['GROQ_API_KEYS'],
     freeModels: [
       { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B' },
       { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B' },
@@ -66,7 +66,7 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     id: 'mistral',
     label: 'Mistral',
     keyHint: 'Free-mode key from console.mistral.ai (shared monthly allowance; prompts may train unless opted out).',
-    envVars: ['AI_KEYS_MISTRAL', 'MISTRAL_API_KEY'],
+    envVars: ['MISTRAL_API_KEYS'],
     freeModels: [
       { id: 'mistral-small-2603', label: 'Mistral Small 4' },
       { id: 'ministral-14b-2512', label: 'Ministral 3 14B' },
@@ -78,7 +78,7 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     id: 'openrouter',
     label: 'OpenRouter',
     keyHint: 'Free key from openrouter.ai. Only models ending in “:free” (or the free router) are accepted; 50 free requests/day without purchased credits.',
-    envVars: ['AI_KEYS_OPENROUTER', 'OPENROUTER_API_KEY'],
+    envVars: ['OPENROUTER_API_KEYS'],
     freeModels: [
       { id: 'google/gemma-4-31b-it:free', label: 'Gemma 4 31B (free)' },
       { id: 'google/gemma-4-26b-a4b-it:free', label: 'Gemma 4 26B A4B (free)' },
@@ -93,7 +93,7 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     id: 'nvidia',
     label: 'NVIDIA NIM',
     keyHint: 'Free key from build.nvidia.com (select a “Free Endpoint” model → “Get API Key”).',
-    envVars: ['AI_KEYS_NVIDIA', 'NVIDIA_API_KEY'],
+    envVars: ['NVIDIA_API_KEYS'],
     freeModels: [
       { id: 'nvidia/nemotron-3.5-lightning-30b-a3b', label: 'Nemotron 3.5 Lightning 30B' },
       { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra 550B' },

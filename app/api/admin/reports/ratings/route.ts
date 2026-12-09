@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -43,7 +44,7 @@ export async function GET() {
       recent: recent.rows,
     })
   } catch (error) {
-    console.error('Ratings report failed:', error)
+    logError('Ratings report failed:')
     return NextResponse.json({ error: 'Could not load ratings.' }, { status: 500 })
   }
 }

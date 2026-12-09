@@ -5,6 +5,7 @@ import { audit } from '@/lib/audit'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { EXPORT_TYPES, filtersFromRequest, fullArchiveEntries } from '@/lib/exports'
 import { zipStream } from '@/lib/zip'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
       },
     })
   } catch (error) {
-    console.error('Full archive failed:', error)
+    logError('Full archive failed:')
     return NextResponse.json({ error: 'Could not build the archive.' }, { status: 500 })
   }
 }

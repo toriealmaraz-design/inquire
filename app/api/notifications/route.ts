@@ -5,6 +5,7 @@ import { notifications, submissions } from '@/lib/db/schema'
 import { pool } from '@/lib/db'
 import { principalOf } from '@/lib/authz'
 import { getStaffUser } from '@/lib/auth'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -43,7 +44,7 @@ export async function GET() {
       chat: Number(c.chat || 0),
     }
   } catch (error) {
-    console.error('Notification summary failed:', error)
+    logError('Notification summary failed:')
   }
   return NextResponse.json({ unread, items, summary }, { headers: { 'Cache-Control': 'no-store' } })
 }

@@ -2,6 +2,7 @@ import { and, eq, inArray, lt } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { deliverableFiles } from '@/lib/db/schema'
 import { deleteStoredObjects, isR2Configured, isValidStorageKey } from '@/lib/storage/r2'
+import { logError } from '@/lib/log'
 
 /**
  * Deliverable retention (shared by the weekly cleanup cron and the owner
@@ -39,7 +40,7 @@ export async function deleteDeliverableKeys(keys: string[]): Promise<{ deleted: 
     }
     return { deleted, failed: valid.length - deleted }
   } catch (error) {
-    console.error('Deliverable object deletion failed:', error)
+    logError('Deliverable object deletion failed:')
     return { deleted: 0, failed: valid.length }
   }
 }

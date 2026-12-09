@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
     const type = (typeParam === 'recovery' ? 'recovery' : 'email') as 'recovery' | 'email'
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
     if (error) {
-      console.error('Password reset link verification failed:', error.message)
+      logError('Password reset link verification failed:')
       return expired()
     }
     return NextResponse.redirect(new URL('/auth/set-password', requestUrl.origin))
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
 
   const { error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) {
-    console.error('Password reset code exchange failed:', error.message)
+    logError('Password reset code exchange failed:')
     return expired()
   }
   return NextResponse.redirect(new URL('/auth/set-password', requestUrl.origin))

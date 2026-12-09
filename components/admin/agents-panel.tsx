@@ -1,14 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Bot, Check, KeyRound, Loader2, ShieldOff, Trash2, X } from 'lucide-react'
+import { Bot, Check, KeyRound, Loader2, ShieldOff } from 'lucide-react'
 import { ChatbotSettings } from '@/components/chatbot-settings'
 import { EmptyState, ErrorState, LoadingState, dangerButton, formatDate, input, label, panel, primaryButton, secondaryButton } from '@/components/admin/ui'
 import type { AgentConfig, AgentId } from '@/lib/agents/shared'
 import { AGENT_MODEL_CHAINS, allCatalogModelIds } from '@/lib/ai/catalog'
 
-type ProviderKeyStatus = { provider: string; label: string; keyHint: string; envLast4s: string[]; vaultLast4s: string[]; needsReentry: boolean; unlocked: boolean }
-type ConfigResponse = { config: AgentConfig; defaults: AgentConfig; keySet: boolean; keySource: string | null; keyLast4: string | null; providers?: ProviderKeyStatus[]; vaultUnlocked?: boolean; needsReentry?: boolean }
+type KeySlot = { position: number; label: string; enabled: boolean; status: string; cooldownUntil: string | null; usedToday: number; lastUsedAt: string | null; lastCheckedAt: string | null; lastErrorCode: string | null }
+type ProviderKeyStatus = { provider: string; label: string; envVar: string; routable: boolean; configured: number; enabled: number; slots: KeySlot[] }
+type ConfigResponse = { config: AgentConfig; defaults: AgentConfig; keySet: boolean; keySource: string | null; providers?: ProviderKeyStatus[] }
 type SummaryRow = { agent: string; month_runs: number; month_errors: number; month_cost: number; last_run: string | null }
 type ApprovalRow = {
   id: number; agent: string; kind: string; submission_id: number; ticket_id: string; status: string
@@ -45,9 +46,8 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const [keyInputs, setKeyInputs] = useState<Record<string, string>>({})
-  const [keyTestState, setKeyTestState] = useState<Record<string, string>>({})
-  const [testingProvider, setTestingProvider] = useState('')
+  const [checkingStatus, setCheckingStatus] = useState(false)
+  const [statusNotice, setStatusNotice] = useState('')
   const [globalEnabled, setGlobalEnabled] = useState(true)
   const [capUsd, setCapUsd] = useState('10')
   const [dailyCap, setDailyCap] = useState('0')
@@ -147,70 +147,39 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
     }
   }
 
-  const addKey = async (provider: string) => {
-    const apiKey = (keyInputs[provider] || '').trim()
-    setBusy(true)
-    setNotice('')
+  const checkStatus = async () => {
+    setCheckingStatus(true)
+    setStatusNotice('')
     try {
-      const response = await fetch('/api/admin/agents/key', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, apiKey }),
-      })
+      const response = await fetch('/api/admin/agents/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || 'Could not save the key.')
-      setKeyInputs((cur) => ({ ...cur, [provider]: '' }))
-      setNotice('Key saved encrypted on the server. It is never shown in the dashboard.')
+      if (!response.ok) throw new Error(data.error || 'Could not check key status.')
       applyProviderStatus(data)
-      load()
+      setStatusNotice('Status checked against each provider. Keys are never displayed.')
     } catch (caught) {
-      setNotice(caught instanceof Error ? caught.message : 'Could not save the key.')
+      setStatusNotice(caught instanceof Error ? caught.message : 'Could not check key status.')
     } finally {
-      setBusy(false)
+      setCheckingStatus(false)
     }
   }
 
-  const removeKey = async (provider: string, last4?: string) => {
-    const label = last4 ? `the saved key ending ${last4}` : 'all saved vault keys for this provider'
-    if (!window.confirm(`Remove ${label}? Env-var keys (if any) are not affected.`)) return
+  const toggleSlot = async (provider: string, position: number, enabled: boolean) => {
     setBusy(true)
-    setNotice('')
+    setStatusNotice('')
     try {
       const response = await fetch('/api/admin/agents/key', {
-        method: 'DELETE',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, ...(last4 ? { last4 } : {}) }),
+        body: JSON.stringify({ provider, position, enabled }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || 'Could not remove the key.')
-      setNotice('Saved key removed.')
+      if (!response.ok) throw new Error(data.error || 'Could not update that key slot.')
       applyProviderStatus(data)
-      load()
+      setStatusNotice(enabled ? 'Key slot enabled.' : 'Key slot paused. The env var is unchanged.')
     } catch (caught) {
-      setNotice(caught instanceof Error ? caught.message : 'Could not remove the key.')
+      setStatusNotice(caught instanceof Error ? caught.message : 'Could not update that key slot.')
     } finally {
       setBusy(false)
-    }
-  }
-
-  const testKey = async (provider: string) => {
-    setTestingProvider(provider)
-    setKeyTestState((cur) => ({ ...cur, [provider]: 'Testing…' }))
-    try {
-      const response = await fetch('/api/admin/agents/key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, apiKey: (keyInputs[provider] || '').trim() || undefined }),
-      })
-      const data = await response.json().catch(() => ({}))
-      setKeyTestState((cur) => ({
-        ...cur,
-        [provider]: response.ok && data.ok ? 'Key works.' : `Key test failed${data.error ? `: ${data.error}` : ''}`,
-      }))
-    } catch {
-      setKeyTestState((cur) => ({ ...cur, [provider]: 'Key test failed — network error.' }))
-    } finally {
-      setTestingProvider('')
     }
   }
 
@@ -246,47 +215,49 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
             <datalist id="free-agent-models">
               {allCatalogModelIds().map((id) => <option key={id} value={id} />)}
             </datalist>
-            {configData.vaultUnlocked === false && (
-              <p role="alert" className="mt-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs leading-5 text-amber-100">
-                Server encryption key is not set (AI_ENCRYPTION_KEY). Saved keys cannot be stored until it is added in Vercel → Settings → Environment Variables and the app is redeployed. Keys set as env vars still work meanwhile.
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs leading-5 text-slate-500">
+                Provider keys are read only from environment variables at startup. Add, remove or rotate a key by editing the comma-separated
+                <span className="font-mono text-slate-300"> *_API_KEYS </span> value in Vercel and redeploying — they are never stored in the database or shown here.
               </p>
-            )}
-            <div className="mt-4 flex flex-col gap-2">
+              <button type="button" disabled={checkingStatus} onClick={checkStatus} className={secondaryButton}>
+                {checkingStatus ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Check status
+              </button>
+            </div>
+            {statusNotice && <p role="status" className="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-xs leading-5 text-cyan-100">{statusNotice}</p>}
+            <div className="mt-3 flex flex-col gap-2">
               {(configData.providers || []).map((prov) => (
                 <div key={prov.provider} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-white">{prov.label}</p>
-                    {prov.envLast4s.map((last4) => (
-                      <span key={`env-${last4}`} className="inline-flex min-h-11 items-center rounded-full border border-cyan-300/25 bg-cyan-300/10 px-2 text-[11px] font-bold text-cyan-200">Env ····{last4}</span>
-                    ))}
-                    {prov.vaultLast4s.map((last4) => (
-                      <span key={`vault-${last4}`} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-emerald-300/25 bg-emerald-300/10 pl-2 pr-1 text-[11px] font-bold text-emerald-200">
-                        Saved ····{last4}
-                        <button type="button" disabled={busy} onClick={() => removeKey(prov.provider, last4)} aria-label={`Remove saved ${prov.label} key ending ${last4}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-emerald-200 hover:bg-white/10"><X className="size-3.5" /></button>
-                      </span>
-                    ))}
-                    {!prov.envLast4s.length && !prov.vaultLast4s.length && <span className="text-[11px] text-slate-500">Not configured</span>}
-                    {prov.needsReentry && <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[11px] font-bold text-amber-200">Saved keys need re-entry (encryption key changed)</span>}
+                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-slate-400">{prov.envVar}</span>
+                    {prov.routable
+                      ? <span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-bold text-emerald-200">{prov.enabled}/{prov.configured} active</span>
+                      : <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-bold text-slate-400">Status only</span>}
+                    {!prov.configured && <span className="text-[11px] text-slate-500">Not configured</span>}
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-500">{prov.keyHint} Stored encrypted; you can save several keys and the gateway rotates through them.</p>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
-                    <label>
-                      <span className={label}>API key — {prov.label} (owner only)</span>
-                      <input type="password" value={keyInputs[prov.provider] || ''} onChange={(e) => setKeyInputs((cur) => ({ ...cur, [prov.provider]: e.target.value }))} placeholder="Paste API key" autoComplete="off" className={`${input} mt-1`} />
-                    </label>
-                    <div className="flex items-end">
-                      <button type="button" disabled={busy || (keyInputs[prov.provider] || '').trim().length < 10} onClick={() => addKey(prov.provider)} className={primaryButton}><Check className="size-4" /> Save key</button>
+                  {prov.slots.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {prov.slots.map((slot) => (
+                        <span key={slot.position} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-3 pr-1 text-[11px] text-slate-200">
+                          <span className="font-semibold">{slot.label}</span>
+                          <span className={slot.status === 'healthy' ? 'text-emerald-300' : slot.status === 'rate_limited' ? 'text-amber-300' : slot.status === 'invalid' ? 'text-rose-300' : 'text-slate-400'}>
+                            {slot.status.replace(/_/g, ' ')}{slot.status === 'rate_limited' && slot.cooldownUntil ? ` · until ${formatDate(slot.cooldownUntil)}` : ''}
+                          </span>
+                          <span className="text-slate-500">{slot.usedToday} used today</span>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => toggleSlot(prov.provider, slot.position, !slot.enabled)}
+                            aria-label={`${slot.enabled ? 'Pause' : 'Enable'} ${slot.label}`}
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-slate-300 hover:bg-white/10 disabled:opacity-50"
+                          >
+                            {slot.enabled ? <ShieldOff className="size-4" /> : <Check className="size-4" />}
+                          </button>
+                        </span>
+                      ))}
                     </div>
-                    <div className="flex items-end">
-                      <button type="button" disabled={testingProvider === prov.provider} onClick={() => testKey(prov.provider)} className={secondaryButton}>{testingProvider === prov.provider ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Test key</button>
-                    </div>
-                    {prov.vaultLast4s.length > 0 && (
-                      <div className="flex items-end">
-                        <button type="button" disabled={busy} onClick={() => removeKey(prov.provider)} className={dangerButton}><Trash2 className="size-4" /> Remove saved</button>
-                      </div>
-                    )}
-                  </div>
-                  {keyTestState[prov.provider] && <p role="status" className="mt-2 text-xs text-slate-300">{keyTestState[prov.provider]}</p>}
+                  )}
                 </div>
               ))}
             </div>
@@ -347,7 +318,7 @@ export function AgentsPanel({ canEdit }: { canEdit: boolean }) {
             </button>
           </>
         ) : (
-          <p className="mt-3 text-xs leading-5 text-slate-400">Only the owner can change the API key, kill switch, caps and models. You can still view runs and usage below.</p>
+          <p className="mt-3 text-xs leading-5 text-slate-400">Only the owner can change key status, the kill switch, caps and models. You can still view runs and usage below.</p>
         )}
       </section>
 

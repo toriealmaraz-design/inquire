@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -65,7 +66,7 @@ export async function GET() {
     return NextResponse.json({ rows: result.rows })
   } catch (fullError) {
     const missing = String((fullError as Error)?.message || fullError).slice(0, 300)
-    console.error('People full query failed, using degraded fallback:', missing)
+    logError('People full query failed, using degraded fallback:')
     try {
       const base = await pool.query<{ id: number; name: string; email: string; role: string | null; status: string; field: string | null; created_at: string }>(
         `select id, name, email, role, status, field, created_at::text as created_at from users order by created_at desc limit 500`,
@@ -112,7 +113,7 @@ export async function GET() {
       }))
       return NextResponse.json({ rows, degraded: true, missing })
     } catch (fallbackError) {
-      console.error('People fallback also failed:', fallbackError)
+      logError('People fallback also failed:')
       return NextResponse.json({
         error: 'Could not load people.',
         detail: String((fallbackError as Error)?.message || fallbackError).slice(0, 300),

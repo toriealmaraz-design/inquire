@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
     ])
     return NextResponse.json({ rows: rows.rows, total: Number(count.rows[0]?.count ?? 0) })
   } catch (error) {
-    console.error('Audit load failed:', error)
+    logError('Audit load failed:')
     return NextResponse.json({ error: 'Could not load the audit log.' }, { status: 500 })
   }
 }

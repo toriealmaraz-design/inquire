@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
     ])
     return NextResponse.json({ rows: rows.rows, total: Number(count.rows[0]?.count ?? 0) })
   } catch (error) {
-    console.error('Clients list failed:', error)
+    logError('Clients list failed:')
     return NextResponse.json({ error: 'Could not load clients.' }, { status: 500 })
   }
 }

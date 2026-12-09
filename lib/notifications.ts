@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { settings } from '@/lib/db/schema'
+import { logError } from '@/lib/log'
 
 export type NotificationConfig = {
   deadline24h: boolean
@@ -35,7 +36,7 @@ export async function loadNotificationConfig(): Promise<NotificationConfig> {
     const [row] = await db.select({ notificationConfig: settings.notificationConfig }).from(settings).where(eq(settings.id, 1)).limit(1)
     return sanitizeNotificationConfig(row?.notificationConfig)
   } catch (error) {
-    console.error('Notification config load failed:', error)
+    logError('Notification config load failed:')
     return defaultNotificationConfig
   }
 }

@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { announcements, complaints, conversations, messages, pushSubscriptions, submissions, uploads, users } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     if ((error as Error).message === 'self') return NextResponse.json({ error: "You can't delete your own super admin account." }, { status: 400 })
-    console.error('Delete failed:', error)
+    logError('Delete failed:')
     return NextResponse.json({ error: 'Could not delete.' }, { status: 500 })
   }
   await audit({ actor: me, action: 'data.delete', entity: type, entityId: ids.join(','), detail: { ids, files: files.length }, request })

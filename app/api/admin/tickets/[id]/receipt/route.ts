@@ -6,6 +6,7 @@ import { payments, paymentReceipts, submissions } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { buildReceiptPdf } from '@/lib/pdf'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -93,7 +94,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   } catch (error) {
     // Pre-§26 deployments have no payment_receipts table; the PDF still
     // downloads exactly as before.
-    console.error('Receipt record failed:', error)
+    logError('Receipt record failed:')
   }
 
   await audit({

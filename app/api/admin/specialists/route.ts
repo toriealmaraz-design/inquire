@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -26,7 +27,7 @@ export async function GET() {
     `)
     return NextResponse.json({ rows: result.rows })
   } catch (error) {
-    console.error('Specialists load failed:', error)
+    logError('Specialists load failed:')
     return NextResponse.json({ error: 'Could not load specialist workload.' }, { status: 500 })
   }
 }

@@ -38,16 +38,12 @@ export const users = pgTable('users', {
 
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey().default(1),
-  telegramBotToken: text('telegram_bot_token').default(''),
-  telegramChatId: varchar('telegram_chat_id', { length: 50 }).default(''),
   fileRetentionDays: integer('file_retention_days').notNull().default(7),
   chatGreeting: text('chat_greeting'),
   chatAwayMessage: text('chat_away_message'),
   visitAlertAt: timestamp('visit_alert_at', { withTimezone: true }),
   autoReplyEnabled: boolean('auto_reply_enabled').notNull().default(true),
   commissionPercent: numeric('commission_percent', { precision: 5, scale: 2 }).default('10'),
-  vapidPublicKey: text('vapid_public_key'),
-  vapidPrivateKey: text('vapid_private_key'),
   logoUrl: text('logo_url'),
   faviconUrl: text('favicon_url'),
   // Editable pricing and notification rules (see lib/quote.ts and lib/alerts.ts).
@@ -448,7 +444,7 @@ export const ticketRatings = pgTable('ticket_ratings', {
 export type TicketRating = typeof ticketRatings.$inferSelect
 
 // Payout details — server-only table (no RLS policies/grants for browser
-// roles, like agent_secrets). MoMo numbers are masked in every API/UI.
+// roles, like payout details). MoMo numbers are masked in every API/UI.
 export const payoutDetails = pgTable('payout_details', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').notNull().unique().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
@@ -603,15 +599,6 @@ export const morningDigests = pgTable('morning_digests', {
   content: text('content').notNull(),
   stats: jsonb('stats'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
-
-// Server-only secrets (e.g. AI gateway API key). No RLS policies and no
-// grants for anon/authenticated — only the postgres server role reads this.
-export const agentSecrets = pgTable('agent_secrets', {
-  id: serial('id').primaryKey(),
-  key: varchar('key', { length: 80 }).notNull().unique(),
-  value: text('value').notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 // Earned promotions (Stage 2): rules as data, monthly snapshots + cases.

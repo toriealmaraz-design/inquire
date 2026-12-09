@@ -8,6 +8,7 @@ import { audit } from '@/lib/audit'
 import { csvDownload, csvText, isoDate } from '@/lib/report-range'
 import { notifyIfPref } from '@/lib/notify'
 import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -77,7 +78,7 @@ export async function GET(request: Request) {
       totalFee: week.rows.reduce((sum, r) => sum + Number(r.total_fee || 0), 0),
     })
   } catch (error) {
-    console.error('Specialist payouts failed:', error)
+    logError('Specialist payouts failed:')
     return NextResponse.json({ error: 'Could not load specialist payouts.' }, { status: 500 })
   }
 }
@@ -123,7 +124,7 @@ async function handleMarkSpecialistPayouts(request: Request) {
     })
     return NextResponse.json({ updated: updated.length, totalGhs, reference })
   } catch (error) {
-    console.error('Mark specialist payout paid failed:', error)
+    logError('Mark specialist payout paid failed:')
     return NextResponse.json({ error: 'Could not mark these payouts as paid.' }, { status: 500 })
   }
 }

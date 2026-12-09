@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { eq } from 'drizzle-orm'
 import { notifications, users } from '@/lib/db/schema'
+import { logError } from '@/lib/log'
 
 /**
  * Best-effort in-app notification rows (the bell in the dashboard/agent
@@ -22,7 +23,7 @@ export async function notifyUsers(
       tag: note.tag.slice(0, 80),
     })))
   } catch (error) {
-    console.error('Notification rows failed:', error)
+    logError('Notification rows failed:')
   }
 }
 
@@ -46,6 +47,6 @@ export async function notifyIfPref(
     if (prefs[pref] === false) return
     await notifyUsers([userId], note)
   } catch (error) {
-    console.error('Notification pref check failed:', error)
+    logError('Notification pref check failed:')
   }
 }

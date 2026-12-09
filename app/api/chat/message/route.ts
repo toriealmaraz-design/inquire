@@ -8,6 +8,7 @@ import { consumeRateLimit } from '@/lib/rate-limit'
 import { createChatSession, getChatSessionFromRequest, sessionCookieOptions, CHAT_SESSION_COOKIE } from '@/lib/chat-session'
 import { detectContacts, maskContacts, maskedExcerpt } from '@/lib/chat-guard'
 import { clientCodeFor } from '@/lib/agents/triage'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -142,7 +143,7 @@ export async function POST(request: Request) {
   try {
     return await handlePost(request)
   } catch (error) {
-    console.error('Client chat message failed:', error)
+    logError('Client chat message failed:')
     return NextResponse.json({ error: 'Could not send that message. Please try again.' }, { status: 500 })
   }
 }
@@ -175,7 +176,7 @@ export async function PATCH(request: Request) {
     }
     return NextResponse.json({ message: serialize(updated) })
   } catch (error) {
-    console.error('Client chat edit failed:', error)
+    logError('Client chat edit failed:')
     return NextResponse.json({ error: 'Could not edit that message.' }, { status: 500 })
   }
 }

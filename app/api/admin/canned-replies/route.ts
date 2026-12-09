@@ -5,6 +5,7 @@ import { cannedReplies } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { DEFAULT_CANNED_REPLIES } from '@/lib/canned'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -17,7 +18,7 @@ export async function GET() {
     return NextResponse.json(rows.length ? rows : DEFAULT_CANNED_REPLIES)
   } catch (error) {
     // Table may not exist until SQL section 15 is applied — serve defaults.
-    console.error('Canned replies unavailable, serving defaults:', error)
+    logError('Canned replies unavailable, serving defaults:')
     return NextResponse.json(DEFAULT_CANNED_REPLIES)
   }
 }
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     await audit({ actor: user, action: 'canned_reply.create', entity: 'canned_reply', entityId: row.id, detail: { title }, request })
     return NextResponse.json(row, { status: 201 })
   } catch (error) {
-    console.error('Canned reply create failed:', error)
+    logError('Canned reply create failed:')
     return NextResponse.json({ error: 'Could not save the template. Run SQL section 15, then try again.' }, { status: 500 })
   }
 }

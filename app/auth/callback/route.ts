@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { logError } from '@/lib/log'
 
 // Only allow redirects to paths on this site (blocks "//evil.com" style open redirects)
 function safePath(value: string | null) {
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   const { error } = await supabase.auth.exchangeCodeForSession(code)
 
   if (error) {
-    console.error('OAuth code exchange failed:', error.message)
+    logError('OAuth code exchange failed:')
     return fail(/code verifier|pkce/i.test(error.message) ? 'pkce_mismatch' : 'callback_error')
   }
 

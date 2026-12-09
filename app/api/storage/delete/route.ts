@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getStaffUser } from '@/lib/auth'
 import { deleteStoredObjects, isR2Configured, isValidStorageKey } from '@/lib/storage/r2'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ deleted, mode: 'supabase' })
   } catch (error) {
-    console.error('Storage delete failed:', error)
+    logError('Storage delete failed:')
     return NextResponse.json({ error: 'Could not delete files.' }, { status: 500 })
   }
 }

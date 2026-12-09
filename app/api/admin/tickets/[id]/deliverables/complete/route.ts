@@ -10,6 +10,7 @@ import { readStoredObjectHead, statStoredObject } from '@/lib/storage/r2'
 import { deleteDeliverableKeys } from '@/lib/storage/cleanup'
 import { can, principalOf } from '@/lib/authz'
 import { canAccessTicket, loadTicketReviewFields, verifyFileContent } from '@/lib/deliverables'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -65,7 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (/not found|NoSuchKey|404/i.test(msg)) {
       return NextResponse.json({ error: 'The upload did not arrive. Please retry the upload.' }, { status: 400 })
     }
-    console.error('Deliverable verify failed:', error)
+    logError('Deliverable verify failed:')
     return apiError(500, 'Could not verify the uploaded file. Please upload it again.', { label: 'deliverable.complete', cause: error })
   }
   if (stat.size !== Number(file.sizeBytes)) {

@@ -211,8 +211,18 @@ export function ReferralLeaderboard({
   useEffect(() => {
     const seconds = data.refreshIntervalSeconds
     if (!seconds || seconds <= 0) return
-    const timer = window.setInterval(() => void refresh('auto'), seconds * 1000)
-    return () => window.clearInterval(timer)
+    // Only refresh while the tab is visible; a hidden tab does nothing.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh('auto')
+    }, seconds * 1000)
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void refresh('auto')
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVis)
+    }
   }, [data.refreshIntervalSeconds, refresh])
 
   const rows = data.referrers.slice(0, 5)

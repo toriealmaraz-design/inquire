@@ -5,6 +5,7 @@ import { submissions, ticketRatings } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { hasGranular, loadEffectivePermissions } from '@/lib/authz-db'
 import { audit } from '@/lib/audit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
     })
     return NextResponse.json({ updated: ids.length, clientCode })
   } catch (error) {
-    console.error('Client data delete failed:', error)
+    logError('Client data delete failed:')
     return NextResponse.json({ error: 'Could not delete this client’s data.' }, { status: 500 })
   }
 }

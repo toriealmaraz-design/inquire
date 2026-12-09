@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { isDashboardPath } from '@/lib/dashboard-route'
 
-/** A single cyan sweep on route change. Skips first paint and reduced motion. */
+/** A single cyan sweep on route change. Skips first paint, staff surfaces and reduced motion. */
 export function PageTransition() {
   const pathname = usePathname()
   const router = useRouter()
@@ -15,7 +16,9 @@ export function PageTransition() {
       first.current = false
       return
     }
+    if (isDashboardPath(pathname)) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (window.matchMedia('(pointer: coarse)').matches) return
     setRun((current) => current + 1)
   }, [pathname])
 
@@ -37,7 +40,7 @@ export function PageTransition() {
     return () => document.removeEventListener('click', onClick)
   }, [router])
 
-  if (!run) return null
+  if (!run || isDashboardPath(pathname)) return null
   return <div key={run} className="page-veil" aria-hidden="true" />
 }
 

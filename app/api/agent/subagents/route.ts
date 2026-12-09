@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { submissions, users } from '@/lib/db/schema'
 import { getStaffUser } from '@/lib/auth'
 import { agentDisplayLabel, roundGhs } from '@/lib/commission'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -86,7 +87,7 @@ export async function GET() {
       agents: stats,
     })
   } catch (error) {
-    console.error('Sub-agent roster failed:', error)
+    logError('Sub-agent roster failed:')
     return NextResponse.json({ error: 'Could not load your sub-agent roster.' }, { status: 500 })
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { guard } from '@/lib/authz-server'
 import { runAgentTests } from '@/lib/agent-tests'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -17,7 +18,7 @@ export async function POST() {
     const results = await runAgentTests(allowed.user)
     return NextResponse.json({ results, passed: results.filter((r) => r.pass).length, total: results.length })
   } catch (error) {
-    console.error('Agent tests failed:', error)
+    logError('Agent tests failed:')
     return NextResponse.json({ error: 'Safety checks could not complete.' }, { status: 500 })
   }
 }

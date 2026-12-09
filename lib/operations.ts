@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { settings } from '@/lib/db/schema'
+import { logError } from '@/lib/log'
 
 export type OperationsConfig = {
   /** Revision rounds included free per ticket before extras are flagged. */
@@ -82,7 +83,7 @@ export async function loadOperationsConfig(): Promise<OperationsConfig> {
     const [row] = await db.select({ operationsConfig: settings.operationsConfig }).from(settings).where(eq(settings.id, 1)).limit(1)
     return sanitizeOperationsConfig(row?.operationsConfig)
   } catch (error) {
-    console.error('Operations config load failed, using defaults:', error)
+    logError('Operations config load failed, using defaults:')
     return defaultOperationsConfig
   }
 }

@@ -3,6 +3,7 @@ import { asc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { payoutDetails, users } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -39,7 +40,7 @@ export async function GET() {
     }).from(users).orderBy(asc(users.createdAt))
   } catch (error) {
     degradedMissing = String((error as Error)?.message || error).slice(0, 300)
-    console.error('Applications query degraded (missing SQL?):', degradedMissing)
+    logError('Applications query degraded (missing SQL?):')
     const base = await db.select({
       id: users.id, name: users.name, email: users.email, role: users.role,
       status: users.status, field: users.field, createdAt: users.createdAt, profile: users.profile,

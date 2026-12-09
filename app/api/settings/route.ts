@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { settings } from '@/lib/db/schema'
 import { requireSuperAdmin } from '@/lib/auth'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -46,7 +47,7 @@ export async function PATCH(request: Request) {
     const [row] = await db.select({ commissionPercent: settings.commissionPercent }).from(settings).where(eq(settings.id, 1)).limit(1)
     return NextResponse.json({ commissionPercent: Number(row?.commissionPercent ?? 10) })
   } catch (error) {
-    console.error('Settings PATCH error:', error)
+    logError('Settings PATCH error:')
     return NextResponse.json({ error: 'Failed to save settings.' }, { status: 500 })
   }
 }

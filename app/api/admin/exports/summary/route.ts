@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { can } from '@/lib/authz'
 import { guard } from '@/lib/authz-server'
 import { EXPORT_META, EXPORT_TYPES, countExport, filtersFromRequest } from '@/lib/exports'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
       },
     })
   } catch (error) {
-    console.error('Export summary failed:', error)
+    logError('Export summary failed:')
     return NextResponse.json({ error: 'Could not count the export.' }, { status: 500 })
   }
 }

@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { deliverableFiles, submissions } from '@/lib/db/schema'
 import { isR2Configured } from '@/lib/storage/r2'
 import { loadOperationsConfig } from '@/lib/operations'
+import { logError } from '@/lib/log'
 
 /**
  * Storage health summary for the owner Setup checklist: bytes used vs the
@@ -81,7 +82,7 @@ export async function getStorageHealth(): Promise<StorageHealth> {
       usedBytes = await usedBytesSupabase()
     }
   } catch (error) {
-    console.error('Storage usage probe failed:', error)
+    logError('Storage usage probe failed:')
     return { mode, limitGb, usedBytes: 0, deliverablesBytes: 0, pct: null, level: 'unknown', dueCount: 0, largest: [], truncated }
   }
 
@@ -104,7 +105,7 @@ export async function getStorageHealth(): Promise<StorageHealth> {
     dueCount = Number(dueRows[0]?.n ?? 0)
     largest = bigRows.map((r) => ({ ticketId: r.ticketId, sizeBytes: Number(r.size || 0) }))
   } catch (error) {
-    console.error('Deliverables health probe failed (SQL §24 applied?):', error)
+    logError('Deliverables health probe failed (SQL §24 applied?):')
   }
 
   const pct = limitGb > 0 ? Math.round((usedBytes / (limitGb * GB)) * 1000) / 10 : null

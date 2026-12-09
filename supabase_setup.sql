@@ -1812,3 +1812,72 @@ create index if not exists conversations_status_updated_idx
 create index if not exists paystack_payments_status_created_idx
   on public.paystack_payments (status, created_at desc);
 insert into public.schema_migrations (section) values ('29') on conflict (section) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 30 (Stage S). Secrets move to env only, AI key slots, and close the
+-- ticket-counter/default-privilege hole. Idempotent — safe to re-run.
+-- ---------------------------------------------------------------------------
+
+-- AI key health/usage. Key material never lands here: only a SHA-256
+-- fingerprint, a position in the env list, and health counters.
+create table if not exists public.ai_key_slots (
+  provider text not null,
+  fingerprint text not null,
+  position integer not null default 0,
+  enabled boolean not null default true,
+  status text not null default 'unknown',
+  cooldown_until timestamptz,
+  used_today integer not null default 0,
+  used_day date not null default current_date,
+  last_used_at timestamptz,
+  last_checked_at timestamptz,
+  last_error_code text,
+  updated_at timestamptz not null default now(),
+  primary key (provider, fingerprint),
+  constraint ai_key_slots_status_check check (status in ('healthy','rate_limited','invalid','exhausted_today','unknown'))
+);
+create index if not exists ai_key_slots_provider_position_idx
+  on public.ai_key_slots (provider, position);
+create index if not exists ai_key_slots_updated_idx
+  on public.ai_key_slots (updated_at);
+alter table public.ai_key_slots enable row level security;
+revoke all on public.ai_key_slots from anon, authenticated;
+grant select, insert, update, delete on public.ai_key_slots to postgres;
+
+-- The encrypted AI/Paystack vault is gone. Keys live only in env vars.
+drop table if exists public.agent_secrets;
+
+-- Move Telegram + VAPID secrets out of the settings row (env only).
+alter table public.settings drop column if exists telegram_bot_token;
+alter table public.settings drop column if exists telegram_chat_id;
+alter table public.settings drop column if exists vapid_public_key;
+alter table public.settings drop column if exists vapid_private_key;
+
+-- ticket_counters was never RLS-enabled but had blanket anon grants: anyone
+-- with the anon key could bump ticket numbers. Server-side only now.
+alter table public.ticket_counters enable row level security;
+revoke all on public.ticket_counters from anon, authenticated;
+
+-- Settings + people rows: read-only to staff; writes stay server-side.
+revoke all on public.users, public.settings from anon, authenticated;
+grant select on public.users, public.settings to authenticated;
+
+-- Anon has no business reading/writing tickets directly.
+revoke all on public.submissions from anon;
+
+-- Stop auto-granting every future table/sequence to the browser roles. New
+-- tables must opt in with an explicit grant + RLS policy.
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+
+insert into public.schema_migrations (section) values ('30') on conflict (section) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 31 (Stage S/T). Retention indexes so the scheduled cleanup can delete old
+-- rate-limit/log rows without full scans. Idempotent.
+-- ---------------------------------------------------------------------------
+create index if not exists auth_rate_limits_updated_idx on public.auth_rate_limits (updated_at);
+create index if not exists audit_logs_created_idx on public.audit_logs (created_at);
+create index if not exists agent_runs_created_idx on public.agent_runs (created_at);
+create index if not exists notifications_read_created_idx on public.notifications (read, created_at);
+insert into public.schema_migrations (section) values ('31') on conflict (section) do nothing;

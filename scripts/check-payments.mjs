@@ -10,7 +10,7 @@
  *    owner-only encrypted key management.
  */
 import { createHmac } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const failures = []
@@ -75,11 +75,11 @@ const initialize = read('app/api/payments/paystack/initialize/route.ts')
 check(!initialize.includes('body?.amount') && !initialize.includes('body.amount'), 'browser must never supply the amount (amount comes from the stored quote)')
 const statusRoute = read('app/api/payments/paystack/status/route.ts')
 check(!statusRoute.includes('db.update') && !statusRoute.includes('db.insert') && !statusRoute.includes('db.delete'), 'return/status endpoint must be read-only (never marks paid)')
-const keysRoute = read('app/api/admin/payments/keys/route.ts')
-check(keysRoute.includes("principal !== 'owner'"), 'key management must be owner-only')
-check(keysRoute.includes('factorRequired: true'), 'key changes must require enrolled MFA (AAL2)')
-check(paystackLib.includes('encryptSecret'), 'vault keys must be encrypted at rest (AES-GCM)')
-check(paystackLib.includes('PAYSTACK_SECRET_KEY'), 'env override must be supported (env wins over vault)')
+check(!paystackLib.includes('agentSecrets'), 'Paystack keys must not be stored in the database')
+check(!paystackLib.includes('encryptSecret') && !paystackLib.includes('decryptSecret'), 'Paystack must not use the removed key vault')
+check(paystackLib.includes('PAYSTACK_SECRET_KEY'), 'Paystack secret key must come from env')
+check(paystackLib.includes('PAYSTACK_WEBHOOK_SECRET'), 'Paystack webhook secret must come from env')
+check(!existsSync(join(process.cwd(), 'app/api/admin/payments/keys/route.ts')), 'Paystack key-editing route must be removed')
 check(read('lib/supabase/middleware.ts').includes("'/api/admin'") , 'middleware sanity (protected list still present)')
 const paymentsSql = read('supabase_setup.sql')
 check(paymentsSql.includes('create table if not exists public.paystack_payments'), 'SQL missing paystack_payments table')
@@ -90,4 +90,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`)
   process.exit(1)
 }
-console.log('Payment checks passed: signature schemes (valid/tampered/stale/rotation), subunit + deposit/refund maths, idempotent recording, read-only return path, encrypted owner key vault.')
+console.log('Payment checks passed: signature schemes (valid/tampered/stale/rotation), subunit + deposit/refund maths, idempotent recording, read-only return path, env-only keys.')

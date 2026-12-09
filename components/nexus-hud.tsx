@@ -26,7 +26,9 @@ export function NexusHud() {
 
   useEffect(() => {
     setTime(ghanaTime())
-    const timer = window.setInterval(() => setTime(ghanaTime()), 1000)
+    // The HUD only shows hours and minutes; tick every 20s instead of every
+    // second to keep an idle page quiet. This is local UI only, no requests.
+    const timer = window.setInterval(() => setTime(ghanaTime()), 20_000)
     return () => window.clearInterval(timer)
   }, [])
 

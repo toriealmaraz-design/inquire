@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -32,7 +33,7 @@ export async function GET() {
       conversations: conversations.rows,
     })
   } catch (error) {
-    console.error('Inbox counts failed:', error)
+    logError('Inbox counts failed:')
     return NextResponse.json({ error: 'Could not load inbox counts.' }, { status: 500 })
   }
 }

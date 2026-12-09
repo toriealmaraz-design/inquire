@@ -7,6 +7,7 @@ import { settings, submissions, uploads } from '@/lib/db/schema'
 import { deleteStoredObjects, isR2Configured, listExpiredR2Keys, storageKeyFromUrl } from '@/lib/storage/r2'
 import { loadOperationsConfig } from '@/lib/operations'
 import { runDeliverableCleanup } from '@/lib/storage/cleanup'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -40,14 +41,32 @@ export async function GET(request: Request) {
       returning id`)
     anonymized = (result.rows as unknown[]).length
   } catch (error) {
-    console.error('Retention anonymize failed:', error)
+    logError('Retention anonymize failed:')
   }
 
   let deliverables = { expired: 0, abandoned: 0, failed: 0 }
   try {
     deliverables = await runDeliverableCleanup()
   } catch (error) {
-    console.error('Deliverable cleanup failed:', error)
+    logError('Deliverable cleanup failed:')
+  }
+
+  // Retention for operational logs: keep rate limits short, audits long
+  // enough for investigations, and agent run logs bounded. Idempotent.
+  let purged = { rateLimits: 0, auditLogs: 0, agentRuns: 0, notifications: 0 }
+  try {
+    const rate = await db.execute(sql`delete from public.auth_rate_limits where updated_at < now() - interval '7 days' returning key`)
+    const audit = await db.execute(sql`delete from public.audit_logs where created_at < now() - interval '365 days' returning id`)
+    const runs = await db.execute(sql`delete from public.agent_runs where created_at < now() - interval '180 days' returning id`)
+    const notes = await db.execute(sql`delete from public.notifications where read = true and created_at < now() - interval '90 days' returning id`)
+    purged = {
+      rateLimits: (rate.rows as unknown[]).length,
+      auditLogs: (audit.rows as unknown[]).length,
+      agentRuns: (runs.rows as unknown[]).length,
+      notifications: (notes.rows as unknown[]).length,
+    }
+  } catch (error) {
+    logError('Retention purge failed:')
   }
 
   if (isR2Configured()) {
@@ -55,7 +74,7 @@ export async function GET(request: Request) {
       const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
       // Only brief/chat attachments expire. site-assets holds the logo/favicon and must persist.
       const keys = await listExpiredR2Keys('uploads', cutoff)
-      if (!keys.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized, deliverables, mode: 'r2' })
+      if (!keys.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized, deliverables, purged, mode: 'r2' })
       await deleteStoredObjects(keys)
       const gone = new Set(keys)
 
@@ -78,9 +97,9 @@ export async function GET(request: Request) {
           await db.update(submissions).set({ fileUrls: kept.length ? kept.join(',') : 'expired' }).where(eq(submissions.id, row.id))
         }
       }
-      return NextResponse.json({ deleted: keys.length, retentionDays: days, anonymized, deliverables, mode: 'r2' })
+      return NextResponse.json({ deleted: keys.length, retentionDays: days, anonymized, deliverables, purged, mode: 'r2' })
     } catch (error) {
-      console.error('R2 cleanup failed:', error)
+      logError('R2 cleanup failed:')
       return NextResponse.json({ error: 'R2 cleanup failed.' }, { status: 500 })
     }
   }
@@ -89,12 +108,12 @@ export async function GET(request: Request) {
     sql`select name from storage.objects where bucket_id = 'uploads' and created_at < now() - make_interval(days => ${days}) limit 500`
   )
   const names = (expired.rows as { name: string }[]).map((r) => r.name)
-  if (!names.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized, deliverables })
+  if (!names.length) return NextResponse.json({ deleted: 0, retentionDays: days, anonymized, deliverables, purged })
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
   const { data, error } = await supabase.storage.from('uploads').remove(names)
   if (error) {
-    console.error('Cleanup failed:', error.message)
+    logError('Cleanup failed:')
     return apiError(500, 'Cleanup failed. Please check the server logs.', { label: 'cron.cleanup', cause: error })
   }
   const removed = (data ?? []).map((o) => o.name)
@@ -106,5 +125,5 @@ export async function GET(request: Request) {
     await db.update(submissions).set({ fileUrls: 'expired' }).where(or(...briefEnds))
   }
 
-  return NextResponse.json({ deleted: removed.length, retentionDays: days, anonymized, deliverables })
+  return NextResponse.json({ deleted: removed.length, retentionDays: days, anonymized, deliverables, purged })
 }

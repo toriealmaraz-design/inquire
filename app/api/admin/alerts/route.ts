@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
 import { alertLevel, hoursUntil } from '@/lib/deadlines'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -43,7 +44,7 @@ export async function GET() {
       rows,
     })
   } catch (error) {
-    console.error('Alerts load failed:', error)
+    logError('Alerts load failed:')
     return NextResponse.json({ error: 'Could not load deadline alerts.' }, { status: 500 })
   }
 }

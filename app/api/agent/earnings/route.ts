@@ -5,6 +5,7 @@ import { referralClicks, settings, submissions } from '@/lib/db/schema'
 import { ensureReferralCode, getStaffUser } from '@/lib/auth'
 import { briefTitle } from '@/lib/fields'
 import { commissionStage, isPaidReferral, roundGhs } from '@/lib/commission'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -110,7 +111,7 @@ export async function GET() {
       items,
     })
   } catch (error) {
-    console.error('Earnings error:', error)
+    logError('Earnings error:')
     return NextResponse.json({ error: 'Could not load earnings.' }, { status: 500 })
   }
 }

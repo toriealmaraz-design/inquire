@@ -5,6 +5,7 @@ import { capabilities, policyVersions, roleCapabilities, roles, userRoleAssignme
 import { guard, type Guarded } from '@/lib/authz-server'
 import { hasGranular, loadEffectivePermissions } from '@/lib/authz-db'
 import { createClient } from '@/lib/supabase/server'
+import { logError } from '@/lib/log'
 
 /**
  * Stage 2 role-editor backend: owner-only gate (plus the granular
@@ -150,7 +151,7 @@ export async function recordPolicyVersion(reason: string, actorId: number): Prom
     const [row] = await db.insert(policyVersions).values({ snapshot, reason, createdBy: actorId }).returning({ id: policyVersions.id })
     return row?.id ?? null
   } catch (error) {
-    console.error('Policy version capture failed:', error)
+    logError('Policy version capture failed:')
     return null
   }
 }

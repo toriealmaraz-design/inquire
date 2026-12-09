@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { runIntakeAgent, type IntakeMessage } from '@/lib/agents/intake'
 import { clientIp } from '@/lib/audit'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
     }
     return outcome.response
   } catch (error) {
-    console.error('Intake agent failed:', error)
+    logError('Intake agent failed:')
     return NextResponse.json({ error: 'agent_unavailable' }, { status: 503 })
   }
 }

@@ -6,6 +6,7 @@ import { requireSuperAdmin } from '@/lib/auth'
 import { clientIp } from '@/lib/audit'
 import { recordMiss } from '@/lib/nexa-retrieval'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -39,7 +40,7 @@ export async function GET() {
     return NextResponse.json(rows)
   } catch (error) {
     // Allows the settings screen to keep working before the §25 N slice.
-    console.error('Pending miss load failed; falling back to all misses:', error)
+    logError('Pending miss load failed; falling back to all misses:')
     const rows = await db.select().from(chatbotMisses).orderBy(desc(chatbotMisses.hits), desc(chatbotMisses.lastAt)).limit(25)
     return NextResponse.json(rows)
   }

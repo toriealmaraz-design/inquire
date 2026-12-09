@@ -5,6 +5,7 @@ import { loadAgentConfig, logRun, makeGatewayModel, type ServedRef } from '@/lib
 import { isGroundedAnswer, suggestedReplyForIntent } from '@/lib/nexa-core'
 import { recordMiss, searchKnowledgeBase } from '@/lib/nexa-retrieval'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
           }
         }
       } catch (modelError) {
-        console.error('Nexa grounded answer failed:', modelError)
+        logError('Nexa grounded answer failed:')
       }
 
       if (confidence >= VERBATIM_FALLBACK_CONFIDENCE) {
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ answer: null, source: 'none', confidence, intent: search.intent })
   } catch (error) {
-    console.error('Chatbot answer failed:', error)
+    logError('Chatbot answer failed:')
     return NextResponse.json({ answer: null, source: 'error', confidence: 0 })
   }
 }

@@ -25,6 +25,7 @@ import { verifyTurnstile } from '@/lib/turnstile'
 import { apiError, busyError } from '@/lib/api-errors'
 import { normalizeContact } from '@/lib/email-normalize'
 import { actorKeyFor, idempotencyKeyFrom, runIdempotent } from '@/lib/idempotency'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -215,11 +216,11 @@ export async function GET() {
       || (error as { code?: string })?.code
     const errMsg = String((error as { cause?: { message?: string } })?.cause?.message || (error as Error)?.message || '')
     if (errCode !== '42703' && !/does not exist/.test(errMsg)) {
-      console.error('Submissions fetch failed:', error)
+      logError('Submissions fetch failed:')
       return NextResponse.json({ error: 'Could not load submissions.' }, { status: 500 })
     }
     const missing = errMsg.match(/column (?:[\w.]+\.)?(\w+) does not exist/)?.[1] || 'unknown column'
-    console.error(`Submissions degraded mode (missing column ${missing}):`, error)
+    logError('Submissions degraded mode (missing schema column)')
     try {
       const coreRows = await db
         .select({
@@ -261,7 +262,7 @@ export async function GET() {
       }))
       return NextResponse.json(rows)
     } catch (fallbackError) {
-      console.error('Submissions degraded fallback failed:', fallbackError)
+      logError('Submissions degraded fallback failed:')
       return NextResponse.json({ error: 'Could not load submissions.' }, { status: 500 })
     }
   }
@@ -371,7 +372,7 @@ async function createBrief(request: Request) {
           .where(eq(submissions.id, created.id))
       }
     } catch (error) {
-      console.error('Integrity flag failed:', error)
+      logError('Integrity flag failed:')
     }
 
     // Tell the super admin + admins of this field, and the referring agent
@@ -404,12 +405,12 @@ async function createBrief(request: Request) {
           : Promise.resolve(0),
       ])
     } catch (error) {
-      console.error('Brief notification failed:', error)
+      logError('Brief notification failed:')
     }
 
     // Triage suggestion runs after the response (best-effort; admin decides).
     after(async () => {
-      try { await runTriageSuggestion(created.id) } catch (error) { console.error('Triage run failed:', error) }
+      try { await runTriageSuggestion(created.id) } catch (error) { logError('Triage run failed:') }
     })
 
     return NextResponse.json({ ticketId: created.ticketId }, { status: 201 })
@@ -690,7 +691,7 @@ export async function PATCH(request: Request) {
       sendPush(
         { userIds: [agent.id] },
         { title: `New assignment: ${briefTitle(existing)}`, body: `${existing.ticketId} · price GHS ${price.toFixed(2)} · your commission GHS ${commission.toFixed(2)}`, url: '/agent/dashboard' }
-      ).catch((e) => console.error('Assign push failed:', e))
+      ).catch((e) => logError('Assign push failed:'))
       await audit({ actor: user, action: 'ticket.assign', entity: 'submission', entityId: id, detail: { assignedTo: agent.id, price }, request })
 
       return NextResponse.json({ ...updated, assigneeName: agent.name })
@@ -728,7 +729,7 @@ export async function PATCH(request: Request) {
       sendPush(
         { userIds: notify },
         { title: `Commission earned on ${existing.ticketId}`, body: `GHS ${Number(existing.commissionGhs).toFixed(2)} is now in your earnings.`, url: '/agent/dashboard' }
-      ).catch((e) => console.error('Paid push failed:', e))
+      ).catch((e) => logError('Paid push failed:'))
       await audit({ actor: user, action: 'ticket.paid', entity: 'submission', entityId: id, detail: { priceGhs: existing.priceGhs }, request })
 
       return NextResponse.json(updated)
@@ -736,7 +737,7 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ error: 'Unknown action.' }, { status: 400 })
   } catch (error) {
-    console.error('Submission update failed:', error)
+    logError('Submission update failed:')
     return NextResponse.json({ error: 'Could not update the brief.' }, { status: 500 })
   }
 }

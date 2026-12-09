@@ -2,13 +2,13 @@ import { createGoogle } from '@ai-sdk/google'
 import { createGroq } from '@ai-sdk/groq'
 import { createMistral } from '@ai-sdk/mistral'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import { generateText, wrapLanguageModel, type LanguageModel } from 'ai'
-import { AGENT_MODEL_CHAINS, allCatalogModelIds, isFreeModel, parseModelId, providerInfo, type AiProviderId } from '@/lib/ai/catalog'
-import { getProviderKeys, hasAnyProviderKey } from '@/lib/ai/vault'
+import { wrapLanguageModel, type LanguageModel } from 'ai'
+import { AGENT_MODEL_CHAINS, allCatalogModelIds, isFreeModel, parseModelId, type AiProviderId } from '@/lib/ai/catalog'
+import { fingerprintOf, getProviderKeys, hasAnyProviderKey, recordSlotFailure, recordSlotSuccess } from '@/lib/ai/keys'
 
 export { hasAnyProviderKey }
 
-type Candidate = { modelId: string; provider: AiProviderId; model: LanguageModel }
+type Candidate = { modelId: string; provider: AiProviderId; apiKey: string; model: LanguageModel }
 
 /** Structural view of a v4 model for failover dispatch (params typed by the middleware). */
 type FallbackModel = {
@@ -46,7 +46,8 @@ const MAX_CANDIDATES = 6
  * Ordered failover candidates: the configured free model first, then the
  * agent's chain, then any other catalogued model whose provider has a key.
  * Extra keys for a provider are appended after first-key candidates for
- * every model, so one rate-limited key never blocks the run.
+ * every model, so one rate-limited key never blocks the run. Disabled and
+ * cooling-down keys are excluded by the key layer before we get here.
  */
 async function buildCandidates(agentId: string | undefined, configuredModel: string): Promise<Candidate[]> {
   const orderedIds: string[] = []
@@ -66,10 +67,11 @@ async function buildCandidates(agentId: string | undefined, configuredModel: str
   const addCandidate = (fullId: string, apiKey: string) => {
     const parsed = parseModelId(fullId)
     if (!parsed) return
-    const dedupe = `${fullId}::${apiKey.slice(-4)}:${apiKey.length}`
+    // Fingerprint (not the key or its last digits) keeps this dedupe set safe.
+    const dedupe = `${fullId}::${fingerprintOf(apiKey)}`
     if (seen.has(dedupe)) return
     seen.add(dedupe)
-    candidates.push({ modelId: fullId, provider: parsed.provider, model: createProviderModel(parsed.provider, parsed.model, apiKey) })
+    candidates.push({ modelId: fullId, provider: parsed.provider, apiKey, model: createProviderModel(parsed.provider, parsed.model, apiKey) })
   }
 
   // Pass 1: first key per model, in preference order.
@@ -96,12 +98,21 @@ async function buildCandidates(agentId: string | undefined, configuredModel: str
 
 export type ServedRef = { current: string }
 
+async function noteFailure(candidate: Candidate, error: unknown) {
+  await recordSlotFailure(candidate.provider, candidate.apiKey, error).catch(() => {})
+}
+
+async function noteSuccess(candidate: Candidate) {
+  await recordSlotSuccess(candidate.provider, candidate.apiKey).catch(() => {})
+}
+
 /**
  * Resolve a wrapped model with cross-provider/key failover. Returns null
  * when no free model has a configured key (callers report `no_key`).
  * Non-free configured models are skipped in favour of the free chain.
  * `servedRef.current` is updated to the full model id that actually
- * answered, for run logging.
+ * answered, for run logging. Each attempt records key health so minute
+ * long outages do not keep hammering an exhausted slot.
  */
 export async function makeGatewayModel(
   modelId: string,
@@ -124,8 +135,10 @@ export async function makeGatewayModel(
         try {
           const result = await doGenerate()
           noteServed(primary)
+          await noteSuccess(primary)
           return result
         } catch (error) {
+          await noteFailure(primary, error)
           let lastError = error
           for (const fallback of fallbacks) {
             try {
@@ -133,8 +146,10 @@ export async function makeGatewayModel(
               if (!doGenerate) continue
               const result = await doGenerate(params as never)
               noteServed(fallback)
+              await noteSuccess(fallback)
               return result as Awaited<ReturnType<typeof doGenerate>>
             } catch (nextError) {
+              await noteFailure(fallback, nextError)
               lastError = nextError
             }
           }
@@ -145,8 +160,10 @@ export async function makeGatewayModel(
         try {
           const result = await doStream()
           noteServed(primary)
+          await noteSuccess(primary)
           return result
         } catch (error) {
+          await noteFailure(primary, error)
           let lastError = error
           for (const fallback of fallbacks) {
             try {
@@ -154,8 +171,10 @@ export async function makeGatewayModel(
               if (!doStream) continue
               const result = await doStream(params as never)
               noteServed(fallback)
+              await noteSuccess(fallback)
               return result as Awaited<ReturnType<typeof doStream>>
             } catch (nextError) {
+              await noteFailure(fallback, nextError)
               lastError = nextError
             }
           }
@@ -164,25 +183,4 @@ export async function makeGatewayModel(
       },
     },
   })
-}
-
-/** Tiny live check for the Agents panel “Test key” button. Never echoes key material. */
-export async function testProviderKey(provider: AiProviderId, apiKey: string): Promise<{ ok: boolean; error?: string }> {
-  const info = providerInfo(provider)
-  if (!info) return { ok: false, error: 'Unknown provider.' }
-  try {
-    const model = createProviderModel(provider, info.defaultModel, apiKey)
-    await generateText({
-      model,
-      prompt: 'Reply with OK.',
-      maxOutputTokens: 5,
-      temperature: 0,
-      abortSignal: AbortSignal.timeout(12_000),
-    })
-    return { ok: true }
-  } catch (error) {
-    const status = (error as { statusCode?: number; status?: number })?.statusCode ?? (error as { status?: number })?.status
-    const message = String((error as Error)?.message || 'Request failed').slice(0, 240)
-    return { ok: false, error: status ? `${status}: ${message}` : message }
-  }
 }

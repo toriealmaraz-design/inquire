@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
 import { CHAT_ROLES, getStaffUser } from '@/lib/auth'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, upline: code })
   } catch (error) {
-    console.error('Upline binding failed:', error)
+    logError('Upline binding failed:')
     return NextResponse.json({ error: 'Could not link this invite code.' }, { status: 500 })
   }
 }

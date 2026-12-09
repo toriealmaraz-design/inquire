@@ -3,6 +3,7 @@ import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { csvDownload, csvText, reportRange } from '@/lib/report-range'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ from, to, monthly: monthly.rows, clients: clients.rows })
   } catch (error) {
-    console.error('Clients insight report failed:', error)
+    logError('Clients insight report failed:')
     return NextResponse.json({ error: 'Could not build the client insight report.' }, { status: 500 })
   }
 }

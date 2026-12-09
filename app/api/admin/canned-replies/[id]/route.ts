@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { cannedReplies } from '@/lib/db/schema'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -37,7 +38,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     await audit({ actor: user, action: 'canned_reply.update', entity: 'canned_reply', entityId: id, detail: { title: row.title }, request })
     return NextResponse.json(row)
   } catch (error) {
-    console.error('Canned reply update failed:', error)
+    logError('Canned reply update failed:')
     return NextResponse.json({ error: 'Could not update the template.' }, { status: 500 })
   }
 }
@@ -55,7 +56,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     await audit({ actor: user, action: 'canned_reply.delete', entity: 'canned_reply', entityId: id, detail: { title: row.title }, request })
     return NextResponse.json({ ok: true })
   } catch (error) {
-    console.error('Canned reply delete failed:', error)
+    logError('Canned reply delete failed:')
     return NextResponse.json({ error: 'Could not delete the template.' }, { status: 500 })
   }
 }

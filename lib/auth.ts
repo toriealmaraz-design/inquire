@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { and, eq, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
+import { logError } from '@/lib/log'
 
 // Secret email that auto-becomes super_admin
 const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL
@@ -85,7 +86,7 @@ export async function getUserOrThrow(): Promise<AppUser | null> {
   try {
     return await loadAppUser(user)
   } catch (error) {
-    console.error('Account lookup failed (check DATABASE_URL):', error)
+    logError('Account lookup failed (check DATABASE_URL):')
     throw new AccountLookupError('account_lookup_failed')
   }
 }
@@ -137,7 +138,7 @@ export async function getUser(): Promise<AppUser | null> {
     if (!user?.email) return null
     return await loadAppUser(user)
   } catch (error) {
-    console.error('getUser error:', error)
+    logError('getUser error:')
     return null
   }
 }
@@ -155,7 +156,7 @@ async function notifySignup(u: { id: number; name: string; email: string }) {
     const admins = await db.select({ id: users.id }).from(users).where(eq(users.role, 'super_admin'))
     await sendPush({ userIds: admins.map((a) => a.id) }, { title: 'New signup waiting for approval', body: `${u.name} (${u.email})`, url: '/dashboard', tag: `signup-${u.id}` })
   } catch (error) {
-    console.error('Signup push failed:', error)
+    logError('Signup push failed:')
   }
 }
 

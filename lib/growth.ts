@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { growthEvents } from '@/lib/db/schema'
 import { sanitizeGrowthEvent, type GrowthEventInput } from '@/lib/growth-core'
+import { logError } from '@/lib/log'
 
 /**
  * Best-effort first-party growth event recording (Stage G). Never throws:
@@ -23,7 +24,7 @@ export async function recordGrowthEvent(input: GrowthEventInput) {
     })
     return true
   } catch (error) {
-    console.error('Growth event record failed:', error)
+    logError('Growth event record failed:')
     return false
   }
 }

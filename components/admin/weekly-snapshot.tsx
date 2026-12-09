@@ -6,7 +6,8 @@ import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 const glass = 'border border-white/15 bg-white/[0.075] shadow-2xl shadow-black/20 backdrop-blur-2xl'
 const DAY = 86_400_000
-const MONO = { fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" } as const
+// System monospace stack: no third-party font request, no layout shift.
+const MONO = { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" } as const
 
 function ghs(n: number) {
   return `GHS ${Math.round(n).toLocaleString('en-GB')}`

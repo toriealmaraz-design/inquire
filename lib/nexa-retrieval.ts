@@ -14,6 +14,7 @@ import {
   type NexaIntent,
   type RankedReply,
 } from '@/lib/nexa-core'
+import { logError } from '@/lib/log'
 
 export type KnowledgeSearch = {
   /** Original intent/entities are computed before redaction; text stored or sent onwards is redacted. */
@@ -34,7 +35,7 @@ async function loadAllReplies(): Promise<BotReply[]> {
       .orderBy(asc(chatbotReplies.sort), asc(chatbotReplies.id))
       .limit(200)
   } catch (error) {
-    console.error('Nexa knowledge-base load failed:', error)
+    logError('Nexa knowledge-base load failed:')
     return []
   }
 }
@@ -93,7 +94,7 @@ export async function searchKnowledgeBase(input: string, limit = 5): Promise<Kno
       hits = rankReplies(question, replies, limit, { externalScores: scores, intent, entities })
     }
   } catch (error) {
-    console.error('Nexa Postgres retrieval failed; falling back to in-memory ranking:', error)
+    logError('Nexa Postgres retrieval failed; falling back to in-memory ranking:')
   }
 
   if (!hits.length || hits[0].confidence < 0.34) {
@@ -131,7 +132,7 @@ export async function recordMiss(input: string) {
   } catch (error) {
     // Pre-§25 deployments do not have normalized_key/status yet. Preserve the
     // old exact-question behaviour instead of losing the learning signal.
-    console.error('Stage N miss upsert failed; trying legacy miss log:', error)
+    logError('Stage N miss upsert failed; trying legacy miss log:')
     try {
       const [row] = await db
         .insert(chatbotMisses)
@@ -140,7 +141,7 @@ export async function recordMiss(input: string) {
         .returning({ id: chatbotMisses.id })
       return row || null
     } catch (legacyError) {
-      console.error('Miss log failed:', legacyError)
+      logError('Miss log failed:')
       return null
     }
   }
@@ -161,7 +162,7 @@ export async function recordFeedback(input: {
     await db.insert(chatbotFeedback).values({ question, answer, rating: input.rating, confidence })
     return true
   } catch (error) {
-    console.error('Nexa feedback insert failed:', error)
+    logError('Nexa feedback insert failed:')
     return false
   }
 }

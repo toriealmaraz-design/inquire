@@ -5,6 +5,7 @@ import { morningDigests } from '@/lib/db/schema'
 import { sendEmail, emailConfigured } from '@/lib/email'
 import { loadNotificationConfig } from '@/lib/notifications'
 import { agentAvailability, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type ServedRef } from '@/lib/agents/shared'
+import { logError } from '@/lib/log'
 
 type DigestTicket = {
   ticket_id: string
@@ -122,7 +123,7 @@ export async function runMorningDigest(opts?: { userId?: number | null }) {
         })
       }
     } catch (error) {
-      console.error('Digest delivery failed:', error)
+      logError('Digest delivery failed:')
     }
 
     const usage = (result as { usage?: { inputTokens?: number; outputTokens?: number } }).usage
@@ -141,7 +142,7 @@ export async function runMorningDigest(opts?: { userId?: number | null }) {
 
     return { ok: true as const, digestDate, content, stats, delivered }
   } catch (error) {
-    console.error('Morning digest failed:', error)
+    logError('Morning digest failed:')
     await logRun({
       agent: 'digest',
       userId: opts?.userId ?? null,

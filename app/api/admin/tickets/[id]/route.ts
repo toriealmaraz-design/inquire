@@ -15,6 +15,7 @@ import { loadOperationsConfig } from '@/lib/operations'
 import { detectSelfReferral } from '@/lib/self-referral'
 import { notifyIfPref } from '@/lib/notify'
 import { createHash } from 'node:crypto'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -91,7 +92,7 @@ async function loadTicket(id: number): Promise<{ ticket: LoadedTicket | null; de
     const msg = String((error as { cause?: { message?: string } })?.cause?.message || (error as Error)?.message || '')
     if (code !== '42703' && !/does not exist/.test(msg)) throw error
     const missing = msg.match(/column (?:[\w.]+\.)?(\w+) does not exist/)?.[1] || 'unknown column'
-    console.error(`Ticket detail degraded (missing column ${missing}):`, error)
+    logError('Ticket detail degraded (missing schema column)')
     const [row] = await db.select({
       id: submissions.id,
       ticketId: submissions.ticketId,
@@ -184,7 +185,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const clientCode = `CL-${createHash('md5').update(contactKey).digest('hex').slice(0, 8).toUpperCase()}`
     return NextResponse.json({ ticket: { ...ticket, ...deadlineLabels(ticket.dueAt) }, notes, events, payments: paymentRows, files, assignable, clientCode, revisionRoundsIncluded: operations.revisionRoundsIncluded, ...(degraded ? { degraded } : {}) })
   } catch (error) {
-    console.error('Ticket detail failed:', error)
+    logError('Ticket detail failed:')
     return NextResponse.json({ error: 'Could not load this ticket.' }, { status: 500 })
   }
 }
@@ -394,7 +395,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     await audit({ actor: user, action: 'ticket.update', entity: 'submission', entityId: id, detail: { changes }, request })
     return NextResponse.json({ ok: true, ticket: updated })
   } catch (error) {
-    console.error('Ticket update failed:', error)
+    logError('Ticket update failed:')
     return NextResponse.json({ error: 'Could not update this ticket.' }, { status: 500 })
   }
 }

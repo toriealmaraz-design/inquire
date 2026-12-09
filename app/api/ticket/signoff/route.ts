@@ -5,6 +5,7 @@ import { deliverableFiles, submissions } from '@/lib/db/schema'
 import { loadOperationsConfig } from '@/lib/operations'
 import { stripContactInfo } from '@/lib/deliverables'
 import { normTicket, TICKET_RE } from '@/lib/fields'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -105,12 +106,12 @@ export async function POST(request: Request) {
         .set({ deleteAfter, updatedAt: new Date() })
         .where(eq(deliverableFiles.submissionId, row.id))
     } catch (error) {
-      console.error('Deliverable retention update failed:', error)
+      logError('Deliverable retention update failed:')
     }
 
     return NextResponse.json({ ok: true, action, ticketId: row.ticketId, revisionCount: revisions, commissionStatus: 'AVAILABLE', clientSignoffAt })
   } catch (error) {
-    console.error('Ticket sign-off failed:', error)
+    logError('Ticket sign-off failed:')
     return NextResponse.json({ error: 'Could not update this ticket. Please try again.' }, { status: 500 })
   }
 }

@@ -3,6 +3,7 @@ import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { csvDownload, csvText, reportRange } from '@/lib/report-range'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ from, to, tickets: tickets.rows, byLane: lanes.rows, bySpecialist: specialists.rows })
   } catch (error) {
-    console.error('Margin report failed:', error)
+    logError('Margin report failed:')
     return NextResponse.json({ error: 'Could not build the margin report.' }, { status: 500 })
   }
 }

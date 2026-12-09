@@ -7,6 +7,7 @@ import { computeQuote, loadPricingConfig } from '@/lib/quote'
 import { detectIntegrityIssue } from '@/lib/integrity'
 import { DEFAULT_CANNED_REPLIES, fillCanned } from '@/lib/canned'
 import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type ServedRef } from '@/lib/agents/shared'
+import { logError } from '@/lib/log'
 
 export function clientCodeFor(contact: string | null | undefined, id: number): string {
   const key = contact?.trim() ? contact.trim() : `unknown-${id}`
@@ -201,7 +202,7 @@ export async function runTriageSuggestion(submissionId: number, opts?: { actorUs
 
     return { ok: true as const, suggestionId, payload }
   } catch (error) {
-    console.error('Triage agent failed:', error)
+    logError('Triage agent failed:')
     await logRun({
       agent: 'triage',
       userId: opts?.actorUserId ?? null,

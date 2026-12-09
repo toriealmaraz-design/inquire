@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { submissions } from '@/lib/db/schema'
 import type { AppUser } from '@/lib/auth'
 import { agentAvailability, frameData, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type ServedRef } from '@/lib/agents/shared'
+import { logError } from '@/lib/log'
 
 /**
  * Specialist helper: summarises one ticket's brief into a requirements
@@ -99,7 +100,7 @@ export async function runBriefSummary(input: { submissionId: number; user: AppUs
 
     return { ok: true as const, text }
   } catch (error) {
-    console.error('Brief summary failed:', error)
+    logError('Brief summary failed:')
     await logRun({
       agent: 'helper',
       userId: input.user.id,

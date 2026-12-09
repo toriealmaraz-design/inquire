@@ -6,6 +6,7 @@ import { deliverableFiles, submissions } from '@/lib/db/schema'
 import { normTicket, TICKET_RE } from '@/lib/fields'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { createDownloadUrl } from '@/lib/storage/r2'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -79,7 +80,7 @@ async function handlePost(request: Request) {
     const url = await createDownloadUrl(file.storageKey, 900)
     return NextResponse.json({ url, expiresIn: 900, name: file.originalName })
   } catch (error) {
-    console.error('Client deliverable download failed:', error)
+    logError('Client deliverable download failed:')
     return apiError(500, 'Could not create a download link. Please try again.', { label: 'ticket.download', cause: error })
   }
 }
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
   try {
     return await handlePost(request)
   } catch (error) {
-    console.error('Client deliverable download failed:', error)
+    logError('Client deliverable download failed:')
     return NextResponse.json({ error: 'Could not process that download.' }, { status: 500 })
   }
 }

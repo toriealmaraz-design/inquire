@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { submissions, ticketRatings } from '@/lib/db/schema'
 import { getStaffUser } from '@/lib/auth'
 import { roundGhs } from '@/lib/commission'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -57,7 +58,7 @@ export async function GET() {
       ratingsCount: ratingRows.length,
     })
   } catch (error) {
-    console.error('Worker tickets failed:', error)
+    logError('Worker tickets failed:')
     return NextResponse.json({ error: 'Could not load your tickets.' }, { status: 500 })
   }
 }

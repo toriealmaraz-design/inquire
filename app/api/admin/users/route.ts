@@ -9,6 +9,7 @@ import { isField, fieldLabel } from '@/lib/fields'
 import { sendPush } from '@/lib/push'
 import { sendEmail } from '@/lib/email'
 import { isModeStatus, recomputeAccess } from '@/lib/modes'
+import { logError } from '@/lib/log'
 
 const ROLE_LABEL: Record<string, string> = {
   super_admin: 'Super Admin',
@@ -176,7 +177,7 @@ export async function PATCH(request: Request) {
       })
     }
   } catch (error) {
-    console.error('Account notification failed:', error)
+    logError('Account notification failed:')
   }
 
   return NextResponse.json(updated)

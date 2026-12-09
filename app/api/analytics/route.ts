@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -93,7 +94,7 @@ export async function GET() {
       misses,
     })
   } catch (error) {
-    console.error('Analytics failed:', error)
+    logError('Analytics failed:')
     return NextResponse.json({ error: 'Could not load analytics.' }, { status: 500 })
   }
 }

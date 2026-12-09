@@ -8,6 +8,7 @@ import { audit } from '@/lib/audit'
 import { recordTicketEvent } from '@/lib/ticket-events'
 import { createClient } from '@/lib/supabase/server'
 import { expectedImageMime, MAX_UPLOAD_BYTES, sizeLimitMessage, sniffImageType } from '@/lib/file-sniff'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -54,7 +55,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     upsert: false,
   })
   if (error) {
-    console.error('Ticket attachment upload failed:', error)
+    logError('Ticket attachment upload failed:')
     return NextResponse.json({ error: 'The file could not be uploaded.' }, { status: 500 })
   }
   const { data } = supabase.storage.from('uploads').getPublicUrl(path)

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
 import { AGENT_IDS } from '@/lib/agents/shared'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
     ])
     return NextResponse.json({ summary: summary.rows, rows: rows.rows })
   } catch (error) {
-    console.error('Agent runs load failed:', error)
+    logError('Agent runs load failed:')
     return NextResponse.json({ error: 'Could not load agent runs.' }, { status: 500 })
   }
 }

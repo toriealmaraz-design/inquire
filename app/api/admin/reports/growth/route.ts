@@ -4,6 +4,7 @@ import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { conversionPercent } from '@/lib/growth-core'
 import { csvDownload, csvText, reportRange } from '@/lib/report-range'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -50,7 +51,7 @@ async function safeRows<T>(label: string, run: () => Promise<{ rows: T[] }>): Pr
   } catch (error) {
     // Before the §25 G slice the growth_events table does not exist yet;
     // the submission side of the funnel still reports correctly.
-    console.error(`Growth ${label} query failed:`, error)
+    logError(`Growth ${label} query failed`)
     return []
   }
 }
@@ -189,7 +190,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ from, to, totals, bySource, weeks })
   } catch (error) {
-    console.error('Growth report failed:', error)
+    logError('Growth report failed:')
     return NextResponse.json({ error: 'Could not build the growth report.' }, { status: 500 })
   }
 }

@@ -4,19 +4,19 @@
  * to import the pure TS modules directly):
  *  - free-tier catalog integrity (defaults/chains are free, OpenRouter :free only)
  *  - isFreeModel refusals (paid ids, legacy gateway ids, garbage)
- *  - AES-GCM vault crypto roundtrip + wrong-key/tamper/missing-key behaviour
- *  - source wiring (failover middleware, encrypted vault, sanitize gate)
+ *  - env key pools: comma parsing, positions, aliases, fingerprints, error classing
+ *  - source wiring (failover middleware, env-only keys, masked status, no vault)
  */
-import { readFileSync } from 'node:fs'
-import { randomBytes } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const failures = []
 const check = (cond, message) => { if (!cond) failures.push(message) }
 
-const { AI_PROVIDERS, AGENT_MODEL_CHAINS, allCatalogModelIds, defaultModelFor, isFreeModel } =
+const { AI_PROVIDERS, AI_PROVIDER_IDS, AGENT_MODEL_CHAINS, allCatalogModelIds, defaultModelFor, isFreeModel } =
   await import('../lib/ai/catalog.ts')
-const { encryptSecret, decryptSecret, vaultUnlocked } = await import('../lib/ai/crypto.ts')
+const { envKeysFor, fingerprintOf, classify, KEY_POOL_IDS, ROUTABLE_POOL_IDS, keyPoolEnvName } =
+  await import('../lib/ai/key-pool.ts')
 
 // --- catalog integrity ---
 check(AI_PROVIDERS.length === 5, `expected 5 providers (Cerebras excluded: no permanent free tier), got ${AI_PROVIDERS.length}`)
@@ -69,30 +69,37 @@ const FREE_NO = [
 for (const id of FREE_YES) check(isFreeModel(id) === true, `isFreeModel should accept ${id}`)
 for (const id of FREE_NO) check(isFreeModel(id) === false, `isFreeModel should refuse ${id}`)
 
-// --- vault crypto ---
-delete process.env.AI_ENCRYPTION_KEY
-check(vaultUnlocked() === false, 'vault must report locked without AI_ENCRYPTION_KEY')
-check(encryptSecret('sk-test-1234567890') === null, 'encrypt must return null when locked (needs re-entry, no crash)')
-check(decryptSecret('v1.aa.bb.cc') === null, 'decrypt must return null when locked')
+// --- env key pools ---
+check(KEY_POOL_IDS.length === AI_PROVIDERS.length + 1, 'key pools must cover every provider plus Cerebras')
+check(KEY_POOL_IDS.includes('cerebras'), 'Cerebras must be visible in status')
+check(!ROUTABLE_POOL_IDS.includes('cerebras'), 'Cerebras must not be routed (no permanent free tier)')
+check(AI_PROVIDER_IDS.every((id) => ROUTABLE_POOL_IDS.includes(id)), 'every catalogued provider must be routable')
+for (const id of AI_PROVIDER_IDS) {
+  const envName = keyPoolEnvName(id)
+  check(/^[A-Z]+_API_KEYS$/.test(envName), `${id} env name must use the *_API_KEYS convention, got ${envName}`)
+}
 
-process.env.AI_ENCRYPTION_KEY = 'stage-test-passphrase-alpha'
-const enc1 = encryptSecret('sk-secret-value-9999')
-check(typeof enc1 === 'string' && enc1.startsWith('v1.'), 'encrypt must produce v1 payload')
-check(!String(enc1).includes('sk-secret'), 'ciphertext must not contain plaintext')
-check(decryptSecret(enc1) === 'sk-secret-value-9999', 'decrypt must roundtrip')
+delete process.env.GROQ_API_KEYS
+delete process.env.AI_KEYS_GROQ
+delete process.env.GROQ_API_KEY
+process.env.GROQ_API_KEYS = 'gsk_key_one_1234567890, gsk_key_two_1234567890 ,short,not valid key, gsk_key_one_1234567890'
+const groqKeys = envKeysFor('groq')
+check(groqKeys.length === 2, `comma list must parse 2 valid unique keys, got ${groqKeys.length}`)
+check(groqKeys[0].position === 0 && groqKeys[0].label === 'Groq #1', 'first slot must be position 0 with label Groq #1')
+check(groqKeys[1].position === 1 && groqKeys[1].label === 'Groq #2', 'second slot must be position 1 with label Groq #2')
+check(groqKeys.every((s) => /^[0-9a-f]{24}$/.test(s.fingerprint)), 'fingerprints must be 24 hex chars (never key material)')
 
-process.env.AI_ENCRYPTION_KEY = randomBytes(32).toString('base64')
-const enc2 = encryptSecret('sk-second-key-7777')
-check(decryptSecret(enc2) === 'sk-second-key-7777', 'base64 32-byte env key must roundtrip')
+process.env.AI_KEYS_GROQ = 'gsk_legacy_alias_1234567890'
+check(envKeysFor('groq').length === 3, 'legacy AI_KEYS_GROQ alias must still be read')
+delete process.env.AI_KEYS_GROQ
+delete process.env.GROQ_API_KEYS
 
-process.env.AI_ENCRYPTION_KEY = 'a-different-passphrase-entirely'
-check(decryptSecret(enc2) === null, 'wrong encryption key must fail closed (null)')
-
-process.env.AI_ENCRYPTION_KEY = 'stage-test-passphrase-alpha'
-const tampered = `${enc1.slice(0, -3)}AAA`
-check(decryptSecret(tampered) === null, 'tampered ciphertext must fail closed (null)')
-check(decryptSecret('garbage') === null, 'garbage payload must fail closed (null)')
-check(decryptSecret('') === null, 'empty payload must fail closed (null)')
+const rate = classify({ statusCode: 429, headers: { 'retry-after': '30' } })
+check(rate.outcome === 'rate_limited' && rate.cooldown === 30_000, '429 must rate-limit with retry-after cooldown')
+check(classify({ statusCode: 401 }).outcome === 'invalid', '401 must mark a key invalid')
+check(classify({ status: 403 }).outcome === 'invalid', '403 must mark a key invalid')
+check(classify(new Error('daily quota exceeded')).outcome === 'exhausted_today', 'quota errors must exhaust the day')
+check(classify(new Error('socket hang up')).outcome === 'unknown', 'network errors are temporary/unknown')
 
 // --- source wiring ---
 const read = (rel) => readFileSync(join(process.cwd(), rel), 'utf8')
@@ -100,17 +107,33 @@ const gateway = read('lib/ai/gateway.ts')
 check(gateway.includes('wrapLanguageModel'), 'gateway must wrap models with failover middleware')
 check(gateway.includes('isFreeModel(configuredModel)'), 'gateway must skip non-free configured models')
 check(gateway.includes('wrapGenerate') && gateway.includes('wrapStream'), 'failover must cover generate + stream')
-const vault = read('lib/ai/vault.ts')
-check(vault.includes('encryptSecret'), 'vault must encrypt keys at rest')
-check(vault.includes('vaultKeyName'), 'vault must namespace rows per provider')
-check(!vault.includes('value: apiKey') && !vault.includes('value: key'), 'vault must never store plaintext keys')
+check(gateway.includes('recordSlotSuccess') && gateway.includes('recordSlotFailure'), 'gateway must record key health per attempt')
+check(gateway.includes("from '@/lib/ai/keys'"), 'gateway must resolve keys through the env pool')
+check(!existsSync(join(process.cwd(), 'lib/ai/vault.ts')), 'encrypted AI vault must be removed')
+check(!existsSync(join(process.cwd(), 'lib/ai/crypto.ts')), 'AI vault crypto must be removed')
+
+const keys = read('lib/ai/keys.ts')
+check(keys.includes('ai_key_slots'), 'slot state must persist in ai_key_slots')
+check(keys.includes('on conflict (provider, fingerprint)'), 'slot writes must be idempotent per fingerprint')
+check(!keys.includes('last4') && !keys.includes('apiKey'), 'status/state must never carry key material')
+const pool = read('lib/ai/key-pool.ts')
+check(pool.includes('GEMINI_API_KEYS') && pool.includes('GROQ_API_KEYS') && pool.includes('NVIDIA_API_KEYS'), 'new *_API_KEYS env names must be wired')
+check(pool.includes('createHash') && !pool.includes('decrypt'), 'pools fingerprint keys; there is no decryption path')
+
 const shared = read('lib/agents/shared.ts')
 check(shared.includes('isFreeModel(entry.model'), 'sanitizeAgentConfig must refuse non-free models')
 check(shared.includes("isFreeModel(model)) return '0.000000'"), 'free models must estimate $0 cost')
+check(shared.includes("from '@/lib/ai/keys'"), 'agent availability must use env-only keys')
+
 const keyRoute = read('app/api/admin/agents/key/route.ts')
 check(keyRoute.includes('providerKeyStatus'), 'key route must report masked provider status')
-check(keyRoute.includes('testProviderKey'), 'key route must expose Test key')
-check(!keyRoute.includes('gateway_api_key'), 'key route must not use the legacy plaintext gateway key')
+check(keyRoute.includes('checkProviderSlots'), 'key route must expose a live status check')
+check(keyRoute.includes('setSlotEnabled'), 'key route must allow enabling/disabling a slot')
+check(!keyRoute.includes('addProviderKey') && !keyRoute.includes('removeProviderKeys'), 'key route must not add/remove keys')
+check(!keyRoute.includes('apiKey'), 'key route must never accept key material')
+const configRoute = read('app/api/admin/agents/config/route.ts')
+check(!configRoute.includes('vaultUnlocked') && !configRoute.includes('needsReentry'), 'agent config must not reference the removed vault')
+
 const copilot = read('lib/agents/copilot.ts')
 check(copilot.includes('copilotTierForUser') && copilot.includes('capCopilotTier'), 'copilot must apply tier + owner cap')
 check(copilot.includes("tier !== 'read'"), 'copilot propose_action must be tier-gated')
@@ -120,4 +143,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`)
   process.exit(1)
 }
-console.log(`AI gateway checks passed: ${AI_PROVIDERS.length} providers, ${allCatalogModelIds().length} catalogued free models, vault crypto roundtrip + fail-closed behaviour verified.`)
+console.log(`AI gateway checks passed: ${AI_PROVIDERS.length} providers, ${allCatalogModelIds().length} catalogued free models, env pool parsing/rotation and fail-closed key health verified.`)

@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { auditLogs } from '@/lib/db/schema'
 import type { AppUser } from '@/lib/auth'
+import { logError } from '@/lib/log'
 
 export type AuditInput = {
   actor?: Pick<AppUser, 'id' | 'email' | 'role'> | null
@@ -37,6 +38,6 @@ export async function audit(input: AuditInput): Promise<void> {
       userAgent: input.request?.headers.get('user-agent')?.slice(0, 300) ?? null,
     })
   } catch (error) {
-    console.error('Audit write failed:', input.action, error)
+    logError('Audit write failed:')
   }
 }

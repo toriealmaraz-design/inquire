@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { paystackPayments } from '@/lib/db/schema'
 import { getPaystackKeys, recordRefundByReference, recordVerifiedPayment, verifyTransaction } from '@/lib/paystack'
 import { verifyPaystackWebhook } from '@/lib/paystack-core'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     if (type === 'charge.success' && reference) {
       const verifiedTx = await verifyTransaction(reference)
       const result = await recordVerifiedPayment(reference, verifiedTx)
-      if (!result.ok) console.error(`Paystack charge.success not recorded for ${reference}: ${result.error}`)
+      if (!result.ok) logError('Paystack charge.success not recorded')
       return NextResponse.json({ ok: result.ok, alreadyRecorded: result.ok ? result.alreadyRecorded : undefined, reason: result.ok ? undefined : result.error })
     }
 
@@ -64,19 +65,19 @@ export async function POST(request: Request) {
       const amountMinor = Number(data.amount || 0)
       if (ref) {
         const result = await recordRefundByReference(ref, amountMinor / 100, null)
-        if (!result.ok) console.error(`Paystack refund not recorded for ${ref}: ${result.error}`)
+        if (!result.ok) logError('Paystack refund not recorded')
       }
       return NextResponse.json({ ok: true })
     }
 
     if (type === 'refund.failed') {
-      console.error('Paystack refund failed event:', JSON.stringify(data).slice(0, 300))
+      logError('Paystack refund failed event:')
       return NextResponse.json({ ok: true })
     }
 
     return NextResponse.json({ ok: true, ignored: type || 'unknown' })
   } catch (error) {
-    console.error('Paystack webhook processing failed:', error)
+    logError('Paystack webhook processing failed:')
     return NextResponse.json({ ok: false, error: 'processing_failed' }, { status: 500 })
   }
 }

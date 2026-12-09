@@ -6,6 +6,7 @@ import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { createUploadTicket, StorageInputError } from '@/lib/storage/r2'
 import { canAccessTicket, deliverableCaps, expectedFamily, loadTicketReviewFields, liveDeliverableBytes, UPLOADABLE_STATUSES } from '@/lib/deliverables'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -78,7 +79,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     )
   } catch (error) {
     if (error instanceof StorageInputError) return NextResponse.json({ error: error.message }, { status: 400 })
-    console.error('Deliverable presign failed:', error)
+    logError('Deliverable presign failed:')
     return NextResponse.json({ error: 'Could not prepare the upload.' }, { status: 500 })
   }
 

@@ -13,6 +13,7 @@ import {
   jsonChunks,
   type ExportType,
 } from '@/lib/exports'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -73,7 +74,7 @@ export async function GET(request: Request) {
       },
     })
   } catch (error) {
-    console.error('Export failed:', type, error)
+    logError('Export failed:')
     return NextResponse.json({ error: 'Could not build that export.' }, { status: 500 })
   }
 }

@@ -3,6 +3,7 @@ import { pool } from '@/lib/db'
 import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { csvDownload, csvText, reportRange } from '@/lib/report-range'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ from, to, bySource: sources.rows, byCampaign: campaigns.rows })
   } catch (error) {
-    console.error('Sources report failed:', error)
+    logError('Sources report failed:')
     return NextResponse.json({ error: 'Could not build the sources report.' }, { status: 500 })
   }
 }

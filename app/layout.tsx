@@ -1,4 +1,3 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { ChatbotWidget } from '@/components/chatbot-widget'
@@ -78,12 +77,18 @@ export default async function RootLayout({
   const { logoUrl } = await getBranding()
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
-      </head>
       <body className="antialiased">
+        {process.env.NODE_ENV === 'production' && (
+          // Runs before any deferred chunk. Silences third-party log/info/debug
+          // noise (Supabase realtime, PDF/wasm helpers) so production consoles
+          // stay empty. console.error is intentionally left in place.
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                "(function(){var c=window.console;if(!c)return;['log','info','debug'].forEach(function(k){c[k]=function(){}})})()",
+            }}
+          />
+        )}
         <BrandingProvider logoUrl={logoUrl}>
           <ToastProvider>
           <SoffitBackground />
@@ -100,7 +105,6 @@ export default async function RootLayout({
           <DotRingCursor />
           </ToastProvider>
         </BrandingProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

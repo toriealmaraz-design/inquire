@@ -4,6 +4,7 @@ import { capabilities, permissionGrants, roleCapabilities, roles, userRoleAssign
 import { submissions } from '@/lib/db/schema'
 import { loadOperationsConfig } from '@/lib/operations'
 import { LEGACY_CAP_MAP } from '@/lib/roles-seed'
+import { logError } from '@/lib/log'
 
 export type Scope = 'own' | 'assigned' | 'lane' | 'team' | 'all' | 'deny'
 
@@ -138,7 +139,7 @@ export async function loadEffectivePermissions(userId: number, userRole?: string
     for (const cap of denied) merged.delete(cap)
     return { grants: merged }
   } catch (error) {
-    console.error('Effective permissions load failed (falling back to legacy checks):', error)
+    logError('Effective permissions load failed (falling back to legacy checks):')
     return null
   }
 }

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { pool } from '@/lib/db'
+import { logError } from '@/lib/log'
 
 export type RateLimitResult = {
   allowed: boolean
@@ -21,7 +22,7 @@ export async function clearRateLimit(key: string): Promise<void> {
   try {
     await pool.query('delete from auth_rate_limits where key = $1', [keyFor(key)])
   } catch (error) {
-    console.error('Rate limit clear failed:', error)
+    logError('Rate limit clear failed:')
   }
 }
 
@@ -56,7 +57,7 @@ export async function consumeRateLimit(key: string, limit: number, windowSeconds
       durable: true,
     }
   } catch (error) {
-    console.error('Rate limit check failed (allowing request):', error)
+    logError('Rate limit check failed (allowing request):')
     return { allowed: true, remaining: 1, retryAfterSeconds: 0, durable: false }
   }
 }

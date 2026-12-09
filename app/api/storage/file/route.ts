@@ -1,4 +1,5 @@
 import { createDownloadUrl, isValidStorageKey } from '@/lib/storage/r2'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
       headers: { Location: url, 'Cache-Control': 'no-store, max-age=0' },
     })
   } catch (error) {
-    console.error('File redirect failed:', error)
+    logError('File redirect failed:')
     return new Response(JSON.stringify({ error: 'Could not open file.' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

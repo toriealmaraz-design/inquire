@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getUser } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -134,10 +135,10 @@ export async function POST(request: Request) {
       const { error } = authRow?.authId
         ? await admin.auth.admin.deleteUser(authRow.authId)
         : { error: null }
-      if (error) console.error('Auth user deletion failed:', error.message)
+      if (error) logError('Auth user deletion failed:')
       else authRemoved = true
     } catch (error) {
-      console.error('Auth user deletion failed:', error)
+      logError('Auth user deletion failed:')
     }
   }
 

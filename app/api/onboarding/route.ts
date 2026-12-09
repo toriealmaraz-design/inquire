@@ -11,6 +11,7 @@ import { audit } from '@/lib/audit'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { recomputeAccess } from '@/lib/modes'
 import { INTEGRITY_POLICY_VERSION, REFERRAL_RULES_VERSION } from '@/lib/referral-rules'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -215,7 +216,7 @@ export async function POST(request: Request) {
         { title: `New application: ${fullName}`, body: [wantReferrer && 'Referrer', wantWorker && 'Worker'].filter(Boolean).join(' + '), url: '/dashboard?tab=Applications', tag: 'application' },
       )
     } catch (error) {
-      console.error('Onboarding notify failed:', error)
+      logError('Onboarding notify failed:')
     }
   }
 

@@ -8,6 +8,7 @@ import {
   type QuoteCategory,
   type ScopeTrack,
 } from '@/components/intake/pricing'
+import { logError } from '@/lib/log'
 
 export type PricingCategory = QuoteCategory
 export type PricingDeadline = { value: string; multiplier: number }
@@ -84,7 +85,7 @@ export async function loadPricingConfig(): Promise<PricingConfig> {
     const [row] = await db.select({ pricingConfig: settings.pricingConfig }).from(settings).where(eq(settings.id, 1)).limit(1)
     return mergeConfig(row?.pricingConfig)
   } catch (error) {
-    console.error('Pricing config load failed, using defaults:', error)
+    logError('Pricing config load failed, using defaults:')
     return defaultPricingConfig
   }
 }

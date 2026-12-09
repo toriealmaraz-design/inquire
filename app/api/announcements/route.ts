@@ -6,6 +6,7 @@ import { getStaffUser } from '@/lib/auth'
 import { can, isOwnerRole } from '@/lib/authz'
 import { fieldLabel, isField } from '@/lib/fields'
 import { sendPush } from '@/lib/push'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
       { title: field ? `${fieldLabel(field)}: ${title}` : title, body: text.slice(0, 180), url: '/dashboard', tag: `announcement-${created.id}` }
     )
   } catch (error) {
-    console.error('Announcement push failed:', error)
+    logError('Announcement push failed:')
   }
 
   return NextResponse.json({ announcement: { ...created, author: user.name }, sent }, { status: 201 })

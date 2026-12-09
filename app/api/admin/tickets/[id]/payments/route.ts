@@ -7,6 +7,7 @@ import { audit } from '@/lib/audit'
 import { recordTicketEvent } from '@/lib/ticket-events'
 import { isPaymentMethod } from '@/lib/ticket-status'
 import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -63,7 +64,7 @@ async function handleRecordPayment(request: Request, context: { params: Promise<
     const rows = await db.select().from(payments).where(eq(payments.submissionId, id)).orderBy(desc(payments.createdAt))
     return NextResponse.json({ ok: true, payments: rows })
   } catch (error) {
-    console.error('Payment record failed:', error)
+    logError('Payment record failed:')
     return NextResponse.json({ error: 'Could not record the payment.' }, { status: 500 })
   }
 }

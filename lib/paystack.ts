@@ -1,18 +1,18 @@
 import { and, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { agentSecrets, auditLogs, payments, paystackPayments, submissions, ticketEvents } from '@/lib/db/schema'
-import { encryptSecret, decryptSecret, vaultUnlocked } from '@/lib/ai/crypto'
+import { auditLogs, payments, paystackPayments, submissions, ticketEvents } from '@/lib/db/schema'
 import { contactKey } from '@/lib/phone'
 import { loadOperationsConfig } from '@/lib/operations'
 import { computeChargeAmount, fromMinorUnits, generateReference, roundGhs } from '@/lib/paystack-core'
 import { sendEmail } from '@/lib/email'
+import { logError } from '@/lib/log'
 
 /**
- * Paystack server integration (Stage P). Keys resolve env-first, then the
- * encrypted vault (agent_secrets, owner-entered in Settings → Payments):
- *  - PAYSTACK_SECRET_KEY / vault 'paystack_secret_key' (sk_…)
- *  - PAYSTACK_WEBHOOK_SECRET / vault 'paystack_webhook_secret' (whsec_…)
- *  - NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY / vault 'paystack_public_key' (pk_…, optional)
+ * Paystack server integration (Stage P). Keys come only from environment
+ * variables — there is no server vault and no key-editing UI:
+ *  - PAYSTACK_SECRET_KEY (sk_…, server-only)
+ *  - PAYSTACK_WEBHOOK_SECRET (whsec_…, comma-separated for rotation)
+ *  - NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY (pk_…, optional, browser-safe)
  * Card/Mobile Money details are never requested or stored — only the
  * reference, amounts, channel label and fees from Paystack's responses.
  */
@@ -27,92 +27,30 @@ export class PaystackError extends Error {
   }
 }
 
-type VaultKind = 'paystack_secret_key' | 'paystack_public_key' | 'paystack_webhook_secret'
-const last4Of = (v: string) => v.slice(-4)
-
-async function readVaultKey(kind: VaultKind): Promise<{ value: string | null; encrypted: boolean; last4: string | null; needsReentry: boolean }> {
-  try {
-    const [row] = await db.select({ value: agentSecrets.value }).from(agentSecrets).where(eq(agentSecrets.key, kind)).limit(1)
-    if (!row?.value) return { value: null, encrypted: false, last4: null, needsReentry: false }
-    try {
-      const parsed = JSON.parse(row.value) as { enc?: string; last4?: string }
-      if (typeof parsed.enc === 'string') {
-        const plain = decryptSecret(parsed.enc)
-        return { value: plain, encrypted: true, last4: parsed.last4 || null, needsReentry: plain === null }
-      }
-    } catch { /* fall through */ }
-    return { value: row.value, encrypted: false, last4: row.value.slice(-4), needsReentry: false }
-  } catch {
-    return { value: null, encrypted: false, last4: null, needsReentry: false }
-  }
-}
-
 export type PaystackKeyStatus = {
-  secret: { configured: boolean; source: 'env' | 'vault' | null; last4: string | null; needsReentry: boolean }
-  publicKey: { configured: boolean; source: 'env' | 'vault' | null; last4: string | null; needsReentry: boolean }
-  webhook: { configured: boolean; source: 'env' | 'vault' | null; last4: string | null; needsReentry: boolean }
-  vaultUnlocked: boolean
+  secret: { configured: boolean }
+  publicKey: { configured: boolean }
+  webhook: { configured: boolean }
 }
 
+/** Configured/not-configured only — never returns any part of a key. */
 export async function paystackKeyStatus(): Promise<PaystackKeyStatus> {
-  const envSecret = (process.env.PAYSTACK_SECRET_KEY || '').trim()
-  const envPublic = (process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || '').trim()
-  const envWebhook = (process.env.PAYSTACK_WEBHOOK_SECRET || '').trim()
-  const [vaultSecret, vaultPublic, vaultWebhook] = await Promise.all([
-    readVaultKey('paystack_secret_key'),
-    readVaultKey('paystack_public_key'),
-    readVaultKey('paystack_webhook_secret'),
-  ])
-  const pick = (envVal: string, vault: Awaited<ReturnType<typeof readVaultKey>>) => envVal
-    ? { configured: true, source: 'env' as const, last4: last4Of(envVal), needsReentry: false }
-    : { configured: !!vault.value, source: vault.value ? 'vault' as const : null, last4: vault.last4, needsReentry: vault.needsReentry }
   return {
-    secret: pick(envSecret, vaultSecret),
-    publicKey: pick(envPublic, vaultPublic),
-    webhook: pick(envWebhook, vaultWebhook),
-    vaultUnlocked: vaultUnlocked(),
+    secret: { configured: Boolean((process.env.PAYSTACK_SECRET_KEY || '').trim()) },
+    publicKey: { configured: Boolean((process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || '').trim()) },
+    webhook: { configured: Boolean((process.env.PAYSTACK_WEBHOOK_SECRET || '').trim()) },
   }
 }
 
+/** Keys come only from env. Comma-separated webhook secrets allow rotation. */
 export async function getPaystackKeys(): Promise<{ secretKey: string | null; publicKey: string | null; webhookSecrets: string[] }> {
-  const envSecret = (process.env.PAYSTACK_SECRET_KEY || '').trim()
-  const envPublic = (process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || '').trim()
-  const envWebhook = (process.env.PAYSTACK_WEBHOOK_SECRET || '').trim()
-  const [vaultSecret, vaultPublic, vaultWebhook] = await Promise.all([
-    readVaultKey('paystack_secret_key'),
-    readVaultKey('paystack_public_key'),
-    readVaultKey('paystack_webhook_secret'),
-  ])
-  const webhookSecrets = [envWebhook, vaultWebhook.value || ''].filter(Boolean)
-  return {
-    secretKey: envSecret || vaultSecret.value,
-    publicKey: envPublic || vaultPublic.value,
-    webhookSecrets: [...new Set(webhookSecrets)],
-  }
-}
-
-export async function savePaystackKey(kind: VaultKind, value: string): Promise<{ ok: true; last4: string } | { ok: false; reason: 'invalid' | 'vault_locked' | 'db_error' }> {
-  const clean = (value || '').trim()
-  if (clean.length < 10 || clean.length > 500 || /\s/.test(clean)) return { ok: false, reason: 'invalid' }
-  const enc = encryptSecret(clean)
-  if (!enc) return { ok: false, reason: 'vault_locked' }
-  try {
-    const stored = JSON.stringify({ enc, last4: last4Of(clean) })
-    await db.insert(agentSecrets).values({ key: kind, value: stored, updatedAt: new Date() })
-      .onConflictDoUpdate({ target: agentSecrets.key, set: { value: stored, updatedAt: new Date() } })
-    return { ok: true, last4: last4Of(clean) }
-  } catch {
-    return { ok: false, reason: 'db_error' }
-  }
-}
-
-export async function removePaystackKey(kind: VaultKind): Promise<boolean> {
-  try {
-    await db.delete(agentSecrets).where(eq(agentSecrets.key, kind))
-    return true
-  } catch {
-    return false
-  }
+  const secretKey = (process.env.PAYSTACK_SECRET_KEY || '').trim() || null
+  const publicKey = (process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || '').trim() || null
+  const webhookSecrets = (process.env.PAYSTACK_WEBHOOK_SECRET || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+  return { secretKey, publicKey, webhookSecrets: [...new Set(webhookSecrets)] }
 }
 
 async function paystackFetch(path: string, init: { method?: string; body?: Record<string, unknown> } = {}): Promise<{ status: boolean; message?: string; data?: never }> {
@@ -319,7 +257,7 @@ export async function initializeForTicket(input: {
       })
     } catch (claimError) {
       // Unique-index race with a writer outside the lock: re-claim and reuse.
-      console.error('Paystack claim failed, retrying:', claimError)
+      logError('Paystack claim failed, retrying:')
       continue
     }
     if (!row) continue
@@ -357,7 +295,7 @@ export async function initializeForTicket(input: {
       await db.update(submissions).set({ paystackReference: row.reference }).where(eq(submissions.id, ticket.id))
       return { ok: true, reference: row.reference, authorizationUrl: init.authorizationUrl, amountGhs: charge.amountGhs, expiresAt: row.linkExpiresAt?.toISOString() || '' }
     } catch (error) {
-      console.error('Paystack initialize failed:', error)
+      logError('Paystack initialize failed:')
       // The transaction may still exist at Paystack (lost response / a
       // concurrent request initialised this same reference). Verify before
       // abandoning the reference: a success is recorded, anything else

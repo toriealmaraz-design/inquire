@@ -12,19 +12,20 @@ export function newRequestReference(): string {
   return randomBytes(4).toString('hex')
 }
 
-function causeDetail(cause: unknown): string {
+/** Coarse error code only — never the message, SQL or stack. */
+function causeCode(cause: unknown): string {
   if (!cause) return ''
-  const record = (typeof cause === 'object' ? cause : {}) as { code?: unknown; message?: unknown; cause?: { code?: unknown; message?: unknown } }
-  const inner = record.cause || {}
-  const code = typeof inner.code === 'string' ? inner.code : typeof record.code === 'string' ? record.code : ''
-  const message = typeof inner.message === 'string' ? inner.message : record instanceof Error ? record.message : String(cause)
-  return `${code ? `[${code}] ` : ''}${message}`.slice(0, 600)
+  const record = (typeof cause === 'object' ? cause : {}) as { code?: unknown; status?: unknown; cause?: { code?: unknown } }
+  const raw = record.cause?.code ?? record.code ?? record.status
+  if (typeof raw === 'string' && /^[A-Z0-9_]{2,40}$/.test(raw)) return ` code=${raw}`
+  if (typeof raw === 'number' && Number.isInteger(raw)) return ` code=${raw}`
+  return ''
 }
 
 export function apiError(status: number, message: string, options?: { cause?: unknown; label?: string; request?: Request }): NextResponse {
   const reference = newRequestReference()
   const label = options?.label || 'api'
-  console.error(`[${label}] ref=${reference} status=${status} ${causeDetail(options?.cause)}`.trim())
+  console.error(`[${label}] ref=${reference} status=${status}${causeCode(options?.cause)}`)
   return NextResponse.json(
     { error: message, reference },
     { status, headers: { 'x-request-id': reference } },

@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { flaggedContacts } from '@/lib/db/schema'
 import { guard as capabilityGuard } from '@/lib/authz-server'
 import { contactKey } from '@/lib/phone'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ export async function GET() {
     const rows = await db.select().from(flaggedContacts).orderBy(desc(flaggedContacts.createdAt)).limit(200)
     return NextResponse.json({ flags: rows })
   } catch (error) {
-    console.error('Flagged contacts unavailable:', error)
+    logError('Flagged contacts unavailable:')
     return NextResponse.json({ flags: [], warning: 'Run supabase_setup.sql to create flagged_contacts.' })
   }
 }
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
     const [existing] = await db.select().from(flaggedContacts).where(eq(flaggedContacts.phoneKey, key)).limit(1)
     return NextResponse.json({ flag: existing })
   } catch (error) {
-    console.error('Flag save failed:', error)
+    logError('Flag save failed:')
     return NextResponse.json({ error: 'Could not save the flag. Run supabase_setup.sql first.' }, { status: 500 })
   }
 }
@@ -63,7 +64,7 @@ export async function DELETE(request: Request) {
     await db.delete(flaggedContacts).where(eq(flaggedContacts.id, id))
     return NextResponse.json({ ok: true })
   } catch (error) {
-    console.error('Flag delete failed:', error)
+    logError('Flag delete failed:')
     return NextResponse.json({ error: 'Could not remove the flag.' }, { status: 500 })
   }
 }

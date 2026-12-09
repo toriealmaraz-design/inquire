@@ -7,6 +7,7 @@ import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { createDownloadUrl } from '@/lib/storage/r2'
 import { canAccessTicket, loadTicketReviewFields } from '@/lib/deliverables'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -42,7 +43,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const url = await createDownloadUrl(file.storageKey, 900)
     return NextResponse.json({ url, expiresIn: 900 })
   } catch (error) {
-    console.error('Deliverable download failed:', error)
+    logError('Deliverable download failed:')
     return apiError(500, 'Could not create a download link. Please try again.', { label: 'deliverable.download', cause: error })
   }
 }

@@ -6,6 +6,7 @@ import { guard } from '@/lib/authz-server'
 import { audit } from '@/lib/audit'
 import { recordTicketEvent } from '@/lib/ticket-events'
 import { dueDateFrom } from '@/lib/deadlines'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -126,7 +127,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     })
     return NextResponse.json({ ok: true, status: edited ? 'edited' : 'accepted', applied: { specialist: specialistName, price } })
   } catch (error) {
-    console.error('Triage decide failed:', error)
+    logError('Triage decide failed:')
     return NextResponse.json({ error: 'Could not save that decision.' }, { status: 500 })
   }
 }

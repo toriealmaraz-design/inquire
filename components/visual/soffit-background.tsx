@@ -1,6 +1,9 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
+import { isDashboardPath } from '@/lib/dashboard-route'
+import { logError } from '@/lib/log'
 
 const CONFIG = {
   bgColor: '#062334',
@@ -155,8 +158,26 @@ function colorToVec3(hex: string) {
 
 export function SoffitBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const pathname = usePathname()
+  const [enabled, setEnabled] = useState(false)
+
+  // Decorative only: skip staff/admin surfaces, touch devices and anyone who
+  // asked for reduced motion. Those pages stay a plain flat colour.
+  useEffect(() => {
+    const coarse = window.matchMedia('(pointer: coarse)')
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setEnabled(!isDashboardPath(pathname) && !coarse.matches && !reduced.matches)
+    update()
+    coarse.addEventListener('change', update)
+    reduced.addEventListener('change', update)
+    return () => {
+      coarse.removeEventListener('change', update)
+      reduced.removeEventListener('change', update)
+    }
+  }, [pathname])
 
   useEffect(() => {
+    if (!enabled) return
     const canvas = canvasRef.current
     const gl = canvas?.getContext('webgl2', {
       alpha: false,
@@ -189,7 +210,7 @@ export function SoffitBackground() {
       gl.linkProgram(program)
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Unable to link WebGL program')
     } catch (error) {
-      console.error('[Nexus] Soffit shader setup failed:', error)
+      logError('[Nexus] Soffit shader setup failed:')
       return
     }
 
@@ -303,7 +324,8 @@ export function SoffitBackground() {
       observer.disconnect()
       if (program) gl.deleteProgram(program)
     }
-  }, [])
+  }, [enabled])
 
+  if (!enabled) return null
   return <canvas ref={canvasRef} className="soffit-background" aria-hidden="true" />
 }

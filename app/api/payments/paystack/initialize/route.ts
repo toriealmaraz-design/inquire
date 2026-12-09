@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { actorKeyFor, runIdempotent } from '@/lib/idempotency'
 import { initializeForTicket } from '@/lib/paystack'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -33,7 +34,7 @@ async function handleInitialize(request: Request) {
       expiresAt: result.expiresAt,
     })
   } catch (error) {
-    console.error('Paystack initialize route failed:', error)
+    logError('Paystack initialize route failed:')
     return NextResponse.json({ error: 'Could not start the payment. Please try again.' }, { status: 500 })
   }
 }

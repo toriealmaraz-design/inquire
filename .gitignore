@@ -6,7 +6,10 @@ __v0_jsx-dev-runtime.ts
 # Common ignores
 node_modules
 .next/
-.env*.local
+# Secrets: only .env.example is tracked. Never commit real values.
+.env
+.env.local
+.env.*.local
 .DS_Store
 # build artifacts
 .open-next/

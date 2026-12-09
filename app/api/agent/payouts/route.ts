@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { submissions, users } from '@/lib/db/schema'
 import { getStaffUser } from '@/lib/auth'
 import { agentDisplayLabel, roundGhs } from '@/lib/commission'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -93,7 +94,7 @@ export async function GET() {
       overrideCount: overrides.length,
     })
   } catch (error) {
-    console.error('Payouts error:', error)
+    logError('Payouts error:')
     return NextResponse.json({ error: 'Could not load payout history.' }, { status: 500 })
   }
 }

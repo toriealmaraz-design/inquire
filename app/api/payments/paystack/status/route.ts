@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { paystackPayments, submissions } from '@/lib/db/schema'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
       paidAt: row.paidAt,
     })
   } catch (error) {
-    console.error('Paystack status lookup failed:', error)
+    logError('Paystack status lookup failed:')
     return NextResponse.json({ error: 'Could not check that payment.' }, { status: 500 })
   }
 }

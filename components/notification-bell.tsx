@@ -15,8 +15,9 @@ function ago(iso: string) {
 }
 
 /**
- * Live notification bell for staff. Refreshes every 15s, when the tab regains focus,
- * and instantly when a push arrives (the service worker pings open tabs).
+ * Live notification bell for staff. Refreshes when the tab regains focus and
+ * instantly when a push arrives (the service worker pings open tabs). There is
+ * no background interval, so an idle or hidden tab makes zero requests.
  * Also shows the unread count in the browser tab title.
  */
 export function NotificationBell({ className = '', showSummary = false }: { className?: string; showSummary?: boolean }) {
@@ -28,8 +29,10 @@ export function NotificationBell({ className = '', showSummary = false }: { clas
   const box = useRef<HTMLDivElement>(null)
   const lastUnread = useRef(0)
   const baseTitle = useRef('')
+  const lastFetch = useRef(0)
 
   const load = useCallback(async () => {
+    lastFetch.current = Date.now()
     try {
       const r = await fetch('/api/notifications', { cache: 'no-store' })
       if (!r.ok) return
@@ -47,15 +50,24 @@ export function NotificationBell({ className = '', showSummary = false }: { clas
 
   useEffect(() => {
     baseTitle.current = document.title.replace(/^\(\d+\)\s*/, '')
-    load()
-    const t = setInterval(() => document.visibilityState === 'visible' && load(), 15_000)
-    const onVis = () => document.visibilityState === 'visible' && load()
-    const onSw = (e: MessageEvent) => e.data?.type === 'push' && load()
+    // No fixed interval: refresh on mount, when the tab regains focus, and on
+    // a push. Background fetches are throttled to at most once a minute and
+    // never run while the tab is hidden, so an idle page makes zero requests.
+    const refresh = (force = false) => {
+      if (document.visibilityState !== 'visible') return
+      if (!force && Date.now() - lastFetch.current < 60_000) return
+      void load()
+    }
+    refresh(true)
+    const onVis = () => refresh()
+    const onFocus = () => refresh()
+    const onSw = (e: MessageEvent) => e.data?.type === 'push' && refresh(true)
     document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('focus', onFocus)
     navigator.serviceWorker?.addEventListener('message', onSw)
     return () => {
-      clearInterval(t)
       document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('focus', onFocus)
       navigator.serviceWorker?.removeEventListener('message', onSw)
     }
   }, [load])

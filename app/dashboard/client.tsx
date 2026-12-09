@@ -83,6 +83,7 @@ import {
   ScrollText,
   Bot,
 } from 'lucide-react'
+import { logError } from '@/lib/log'
 
 type User = {
   id?: string
@@ -375,7 +376,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
         setFlagged(Array.isArray(flaggedData?.flags) ? flaggedData.flags : [])
         if (settingsData.commissionPercent !== undefined) setCommissionPercent(String(settingsData.commissionPercent))
       } catch (error) {
-        console.error('Error fetching data:', error)
+        logError('Error fetching data:')
         setIntakeError(true)
       } finally {
         setLoading(false)
@@ -438,7 +439,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
       setSettingsSaved(true)
       setTimeout(() => setSettingsSaved(false), 3000)
     } catch (error) {
-      console.error('Error saving settings:', error)
+      logError('Error saving settings:')
     } finally {
       setSettingsLoading(false)
     }
@@ -676,7 +677,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {tab === 'Exports' && hasCap('view_exports') && <ExportsPanel />}
           {tab === 'Inboxes' && hasCap('view_clients') && <InboxesPanel onNavigate={(next) => nav.includes(next) && setTab(next)} />}
           {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}
-          {tab === 'Pricing & alerts' && hasCap('manage_settings') && <><SettingsPanel canEditPayments={permissions.principal === 'owner'} />{permissions.principal === 'owner' && <RolesPanel />}</>}
+          {tab === 'Pricing & alerts' && hasCap('manage_settings') && <><SettingsPanel />{permissions.principal === 'owner' && <RolesPanel />}</>}
           {tab === 'Agents' && hasCap('manage_settings') && <AgentsPanel canEdit={permissions.principal === 'owner'} />}
           {tab === 'People' && hasCap('manage_users') && <><PeoplePanel /><PromotionsPanel canEditRules={permissions.principal === 'owner'} /></>}
 

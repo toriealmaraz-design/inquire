@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { guard } from '@/lib/authz-server'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { startCopilotRun, type CopilotMessage } from '@/lib/agents/copilot'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
     }
     return started.result.toUIMessageStreamResponse()
   } catch (error) {
-    console.error('Copilot failed:', error)
+    logError('Copilot failed:')
     return NextResponse.json({ error: 'Copilot unavailable right now.' }, { status: 503 })
   }
 }

@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { chatbotReplies, settings } from '@/lib/db/schema'
 import { requireSuperAdmin } from '@/lib/auth'
 import { getGatewayApiKey, loadAgentConfig } from '@/lib/agents/shared'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
     } catch {}
     return NextResponse.json({ greeting: cfg?.greeting ?? '', awayMessage: cfg?.awayMessage ?? '', autoReplyEnabled: cfg?.autoReplyEnabled ?? true, replies, agentEnabled }, admin ? undefined : { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } })
   } catch (error) {
-    console.error('Chatbot GET failed:', error)
+    logError('Chatbot GET failed:')
     return NextResponse.json({ greeting: '', autoReplyEnabled: false, replies: [], agentEnabled: false })
   }
 }
@@ -64,7 +65,7 @@ export async function PUT(request: Request) {
     })
     return NextResponse.json({ ok: true, count: replies.length })
   } catch (error) {
-    console.error('Chatbot PUT failed:', error)
+    logError('Chatbot PUT failed:')
     return NextResponse.json({ error: 'Could not save the chatbot.' }, { status: 500 })
   }
 }

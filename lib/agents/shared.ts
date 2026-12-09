@@ -2,7 +2,8 @@ import { eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { agentRuns, settings } from '@/lib/db/schema'
 import { AI_PROVIDER_IDS, defaultModelForAgent, isFreeModel } from '@/lib/ai/catalog'
-import { getProviderKeys, hasAnyProviderKey } from '@/lib/ai/vault'
+import { getProviderKeys, hasAnyProviderKey } from '@/lib/ai/keys'
+import { logError } from '@/lib/log'
 
 export { makeGatewayModel, type ServedRef } from '@/lib/ai/gateway'
 
@@ -72,16 +73,15 @@ export async function loadAgentConfig(): Promise<AgentConfig> {
     const [row] = await db.select({ agentConfig: settings.agentConfig }).from(settings).where(eq(settings.id, 1)).limit(1)
     return sanitizeAgentConfig(row?.agentConfig)
   } catch (error) {
-    console.error('Agent config load failed, using defaults:', error)
+    logError('Agent config load failed, using defaults:')
     return defaultAgentConfig
   }
 }
 
 /**
  * First configured provider key (server-only), kept for compatibility with
- * older callers. Resolution order lives in lib/ai/vault: env pools first,
- * then the encrypted vault. The legacy plaintext `gateway_api_key` row is
- * no longer read.
+ * older callers. Keys come only from comma-separated environment pools
+ * (lib/ai/keys). There is no vault and no plaintext settings row.
  */
 export async function getGatewayApiKey(): Promise<string | null> {
   for (const provider of AI_PROVIDER_IDS) {
@@ -181,7 +181,7 @@ export async function logRun(run: RunLog): Promise<void> {
       error: run.error?.slice(0, 500) ?? null,
     })
   } catch (error) {
-    console.error('Agent run log failed:', error)
+    logError('Agent run log failed:')
   }
 }
 

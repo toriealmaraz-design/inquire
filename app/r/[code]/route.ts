@@ -5,6 +5,7 @@ import { referralClicks, users } from '@/lib/db/schema'
 import { clientIp } from '@/lib/audit'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { recordGrowthEvent } from '@/lib/growth'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -28,7 +29,7 @@ export async function GET(request: Request, context: { params: Promise<{ code: s
       intake.searchParams.set('ref', code)
     }
   } catch (error) {
-    console.error('Referral click record failed:', error)
+    logError('Referral click record failed:')
   }
   return NextResponse.redirect(intake, 302)
 }

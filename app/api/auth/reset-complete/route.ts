@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { getUser } from '@/lib/auth'
 import { audit } from '@/lib/audit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -28,10 +29,10 @@ export async function POST(request: Request) {
         auth: { autoRefreshToken: false, persistSession: false },
       })
       const { error } = await admin.auth.admin.signOut(session.access_token, 'global')
-      if (error) console.error('Global sign-out after reset failed:', error.message)
+      if (error) logError('Global sign-out after reset failed:')
       else sessionsRevoked = true
     } catch (error) {
-      console.error('Global sign-out after reset failed:', error)
+      logError('Global sign-out after reset failed:')
     }
   }
 

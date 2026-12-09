@@ -6,6 +6,8 @@ import { emailConfigured } from '@/lib/email'
 import { loadNotificationConfig } from '@/lib/notifications'
 import { EXPECTED_COLUMNS } from '@/lib/schema-expected'
 import { getStorageHealth } from '@/lib/storage/health'
+import { ROUTABLE_POOL_IDS, envKeysFor } from '@/lib/ai/key-pool'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -37,14 +39,14 @@ export async function GET() {
       { id: 'sql15', label: '§15 Integrity flag, canned replies, operations config', ok: hasTables('canned_replies') && hasCols('submissions.integrity_flag', 'settings.operations_config') },
       { id: 'sql16', label: '§16 Refund columns', ok: hasCols('submissions.refund_status', 'submissions.refund_amount_ghs') },
       { id: 'sql17', label: '§17 Consent log + ratings table', ok: hasTables('ticket_ratings') && hasCols('submissions.consent_at') },
-      { id: 'sql18', label: '§18 Agent tables (runs, suggestions, digests, secrets)', ok: hasTables('agent_runs', 'agent_suggestions', 'morning_digests', 'agent_secrets') && hasCols('settings.agent_config') },
+      { id: 'sql18', label: '§18 Agent tables (runs, suggestions, digests, key slots)', ok: hasTables('agent_runs', 'agent_suggestions', 'morning_digests', 'ai_key_slots') && hasCols('settings.agent_config') },
       { id: 'sql19', label: '§19 Participation modes + locked payout details', ok: hasTables('payout_details', 'referral_clicks') && hasCols('users.referrer_status', 'users.worker_status') },
       { id: 'sql20', label: '§20 Manual + copilot feedback tables', ok: hasTables('manual_feedback', 'copilot_feedback') },
       { id: 'sql22', label: '§22 Role architecture tables', ok: hasTables('capabilities', 'roles', 'role_capabilities', 'user_role_assignments', 'permission_grants', 'policy_versions') },
       { id: 'sql23', label: '§23 Promotion engine tables', ok: hasTables('promotion_rules', 'promotion_snapshots', 'promotion_cases') },
     )
   } catch (error) {
-    console.error('Setup checklist DB probe failed:', error)
+    logError('Setup checklist DB probe failed:')
     checks.push({ id: 'sql', label: 'Database schema probes', ok: null, detail: 'Database unreachable from the server' })
   }
 
@@ -59,7 +61,7 @@ export async function GET() {
         : `${health.pct}% of ${health.limitGb} GB (${health.mode}) · ${health.dueCount} file(s) due for deletion`,
     })
   } catch (error) {
-    console.error('Storage health probe failed:', error)
+    logError('Storage health probe failed:')
     checks.push({ id: 'storage-health', label: 'Storage health', ok: null, detail: 'Could not measure storage usage' })
   }
 
@@ -120,24 +122,12 @@ export async function GET() {
 
   checks.push({ id: 'smtp', label: 'SMTP email configured (password resets, digests)', ok: emailConfigured() })
 
-  try {
-    const result = await pool.query<{ pub: string | null; priv: string | null }>(
-      `select vapid_public_key as pub, vapid_private_key as priv from settings where id = 1 limit 1`,
-    )
-    const row = result.rows[0]
-    checks.push({ id: 'push', label: 'Web Push (VAPID) keys saved', ok: !!(row?.pub && row?.priv) })
-  } catch {
-    checks.push({ id: 'push', label: 'Web Push (VAPID) keys saved', ok: null })
-  }
+  const vapidPublic = (process.env.VAPID_PUBLIC_KEY || '').trim()
+  const vapidPrivate = (process.env.VAPID_PRIVATE_KEY || '').trim()
+  checks.push({ id: 'push', label: 'Web Push (VAPID) keys configured', ok: !!(vapidPublic && vapidPrivate) })
 
-  let aiKey = !!process.env.AI_GATEWAY_API_KEY
-  if (!aiKey) {
-    try {
-      const found = await pool.query(`select 1 from agent_secrets where key = 'gateway_api_key' limit 1`)
-      aiKey = found.rows.length > 0
-    } catch {}
-  }
-  checks.push({ id: 'ai-key', label: 'AI gateway key configured (Agents page or env)', ok: aiKey })
+  const aiKey = ROUTABLE_POOL_IDS.some((provider) => envKeysFor(provider).length > 0)
+  checks.push({ id: 'ai-key', label: 'AI provider keys configured (env)', ok: aiKey })
 
   return NextResponse.json({ checks })
 }

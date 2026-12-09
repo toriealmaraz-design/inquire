@@ -12,6 +12,7 @@ import { isTicketStatus } from '@/lib/ticket-status'
 import { detectSelfReferral } from '@/lib/self-referral'
 import { hasGranular, loadEffectivePermissions, rolesEngineEnabled, ticketScopeCondition } from '@/lib/authz-db'
 import { notifyIfPref } from '@/lib/notify'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -124,11 +125,11 @@ export async function GET(request: Request) {
       || (error as { code?: string })?.code
     const errMsg = String((error as { cause?: { message?: string } })?.cause?.message || (error as Error)?.message || '')
     if (errCode !== '42703' && !/does not exist/.test(errMsg)) {
-      console.error('Ticket list failed:', error)
+      logError('Ticket list failed:')
       return NextResponse.json({ error: 'Could not load tickets.' }, { status: 500 })
     }
     const missing = errMsg.match(/column (?:[\w.]+\.)?(\w+) does not exist/)?.[1] || 'unknown column'
-    console.error(`Tickets degraded mode (missing column ${missing}):`, error)
+    logError('Tickets degraded mode (missing schema column)')
     try {
       const coreConditions: SQL[] = []
       if (scopeCondition) coreConditions.push(scopeCondition)
@@ -183,7 +184,7 @@ export async function GET(request: Request) {
       }))
       return NextResponse.json({ rows, total: Number(coreCount[0]?.count ?? 0), assignable, degraded: true, missing })
     } catch (fallbackError) {
-      console.error('Ticket list degraded fallback failed:', fallbackError)
+      logError('Ticket list degraded fallback failed:')
       return NextResponse.json({ error: 'Could not load tickets.' }, { status: 500 })
     }
   }
@@ -268,7 +269,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ error: 'Unknown bulk action.' }, { status: 400 })
   } catch (error) {
-    console.error('Ticket bulk action failed:', error)
+    logError('Ticket bulk action failed:')
     return NextResponse.json({ error: 'Could not update the selected tickets.' }, { status: 500 })
   }
 }
