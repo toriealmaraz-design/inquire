@@ -19,3 +19,14 @@ export default async function HelpCenterPage({ searchParams }: { searchParams: P
     />
   )
 }
+
+/** Breadcrumbs for the help page showing path back to Overview. */
+export function HelpBreadcrumbs() {
+  return (
+    <nav className="flex items-center gap-2 text-xs text-slate-400 mb-3">
+      <a href="/dashboard" className="hover:text-cyan-300">Overview</a>
+      <span className="text-[300]">/</span>
+      <span>Help center</span>
+    </nav>
+  )
+}

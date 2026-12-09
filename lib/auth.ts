@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { and, eq, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
+import { isAgentRole, isStaffRole } from '@/lib/authz'
 import { logError } from '@/lib/log'
 
 // Secret email that auto-becomes super_admin
@@ -128,6 +129,17 @@ export function needsOnboarding(user: AppUser) {
   if (user.role === 'super_admin') return false
   if (user.status === 'active' && !user.onboardedAt) return true
   return user.status === 'pending' && !user.onboardedAt && (user.referrerStatus || 'none') === 'none' && (user.workerStatus || 'none') === 'none'
+}
+
+/**
+ * Where a signed-in user should land. One helper so the dashboard, the landing
+ * endpoint and the MFA flow cannot disagree (and never bounce each other).
+ */
+export function landingPathFor(user: AppUser): string {
+  if (needsOnboarding(user)) return '/onboarding'
+  if (isAgentRole(user.role)) return '/agent/dashboard'
+  if (isStaffRole(user.role)) return '/dashboard'
+  return '/dashboard'
 }
 
 // For API routes: any failure -> null (routes answer 403)

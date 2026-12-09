@@ -32,6 +32,12 @@ export type OperationsConfig = {
   storageLimitGb: number
   /** Paystack: percentage of the quote charged on the first payment link (100 = full). */
   depositPercent: number
+  /** Idle session timeout in minutes for Owner/Admin accounts (default 30). */
+  idleTimeoutMinutes: number
+  /** Opt-in longer idle timeout for specialists, only when "Stay signed in" is checked. */
+  specialistIdleMinutes: number
+  /** Opt-in longer idle timeout for referral agents, only when "Stay signed in" is checked. */
+  agentIdleMinutes: number
 }
 
 export const defaultOperationsConfig: OperationsConfig = {
@@ -49,6 +55,9 @@ export const defaultOperationsConfig: OperationsConfig = {
   reviewWarnHours: 48,
   storageLimitGb: 0,
   depositPercent: 100,
+  idleTimeoutMinutes: 30,
+  specialistIdleMinutes: 30,
+  agentIdleMinutes: 30,
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
@@ -75,6 +84,9 @@ export function sanitizeOperationsConfig(raw: unknown): OperationsConfig {
     reviewWarnHours: clampInt(value.reviewWarnHours, defaultOperationsConfig.reviewWarnHours, 1, 720),
     storageLimitGb: clampInt(value.storageLimitGb, 0, 0, 100000),
     depositPercent: clampInt(value.depositPercent, defaultOperationsConfig.depositPercent, 5, 100),
+    idleTimeoutMinutes: clampInt(value.idleTimeoutMinutes, defaultOperationsConfig.idleTimeoutMinutes, 15, 1440),
+    specialistIdleMinutes: clampInt(value.specialistIdleMinutes, defaultOperationsConfig.specialistIdleMinutes, 30, 10080),
+    agentIdleMinutes: clampInt(value.agentIdleMinutes, defaultOperationsConfig.agentIdleMinutes, 30, 10080),
   }
 }
 

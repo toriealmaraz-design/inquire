@@ -5,10 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { KeyRound, Loader2, ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
 import { createClient } from '@/lib/supabase/client'
-
-function safePath(value: string | null) {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/dashboard'
-}
+import { safePath } from '@/lib/safe-path'
 
 function MfaInner() {
   const searchParams = useSearchParams()
@@ -57,7 +54,16 @@ function MfaInner() {
       setVerifying(false)
       return
     }
-    window.location.assign(redirectTo)
+    // Keep the existing idle policy; if none was issued, default 30 minutes.
+    let target = redirectTo
+    try {
+      const response = await fetch(`/api/auth/landing?stay=0&redirectTo=${encodeURIComponent(redirectTo)}`)
+      const data = response.ok ? (await response.json()) as { path?: string } : null
+      if (data?.path) target = data.path
+    } catch {
+      // Fall back to the validated redirect.
+    }
+    window.location.replace(target)
   }
 
   const signOut = async () => {

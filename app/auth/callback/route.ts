@@ -1,17 +1,14 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { logError } from '@/lib/log'
-
-// Only allow redirects to paths on this site (blocks "//evil.com" style open redirects)
-function safePath(value: string | null) {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') ? value : '/dashboard'
-}
+import { safePath } from '@/lib/safe-path'
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
   const { searchParams } = requestUrl
   const code = searchParams.get('code')
   const redirectTo = safePath(searchParams.get('redirectTo'))
+  const stay = searchParams.get('stay') === '1' ? '1' : '0'
   const providerError = searchParams.get('error_description') || searchParams.get('error')
 
   const fail = (reason: string) => {
@@ -36,5 +33,10 @@ export async function GET(request: Request) {
   const forwardedProto = request.headers.get('x-forwarded-proto') || 'https'
   const appOrigin = forwardedHost ? `${forwardedProto}://${forwardedHost}` : requestUrl.origin
 
-  return NextResponse.redirect(new URL(redirectTo, appOrigin))
+  // Resolve the role-aware landing page and idle policy in a fresh request so
+  // the exchanged session cookies are available to Supabase.
+  const next = new URL('/auth/continue', appOrigin)
+  next.searchParams.set('to', redirectTo)
+  next.searchParams.set('stay', stay)
+  return NextResponse.redirect(next)
 }

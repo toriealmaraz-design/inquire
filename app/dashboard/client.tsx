@@ -2,6 +2,7 @@
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 import { DashboardShell } from '@/components/dashboard/shell'
 import { StatCard } from '@/components/dashboard/stat-card'
+import { ChevronLeft } from 'lucide-react'
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -610,6 +611,13 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           <div className="mt-6"><PushPrompt showTest /></div>
         <RoleWatcher role={user.role} status={user.status} field={user.field} />
         {(isSuperAdmin || isSubAdmin) && <SupportPresence userId={String(user.id ?? user.email)} />}
+
+        {/* Breadcrumb trail: always shows path back to Overview */}
+        <nav className="flex items-center gap-2 text-xs text-slate-400 mb-3">
+          <a href="/dashboard" className="hover:text-cyan-300">Overview</a>
+          <ChevronLeft className="mx-1 text-[300]" aria-hidden="true" />
+          <span className="relative">{tab}</span>
+        </nav>
 
           {/* Overview Tab: command center (staff roles) */}
           {tab === 'Overview' && !isSpecialist && (

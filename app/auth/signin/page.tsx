@@ -7,6 +7,8 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
 import { normalizeEmail } from '@/lib/email-normalize'
+import { safePath } from '@/lib/safe-path'
+import { SessionLanding } from '@/components/session-landing'
 
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -30,10 +32,6 @@ function friendlyError(code: string | null, detail: string | null) {
 }
 
 // Only allow redirects within this site
-function safePath(value: string | null) {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/dashboard'
-}
-
 function AuthContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -43,12 +41,14 @@ function AuthContent() {
   
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [loading, setLoading] = useState(false)
+  const [staySignedIn, setStaySignedIn] = useState(false)
+  const [stayAvailable, setStayAvailable] = useState(false)
   const resetParam = searchParams.get('reset')
   const [error, setError] = useState(
     resetParam === 'expired'
       ? 'That reset link has expired or was already used. Enter your email above and choose “Forgot your password?” to get a fresh link — it opens on any device.'
       : searchParams.get('expired')
-        ? 'Your session expired after 30 minutes of inactivity. Sign in again to continue.'
+        ? 'Your session ended after a period of inactivity. Sign in to continue.'
         : friendlyError(initialError, initialDetail),
   )
   const [success, setSuccess] = useState(
@@ -65,6 +65,14 @@ function AuthContent() {
       setHoneypot('')
     }
   }, [mode])
+
+  // Offer "Stay signed in" only when the Owner has enabled a longer specialist/agent limit.
+  useEffect(() => {
+    fetch('/api/auth/landing?meta=1')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (data?.extendedEnabled) setStayAvailable(true) })
+      .catch(() => {})
+  }, [])
   
   // Form fields
   const [email, setEmail] = useState('')
@@ -109,7 +117,7 @@ function AuthContent() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin + '/auth/callback'}?redirectTo=${encodeURIComponent(redirectTo)}`,
+          redirectTo: `${process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin + '/auth/callback'}?redirectTo=${encodeURIComponent(redirectTo)}&stay=${staySignedIn ? '1' : '0'}`,
         },
       })
 
@@ -153,9 +161,18 @@ function AuthContent() {
     setLoading(false)
   } else {
       markSignedIn()
-    // Full reload so the server sees the new session cookie
+      // Resolve the role-aware landing page and write the idle-policy cookie
+      // before navigating. router.replace keeps no sign-in history entry.
+      let target = redirectTo
+      try {
+        const response = await fetch(`/api/auth/landing?stay=${staySignedIn ? '1' : '0'}&redirectTo=${encodeURIComponent(redirectTo)}`)
+        const data = response.ok ? (await response.json()) as { path?: string } : null
+        if (data?.path) target = data.path
+      } catch {
+        // Fall back to the validated redirect; middleware applies the 30-minute default.
+      }
       router.refresh()
-      window.location.assign(redirectTo)
+      router.replace(target)
     }
   }
 
@@ -229,6 +246,7 @@ function AuthContent() {
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-[#06121d] px-5 py-10">
+      <SessionLanding redirectTo={redirectTo} />
       {/* Background effects */}
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
         <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
@@ -360,6 +378,21 @@ function AuthContent() {
               {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
             </button>
           </div>
+
+          {mode === 'signin' && stayAvailable && (
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={staySignedIn}
+                onChange={(event) => setStaySignedIn(event.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-cyan-400"
+              />
+              <span>
+                <span className="font-semibold text-white">Stay signed in on this device</span>
+                <span className="mt-0.5 block text-slate-400">Specialists and referral agents can stay signed in longer. Only use this on a device you trust.</span>
+              </span>
+            </label>
+          )}
 
           {mode === 'signin' && (
             <div className="flex justify-end">

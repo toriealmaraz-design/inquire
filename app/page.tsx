@@ -20,6 +20,7 @@ import { ServiceConstellation } from '@/components/service-constellation'
 import { Reveal } from '@/components/visual/reveal'
 import { Magnetic } from '@/components/visual/magnetic'
 import { ConfidentialityBanner } from '@/components/intake/confidentiality-banner'
+import { SessionLanding } from '@/components/session-landing'
 
 const reasons = [
   { title: 'Direct specialist routing', copy: 'Your brief goes straight to the person who knows the work — no call centre, no guessing.', icon: Zap },
@@ -60,6 +61,7 @@ export default function Page() {
 
   return (
     <main className="portal-page min-h-screen overflow-x-hidden pb-24 text-[#F8FAFC] selection:bg-[#00F0FF] selection:text-[#060B14] lg:pb-0">
+      <SessionLanding />
       <header className="sticky top-0 z-50 h-[calc(64px+env(safe-area-inset-top))] border-b border-[#1B2A40] bg-[#060B14]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-5 lg:px-8">
           <a href="/" className="flex min-h-11 items-center gap-3 text-left">

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bell, Check, Loader2, RotateCcw, Save, Wallet, Wrench } from 'lucide-react'
+import { Bell, Check, Clock, Loader2, RotateCcw, Save, Wallet, Wrench } from 'lucide-react'
 import { ErrorState, LoadingState, input, label, panel, primaryButton, secondaryButton } from '@/components/admin/ui'
 import type { PricingConfig } from '@/lib/quote'
 import type { NotificationConfig } from '@/lib/notifications'
@@ -222,6 +222,34 @@ export function SettingsPanel() {
             </div>
           </section>
 
+
+          <section className={`${panel} p-5`}>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-white"><Clock className="size-4 text-cyan-300" /> Session timeouts</h3>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">
+              Owner and Admin stay signed in for 30 minutes of inactivity by default. Specialists and referral agents can opt into a longer limit with
+              “Stay signed in on this device” at sign-in. Only the Owner can change these values.
+            </p>
+            <p className="mt-2 rounded-xl border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-[11px] leading-4 text-amber-100">
+              Security tradeoff: a longer limit keeps a lost or shared device signed in. Leave the defaults unless you accept that risk.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <label>
+                <span className={label}>Owner / Admin idle (minutes)</span>
+                <input type="number" min={15} max={1440} step={1} value={operations?.idleTimeoutMinutes ?? 30} onChange={(event) => operations && setOperations({ ...operations, idleTimeoutMinutes: Number(event.target.value) })} className={`${input} mt-1`} />
+                <span className="mt-1 block text-[11px] leading-4 text-slate-500">Default 30. Applies to Owner and Admin only.</span>
+              </label>
+              <label>
+                <span className={label}>Specialist “stay signed in” (minutes)</span>
+                <input type="number" min={30} max={10080} step={1} value={operations?.specialistIdleMinutes ?? 30} onChange={(event) => operations && setOperations({ ...operations, specialistIdleMinutes: Number(event.target.value) })} className={`${input} mt-1`} />
+                <span className="mt-1 block text-[11px] leading-4 text-slate-500">30–10080 (7 days). Only used when the specialist ticks the box.</span>
+              </label>
+              <label>
+                <span className={label}>Referral agent “stay signed in” (minutes)</span>
+                <input type="number" min={30} max={10080} step={1} value={operations?.agentIdleMinutes ?? 30} onChange={(event) => operations && setOperations({ ...operations, agentIdleMinutes: Number(event.target.value) })} className={`${input} mt-1`} />
+                <span className="mt-1 block text-[11px] leading-4 text-slate-500">30–10080 (7 days). Only used when the agent ticks the box.</span>
+              </label>
+            </div>
+          </section>
 
           <div className="flex justify-end">
             <button type="button" onClick={save} disabled={busy} className={primaryButton}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Save settings</button>

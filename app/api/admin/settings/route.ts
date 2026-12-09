@@ -42,9 +42,19 @@ export async function PATCH(request: Request) {
   }
   if (body.operationsConfig !== undefined) {
     const operations = sanitizeOperationsConfig(body.operationsConfig)
+    const current = await loadOperationsConfig()
+    // Session timeouts are Owner-only: they change the security posture.
+    if (
+      operations.idleTimeoutMinutes !== current.idleTimeoutMinutes ||
+      operations.specialistIdleMinutes !== current.specialistIdleMinutes ||
+      operations.agentIdleMinutes !== current.agentIdleMinutes
+    ) {
+      if (allowed.principal !== 'owner') {
+        return NextResponse.json({ error: 'Only the owner can change session timeouts.' }, { status: 403 })
+      }
+    }
     const perms = await loadEffectivePermissions(user.id, user.role)
     if (perms) {
-      const current = await loadOperationsConfig()
       if (operations.anonymizeClosedAfterMonths !== current.anonymizeClosedAfterMonths && !hasGranular(perms, 'settings.retention')) {
         return NextResponse.json({ error: 'Your role does not allow this action.' }, { status: 403 })
       }
