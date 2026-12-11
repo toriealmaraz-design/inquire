@@ -18,7 +18,8 @@ const check = (cond, message) => { if (!cond) failures.push(message) }
 const read = (rel) => readFileSync(join(process.cwd(), rel), 'utf8')
 
 const core = await import('../lib/paystack-core.ts')
-const { verifyLegacySignature, verifySignedHeader, verifyPaystackWebhook, toMinorUnits, fromMinorUnits, computeChargeAmount, generateReference, applyRefundTotals, roundGhs } = core
+const { verifyLegacySignature, verifySignedHeader, verifyPaystackWebhook, toMinorUnits, fromMinorUnits, computeChargeAmount, generateReference, applyRefundTotals } = core
+const roundGhs = (await import('@/lib/money')).roundGhs
 
 // --- signature verification (executed) ---
 const body = JSON.stringify({ event: 'charge.success', data: { reference: 'GNX-TEST-1', amount: 250050, currency: 'GHS' } })
