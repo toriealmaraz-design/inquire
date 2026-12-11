@@ -50,7 +50,7 @@ import { AlertsPanel } from '@/components/admin/alerts-panel'
 import type { DashboardPermissions } from '@/lib/authz'
 import { extractDeadline, formatDeadline } from '@/components/admin/deadline'
 import { urgencyLabel } from '@/components/intake/trust-terms'
-import { contactKey } from '@/lib/phone'
+import { contactKey, detectPhone, maskPhone, containsContact } from '@/lib/phone'
 import { isFileLink } from '@/lib/storage-link'
 import { BriefEditor } from '@/components/brief-editor'
 import { ComplaintsInbox } from '@/components/complaints'
@@ -624,7 +624,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
             <>
               <MorningDigestCard canRun={hasCap('manage_settings')} />
               <AlertsPanel onOpenTicket={() => setTab('Tickets')} />
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 <StatCard label="Open briefs" value={openBriefs} hint="Awaiting quote, assignment, or delivery" icon={FileText} tone="cyan" pill="queue" />
                 <StatCard label="Delivered" value={deliveredBriefs} hint="Signed off and cleared" icon={Check} tone="emerald" pill="done" />
                 <StatCard label="Client chats" value={conversations.length} hint="Conversations in the live console" icon={MessageCircle} tone="violet" pill="inbox" />
@@ -635,7 +635,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
                 )}
               </div>
               {(isSuperAdmin || isSubAdmin) && (
-                <div className="mt-5 grid gap-5 xl:grid-cols-2">
+                <div className="mt-5 grid gap-5 lg:grid-cols-2">
                   <WeeklySnapshot briefs={intake} commissionPercent={commissionPercent} loading={loading} error={intakeError} lastUpdated={intakeUpdatedAt} onRetry={() => window.location.reload()} />
                   <MarginSimulator commissionPercent={commissionPercent} />
                 </div>
@@ -645,7 +645,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
                 <section className={`${glass} mt-5 rounded-3xl p-5 sm:p-6`} aria-label="Operations standards">
                   <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#00F0FF]">Standards</p>
                   <AnimatedHeading as="h2" className="mt-1 text-base font-bold">Operations standards</AnimatedHeading>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-4 grid gap-3 lg:grid-cols-2">
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
                       <p className="text-xs font-bold text-[#F8FAFC]">Revision limit</p>
                       <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two revision rounds are included per ticket. Further changes are handled in Live Chat after the client signs off.</p>
@@ -664,7 +664,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
           {/* Specialist overview: only their own assigned work. */}
           {tab === 'Overview' && isSpecialist && (
             <>
-              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              <div className="mt-6 grid gap-4 lg:grid-cols-3">
                 <StatCard label="Assigned tickets" value={intake.length} hint="Only tickets assigned to you" icon={FileText} tone="cyan" pill="mine" />
                 <StatCard label="Open" value={openBriefs} hint="Not yet delivered or paid" icon={AlertTriangle} tone="amber" pill="queue" />
                 <StatCard label="Delivered" value={deliveredBriefs} hint="Completed tickets" icon={Check} tone="emerald" pill="done" />

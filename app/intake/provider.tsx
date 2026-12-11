@@ -11,7 +11,6 @@ import { GROWTH_ATTRIBUTION_KEY, hasAttribution, parseAttribution, sanitizeAttri
 import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
 import { MAX_UPLOAD_BYTES } from '@/lib/file-sniff'
 import { prepareImageFile } from '@/lib/image-prep'
-import { friendlyErrorText } from '@/lib/api-error'
 
 export type Track = ScopeTrack
 
@@ -338,7 +337,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
         }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(friendlyErrorText(data, 'We could not send your brief. Please try again.'))
+      if (!response.ok) throw new Error(data.error || 'We could not send your brief. Please try again.')
       saveClientProfile({ name: clientName.trim(), phone: phone.trim(), university: university.trim(), department: department.trim() })
       setReturningClient(true)
       submitKeyRef.current = newIdempotencyKey()

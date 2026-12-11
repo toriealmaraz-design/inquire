@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Bell, Check, Clock, Loader2, RotateCcw, Save, Wallet, Wrench } from 'lucide-react'
 import { ErrorState, LoadingState, input, label, panel, primaryButton, secondaryButton } from '@/components/admin/ui'
 import type { PricingConfig } from '@/lib/quote'
-import type { NotificationConfig } from '@/lib/notifications'
+import type { NotificationConfig } from '@/lib/notification-config'
 import type { OperationsConfig } from '@/lib/operations'
 
 export function SettingsPanel() {

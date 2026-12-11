@@ -3,7 +3,7 @@ import { desc } from 'drizzle-orm'
 import { db, pool } from '@/lib/db'
 import { morningDigests } from '@/lib/db/schema'
 import { sendEmail, emailConfigured } from '@/lib/email'
-import { loadNotificationConfig } from '@/lib/notifications'
+import { loadNotificationConfig } from '@/lib/notification-config'
 import { agentAvailability, loadAgentConfig, logRun, makeGatewayModel, UNTRUSTED_RULE, type ServedRef } from '@/lib/agents/shared'
 import { logError } from '@/lib/log'
 

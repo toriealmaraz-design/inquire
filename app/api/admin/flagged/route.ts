@@ -3,7 +3,7 @@ import { desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { flaggedContacts } from '@/lib/db/schema'
 import { guard as capabilityGuard } from '@/lib/authz-server'
-import { contactKey } from '@/lib/phone'
+import { contactKey, detectPhone, maskPhone, containsContact } from '@/lib/phone'
 import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'

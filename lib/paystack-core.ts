@@ -1,3 +1,4 @@
+import { roundGhs } from '@/lib/money'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 /**
@@ -98,9 +99,6 @@ export function fromMinorUnits(minor: number): number {
   return Math.round((Number(minor) / 100) * 100) / 100
 }
 
-export function roundGhs(n: number): number {
-  return Math.round(Number(n) * 100) / 100
-}
 
 /**
  * Charge computation: first payment takes depositPercent of the quote;

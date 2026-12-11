@@ -29,6 +29,66 @@ const nextConfig = {
     '/api/manual/pdf': ['./content/manual/**/*.md'],
     '/dashboard/help': ['./content/manual/**/*.md'],
   },
+  // Performance optimizations
+  experimental: {
+    // Optimize images on the edge
+    optimizeCss: true,
+    // React server components
+    appDir: true,
+  },
+  // Security headers (from Stage 3)
+  async headers() {
+    return [
+      {
+        source: '/:all',
+        headers: [
+          // Content Security Policy
+          {
+            key: 'Content-Security-Policy',
+            value: `
+              default-src 'self';
+              script-src 'self' 'unsafe-inline' https://js.stripe.com;
+              style-src 'self' 'unsafe-inline';
+              img-src 'self' data: https:;
+              font-src 'self';
+              connect-src 'self' https://*.supabase.co;
+              frame-src 'none';
+              object-src 'none';
+              base-uri 'self';
+              form-action 'self';
+            `.replace(/\s+/g, ' ').trim(),
+          },
+          // Referrer Policy
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          // X-Content-Type-Options
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          // X-Frame-Options
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
+          },
+          // Strict-Transport-Security
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains; preload',
+          },
+          // Permissions-Policy
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), payment=()',
+          },
+        ],
+      },
+    ];
+  },
+  // Enable gzip compression
+  compress: true,
 }
 
 export default nextConfig

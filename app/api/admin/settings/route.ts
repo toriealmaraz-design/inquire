@@ -6,7 +6,7 @@ import { guard } from '@/lib/authz-server'
 import { hasGranular, loadEffectivePermissions } from '@/lib/authz-db'
 import { audit } from '@/lib/audit'
 import { defaultPricingConfig, loadPricingConfig, sanitizePricingConfig } from '@/lib/quote'
-import { defaultNotificationConfig, loadNotificationConfig, sanitizeNotificationConfig } from '@/lib/notifications'
+import { defaultNotificationConfig, loadNotificationConfig, sanitizeNotificationConfig } from '@/lib/notification-config'
 import { defaultOperationsConfig, loadOperationsConfig, sanitizeOperationsConfig } from '@/lib/operations'
 
 export const runtime = 'nodejs'

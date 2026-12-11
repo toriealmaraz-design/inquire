@@ -11,9 +11,15 @@ node_modules
 .env.local
 .env.*.local
 .DS_Store
+# Agent/settings files — never commit (machine-specific)
+.claude/settings.local.json
+.claude/settings.json
+# Documentation
+AGENTS.md
+CLAUDE.md
 # build artifacts
 .open-next/
 *.tsbuildinfo
-AGENTS.md
-CLAUDE.md
 graphify-out/
+.claude/settings.local.json
+.claude/settings.json

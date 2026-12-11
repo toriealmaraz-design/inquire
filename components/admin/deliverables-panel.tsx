@@ -458,7 +458,7 @@ export function DeliverablesPanel(props: Props) {
           </div>
           {previewKind.startsWith('image/') ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview.url} alt={`Preview of ${preview.name}`} className="mt-2 max-h-80 w-full rounded-lg object-contain" />
+            <img src={preview.url} alt={`Preview of ${preview.name}`} className="mt-2 max-h-80 w-full rounded-lg object-contain" loading="lazy" />
           ) : previewKind === 'application/pdf' ? (
             <iframe title={`Preview of ${preview.name}`} src={preview.url} className="mt-2 h-80 w-full rounded-lg bg-white" />
           ) : (

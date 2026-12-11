@@ -160,7 +160,7 @@ export function DashboardShell({
           <div className="flex items-center gap-3 rounded-xl bg-white/[.03] p-3">
             {user.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.image} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+              <img src={user.image} alt="" className="size-9 shrink-0 rounded-full object-cover" loading="lazy" />
             ) : (
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#00F0FF] to-[#0EA5E9] text-xs font-bold text-[#060B14]">{initials(user.name, user.email)}</span>
             )}

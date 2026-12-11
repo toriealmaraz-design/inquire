@@ -25,7 +25,10 @@
     "test:quiet": "node scripts/check-stage-t.mjs",
     "test:session": "node --experimental-strip-types scripts/check-stage-a.mjs",
     "typecheck": "tsc --noEmit",
-    "start": "next start"
+    "start": "next start",
+    "test:knip": "knip",
+    "test:jscpd": "jscpd",
+    "test:madge": "madge -c --ts-config tsconfig.json ."
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.133",
@@ -67,8 +70,14 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
+    "jscpd": "^5.4.3",
     "postcss": "^8.5",
     "tailwindcss": "^4.3.3",
     "typescript": "5.7.3"
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "pnpm run test:knip && pnpm run test:jscpd && pnpm run test:madge"
+    }
   }
 }

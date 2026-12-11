@@ -3,6 +3,8 @@
 // is the referring agent's pay. An override is carved only out of what remains
 // for the platform, never out of either of those payouts.
 
+import { roundGhs } from '@/lib/money'
+
 export const OVERRIDE_RATE = 0.15
 
 const nonNegative = (value: unknown) => {
@@ -10,9 +12,8 @@ const nonNegative = (value: unknown) => {
   return Number.isFinite(n) ? Math.max(0, n) : 0
 }
 
-export function roundGhs(value: number) {
-  return Math.round((nonNegative(value) + Number.EPSILON) * 100) / 100
-}
+/** GHS rounding — single source of truth in lib/money.ts. */
+export { roundGhs }
 
 /** Platform margin left after the specialist and direct agent have been paid. */
 export function netMargin(priceGhs: number | string | null, specialistFeeGhs: number | string | null, directAgentCommissionGhs: number | string | null) {

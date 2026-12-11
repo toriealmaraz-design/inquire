@@ -145,7 +145,7 @@ export function UsersPanel({ users, loading, activeCount, pendingCount, openProf
                           <div className="flex min-w-0 flex-1 items-center gap-3">
                             {u.avatar ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={u.avatar} alt="" className="size-9 shrink-0 rounded-full" />
+                              <img src={u.avatar} alt="" className="size-9 shrink-0 rounded-full" loading="lazy" />
                             ) : (
                               <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-600 text-xs">{u.name[0]}</div>
                             )}

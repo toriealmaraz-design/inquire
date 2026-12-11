@@ -116,7 +116,7 @@ export function Leaderboard({ compact = false }: { compact?: boolean }) {
                 </span>
                 {e.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={e.avatar} alt="" className="size-9 rounded-full object-cover" />
+                  <img src={e.avatar} alt="" className="size-9 rounded-full object-cover" loading="lazy" />
                 ) : (
                   <div className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 text-xs font-bold">
                     {e.name.charAt(0).toUpperCase()}

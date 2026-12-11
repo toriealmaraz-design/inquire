@@ -455,7 +455,7 @@ export function AgentChatClient({ user }: { user: User }) {
         <div className="p-4 border-b border-white/10">
           <div className="flex items-center gap-3">
             {user.image ? (
-              <img src={user.image} alt="" className="size-10 rounded-full" />
+              <img src={user.image} alt="" className="size-10 rounded-full" loading="lazy" />
             ) : (
               <InitialsAvatar name={user.name || 'Agent'} className="size-10 text-sm" />
             )}
