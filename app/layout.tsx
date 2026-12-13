@@ -22,8 +22,8 @@ const staticIcons: Metadata['icons'] = {
 export async function generateMetadata(): Promise<Metadata> {
   const { faviconUrl } = await getBranding()
   return {
-    title: 'Gemini Nexus | Academic & Technical Solutions',
-    description: 'Precision academic reports, software development, web systems, and technical research solutions.',
+    title: 'Gemini Nexus | Get expert help fast',
+    description: 'Send a brief, get a quote, and track your ticket.',
     manifest: '/manifest.webmanifest',
     // Use the uploaded favicon when the super admin has set one; otherwise the built-in icons.
     icons: faviconUrl ? { icon: faviconUrl, apple: faviconUrl } : staticIcons,
