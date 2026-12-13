@@ -67,6 +67,9 @@ export default function IntakeDispatchPage() {
           I agree to the <a href="/terms" target="_blank" rel="noreferrer" className="text-[#00F0FF] underline">Terms of Service</a> and{' '}
           <a href="/privacy" target="_blank" rel="noreferrer" className="text-[#00F0FF] underline">Privacy Policy</a> (version {TERMS_VERSION}).
         </span>
+        <p className="mt-2 text-xs text-[#94A3B8]">
+          I understand Gemini Nexus provides guidance and feedback, and that I will write and submit my own work.
+        </p>
       </label>
 
       {error && <p role="alert" className="mt-4 rounded-xl border border-rose-300/30 bg-rose-300/10 px-4 py-3 text-sm text-rose-200">{error}</p>}

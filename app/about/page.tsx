@@ -11,15 +11,15 @@ export default function AboutPage() {
       <Block heading="Who we are">
         <p>
           Gemini Nexus is a specialist services platform operating in Ghana. We provide a single, secure intake line
-          where individuals and organisations can request high-quality academic research, presentations and visual media,
+          where individuals and organisations can request guidance on academic research, presentations and visual media,
           and software, IT and web systems work. Every brief is routed to a specialist matched to the task.
         </p>
       </Block>
       <Block heading="What we do">
         <ul className="list-disc space-y-1.5 pl-5">
-          <li><strong className="text-slate-200">Academic &amp; Research</strong> — essays, case studies, literature reviews and structured reports.</li>
-          <li><strong className="text-slate-200">Presentations &amp; Visuals</strong> — defense decks, infographics and media design.</li>
-          <li><strong className="text-slate-200">Software, IT &amp; Hands-on</strong> — coding, web systems, databases and technical support.</li>
+          <li><strong className="text-slate-200">Guidance on research</strong> — help shaping research questions, structuring arguments, and locating resources.</li>
+          <li><strong className="text-slate-200">Presentations &amp; technical problems</strong> — assistance with defense decks, infographics and media design for technical problems.</li>
+          <li><strong className="text-slate-200">Technical support</strong> — coding, web systems, databases and technical troubleshooting.</li>
         </ul>
       </Block>
       <Block heading="How we work">
@@ -31,8 +31,7 @@ export default function AboutPage() {
       </Block>
       <Block heading="Our commitment">
         <p>
-          We deliver original, tailored work and treat every brief as confidential. Our specialists are accountable for
-          quality and deadlines, and our support team is available to keep your project moving.
+          Gemini Nexus provides coaching, feedback, formatting help and technical guidance. You write and submit your own work.
         </p>
       </Block>
     </PageShell>

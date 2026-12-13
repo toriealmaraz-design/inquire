@@ -46,6 +46,10 @@ export const settings = pgTable('settings', {
   commissionPercent: numeric('commission_percent', { precision: 5, scale: 2 }).default('10'),
   logoUrl: text('logo_url'),
   faviconUrl: text('favicon_url'),
+  // Trial: free-session tickets for new clients (Phase 2)
+  trialSessionLimit: integer('trial_session_limit').notNull().default(3),
+  trialClientCap: integer('trial_client_cap').notNull().default(10),
+  trialClientsCurrent: integer('trial_clients_current').notNull().default(0),
   // Editable pricing and notification rules (see lib/quote.ts and lib/alerts.ts).
   operationsConfig: jsonb('operations_config'),
   agentConfig: jsonb('agent_config'),

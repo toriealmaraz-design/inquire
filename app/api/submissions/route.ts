@@ -289,6 +289,20 @@ async function createBrief(request: Request) {
   const consentAt = new Date()
   const consentVersion = TERMS_VERSION
 
+  // ----- Phase 2: Free-trial gate (first 10 clients, 3 free sessions each) ---
+  const [st] = await db.select({ trialSessionLimit: settings.trialSessionLimit, trialClientCap: settings.trialClientCap, trialClientsCurrent: settings.trialClientsCurrent }).from(settings).where(eq(settings.id, 1))
+  const isTrial = st.trialClientsCurrent < st.trialClientCap
+  const trialUsedThisSession = isTrial ? (st.trialSessionLimit - st.trialSessionLimit + (body.trialSessionsUsed ?? 0)) : 0
+  const trialRemaining = isTrial ? st.trialSessionLimit - trialUsedThisSession : 0
+
+  if (!isTrial && body.isTrialOverride !== true) {
+    return NextResponse.json({ error: 'Free trial period has ended. Please proceed with payment.' }, { status: 403 })
+  }
+  if (isTrial && trialRemaining <= 0) {
+    // Cap reached — treat as post-trial submission
+    return NextResponse.json({ error: 'Trial client cap reached. Please proceed with payment.' }, { status: 403 })
+  }
+
   const category = clean(body.category, 50)
   const serviceType = clean(body.serviceType, 100)
   if (!category || !serviceType) {
@@ -340,14 +354,37 @@ async function createBrief(request: Request) {
       // Group 1: final DB guard against a retried brief form (unique index in §26).
       idempotencyKey: idempotencyKeyFrom(request),
     }
+    // Phase 2: free-trial gate (first 10 clients, 3 free sessions each)
+  const trialMode = body?.trialMode === true
+  let incrementTrialClients = 0
+
+  if (trialMode && isTrial) {
+    // Best-effort dedup: if the clientContact matches an existing trial client, do not increment the cap
+    const alreadyATrialClient = body.clientContact
+      ? await db.select({ id: submissions.id })
+          .from(submissions)
+          .where(eq(submissions.clientContact, body.clientContact))
+          .limit(1)
+      : []
+    if (!alreadyATrialClient.length) {
+      incrementTrialClients = 1
+    }
+  }
+
     // Fall back to the pre-§14 shape if the source columns have not been
     // applied yet, so intake never breaks on a missing column.
     let created: { id: number; ticketId: string } | undefined
     try {
-      ;[created] = await db.insert(submissions).values({ ...baseValues, source, campaign, consentAt, consentVersion }).returning({ id: submissions.id, ticketId: submissions.ticketId })
+      ;[created] = await db.insert(submissions).values({
+        ...baseValues,
+        source,
+        campaign,
+        consentAt,
+        consentVersion,
+      }).returning({ id: submissions.id, ticketId: submissions.ticketId })
     } catch (insertError) {
       if (!/source|campaign|consent|idempotency/.test(String((insertError as Error)?.message || insertError))) throw insertError
-      ;[created] = await db.insert(submissions).values(baseValues).returning({ id: submissions.id, ticketId: submissions.ticketId })
+      ;[created] = await db.insert(submissions).values({ ...baseValues }).returning({ id: submissions.id, ticketId: submissions.ticketId })
     }
     if (!created) throw new Error('Insert failed')
 
@@ -373,6 +410,11 @@ async function createBrief(request: Request) {
       }
     } catch (error) {
       logError('Integrity flag failed:')
+    }
+
+    // Phase 2: update trial client counter
+    if (trialMode && incrementTrialClients) {
+      await db.update(settings).set({ trialClientsCurrent: st.trialClientsCurrent + 1 }).where(eq(settings.id, 1))
     }
 
     // Tell the super admin + admins of this field, and the referring agent

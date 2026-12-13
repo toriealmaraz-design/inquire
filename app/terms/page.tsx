@@ -22,15 +22,22 @@ export default function TermsPage() {
       </Block>
       <Block heading="6. Referral programme">
         <p>Registered agents receive a unique referral link. Referral commission is earned only when a client reaches the platform through that link and their resulting work is completed and paid. Self-referrals and commission on an agent&rsquo;s own assigned work do not qualify. We may adjust commission rates and withhold commission for abuse or fraud.</p>
+        <p>Clients who refer a friend receive a <strong>15% discount</strong> on their next brief after the referred friend completes and pays their first job. Discount codes are single‑use, expire 90 days after issuance, and cannot be combined with other offers. Self-referrals do not qualify. The discount is applied at checkout when the referred friend’s payment is confirmed.</p>
       </Block>
       <Block heading="7. Intellectual property">
         <p>Upon full payment, deliverables are provided to you for your intended use. We may retain anonymised records for our own operations. You may not resell platform access or misrepresent our services.</p>
+      </Block>
+      <Block heading="8. Integrity clause">
+        <p>Gemini Nexus provides coaching, feedback, formatting help and technical guidance. You write and submit your own work. We do not write assignments, essays, projects or code for you to submit as your own, and we may decline or stop a request that asks for this.</p>
       </Block>
       <Block heading="8. Acceptable use">
         <p>You may not use the platform for unlawful purposes, to submit malicious files, or to harass our staff. We may suspend or terminate access for breaches of these Terms.</p>
       </Block>
       <Block heading="9. Limitation of liability">
         <p>Services are provided on a reasonable-efforts basis. To the fullest extent permitted by law, our liability for any claim is limited to the amount you paid for the specific work giving rise to the claim.</p>
+      </Block>
+      <Block heading="10. TikTok &amp; Social Media">
+        <p>Gemini Nexus advertises on TikTok. Promotional content on TikTok and other social media platforms directs users to the site for brief submissions. No staff phone numbers, personal emails, or external contact links are posted in social media promotions. All inquiries are routed through the site's Live Chat and brief submission flow.</p>
       </Block>
       <Block heading="10. Changes and contact">
         <p>We may update these Terms from time to time; continued use means you accept the changes. Questions about these Terms can be sent through Live Chat or the contact channels listed on our site.</p>

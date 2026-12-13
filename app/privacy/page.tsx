@@ -15,13 +15,19 @@ export default function PrivacyPage() {
         <p>Your brief and files are shared only with the specialist assigned to your work and the staff needed to support it. We may use trusted service providers (for example, hosting, database and payment processors) who handle data on our behalf under appropriate safeguards. We may disclose information where required by law.</p>
       </Block>
       <Block heading="4. File storage and retention">
-        <p>Uploaded files are stored securely and retained only as long as needed for your project and our records, after which they are removed in line with our retention settings. You may ask us to delete your data where we are not required to keep it.</p>
+        <p>Uploaded files are stored securely and retained for 7 days after project close, after which they are automatically anonymized (personal details removed) and then deleted. You may ask us to delete your data earlier where we are not required to keep it.</p>
+      </Block>
+      <Block heading="5. Source tracking">
+        <p>We track the source page (e.g., marketing campaign, referral link) that led a user to submit a brief. This data is kept anonymized and is used only to improve our intake and referral programmes. It is never combined with personal contact details.</p>
       </Block>
       <Block heading="5. Cookies and local storage">
         <p>We use cookies and browser local storage to keep you signed in, remember a referral link for a limited period, and understand site usage. You can control cookies through your browser settings, though some features may not work without them.</p>
       </Block>
       <Block heading="6. Security">
         <p>We use reasonable technical and organisational measures to protect your information. No method of transmission or storage is completely secure, but we work to safeguard your data and limit access to those who need it.</p>
+      </Block>
+      <Block heading="7. Ghana Data Protection Act">
+        <p>Gemini Nexus operates in compliance with Ghana's Data Protection Act, 2012 (Act 843). We are registered with the Data Protection Commission and adhere to its guidelines on data processing, retention, and client rights. All personal data is processed lawfully, fairly, and for specified purposes. Further details are in our retention settings and privacy policy.</p>
       </Block>
       <Block heading="7. Your rights">
         <p>You may request access to, correction of, or deletion of your personal information, subject to legal and operational limits. To make a request, contact us through Live Chat or the channels listed on our site.</p>

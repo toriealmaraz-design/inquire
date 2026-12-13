@@ -15,6 +15,7 @@ export const REFERRAL_RULES: string[] = [
   'Share your link honestly. Do not promise specific earnings, prices or delivery dates.',
   'Payouts are made by Mobile Money after a job has been paid and cleared.',
   'Misusing referrals (fake briefs, misleading claims, account sharing) can lead to suspension.',
+  'Referral commission tiers: Level 1 (direct referral) earns 15% of the referred client\'s first paid job commission. Level 2 (referred-by referral) earns 8% when a client referred by your referral refers another client. Level 3 (chain referral) earns 5% when a Level-2 referral refers a client. Commissions are paid after the referred work is completed and payment is confirmed.',
 ]
 
 export const INTEGRITY_POLICY_TEXT =

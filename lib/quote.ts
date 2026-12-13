@@ -19,6 +19,9 @@ export type PricingConfig = {
   deadlines: PricingDeadline[]
   citationAudit: number
   maxVolume: number
+  depositRule: { jobSizeGhs: number; percent: number } | null
+  turnaroundLabels: string[]
+  referralDiscount: { percent: number; expiryDays: number; oneTimeUse: boolean } | null
 }
 
 export type QuoteInput = {
@@ -59,6 +62,9 @@ export const defaultPricingConfig: PricingConfig = {
   deadlines: deadlineOptions.map(({ value, multiplier }) => ({ value, multiplier })),
   citationAudit: 15,
   maxVolume: 20,
+  depositRule: null,
+  turnaroundLabels: ['Under 6 hours', '6–24 hours', '24–72 hours', '72 hours+'],
+  referralDiscount: { percent: 15, expiryDays: 90, oneTimeUse: true },
 }
 
 function mergeConfig(raw: unknown): PricingConfig {
@@ -77,6 +83,15 @@ function mergeConfig(raw: unknown): PricingConfig {
       : defaultPricingConfig.deadlines,
     citationAudit: Number.isFinite(value.citationAudit) ? Number(value.citationAudit) : defaultPricingConfig.citationAudit,
     maxVolume: Number.isFinite(value.maxVolume) ? Number(value.maxVolume) : defaultPricingConfig.maxVolume,
+    depositRule: value.depositRule && typeof value.depositRule === 'object' && Number.isFinite(value.depositRule.jobSizeGhs) && Number.isFinite(value.depositRule.percent) && value.depositRule.percent >= 0 && value.depositRule.percent <= 100
+      ? { jobSizeGhs: value.depositRule.jobSizeGhs, percent: value.depositRule.percent }
+      : defaultPricingConfig.depositRule,
+    turnaroundLabels: Array.isArray(value.turnaroundLabels) && value.turnaroundLabels.length
+      ? value.turnaroundLabels
+      : defaultPricingConfig.turnaroundLabels,
+    referralDiscount: value.referralDiscount && typeof value.referralDiscount === 'object' && Number.isFinite(value.referralDiscount.percent) && Number.isFinite(value.referralDiscount.expiryDays) && value.referralDiscount.oneTimeUse !== undefined
+      ? { percent: value.referralDiscount.percent, expiryDays: value.referralDiscount.expiryDays, oneTimeUse: value.referralDiscount.oneTimeUse }
+      : defaultPricingConfig.referralDiscount,
   }
 }
 
