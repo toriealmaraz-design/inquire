@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, Code2, FileText, ChevronDown, ClipboardList, Badg
 import { QuoteEstimator, type QuoteSelection } from '@/components/quote-estimator'
 import { SiteFooter } from '@/components/site-footer'
 import { BrandLogo } from '@/components/branding'
+import { ShaderGradient } from '@/components/shader-gradient'
 
 const services = [
   { name: 'Research help', price: 'GHS 8 / page', turnaround: '3–5 days', track: 'academic', icon: BookOpen },
@@ -26,7 +27,10 @@ export default function HomePage() {
   })
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#06121d] text-slate-100">
+    <main className="relative isolate min-h-screen overflow-x-hidden bg-[#06121d] text-slate-100">
+      <ShaderGradient />
+      <div className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-[#06121d]/5 via-[#06121d]/15 to-[#06121d]/60" aria-hidden="true" />
+      <div className="relative z-10">
       <header className="mx-auto flex max-w-6xl items-center px-5 py-4 sm:px-6">
         <a href="/" aria-label="Gemini Nexus home" className="flex min-h-12 items-center gap-3">
           <BrandLogo width={40} height={40} className="size-10 rounded-xl object-cover" />
@@ -90,6 +94,7 @@ export default function HomePage() {
       </section>
 
       <SiteFooter />
+      </div>
     </main>
   )
 }
