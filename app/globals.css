@@ -154,9 +154,6 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
   html {
     scroll-padding-top: 76px;
     scroll-padding-bottom: 96px;
