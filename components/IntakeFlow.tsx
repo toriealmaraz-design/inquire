@@ -12,7 +12,7 @@ interface FormData {
   brief?: string
   files?: File[]
   firstName?: string
-  whatsapp?: string
+  contact?: string
   refCode?: string
 }
 
@@ -28,12 +28,15 @@ const COLORS = {
 export function IntakeFlow() {
   const [step, setStep] = useState<'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'done'>('q1')
   const [data, setData] = useState<FormData>({})
+  const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  // Persist to localStorage on every change
   useEffect(() => {
     localStorage.setItem('inquireFlowData', JSON.stringify(data))
   }, [data])
 
+  // Load saved state on mount
   useEffect(() => {
     const saved = localStorage.getItem('inquireFlowData')
     if (saved) {
@@ -68,8 +71,8 @@ export function IntakeFlow() {
     })
   }
 
-  const whatsappNumber = '233206478727'
-  const generateWhatsAppText = () => {
+  const contactNumber = '233206478727'
+  const generateContactText = () => {
     const { needHelp, urgency, dueDate, brief, firstName, refCode } = data
     const typeMap: Record<string, string> = {
       'Assignment / Research': 'assignment',
@@ -80,14 +83,17 @@ export function IntakeFlow() {
     const taskType = typeMap[needHelp] || 'other'
     const refParam = refCode ? `&ref=${refCode}` : ''
     const text = encodeURIComponent(
-      `Hi Gemini Nexus, I need help with ${taskType}. ${brief || ''} Due: ${dueDate || 'TBD'}. Please send quote to WhatsApp.`
+      `Hi Gemini Nexus, I need help with ${taskType}. ${brief || ''} Due: ${dueDate || 'TBD'}. Please send message to our team.`
     )
-    return `https://wa.me/${whatsappNumber}?text=${text}${refParam}`
+    return `https:// message-gateway.example.com/message?contact=${contactNumber}&text=${text}${refParam}`.replace(/ /g, '%20')
   }
 
   return (
     <div className="min-h-screen bg-[COLORS.bg] text-[COLORS.text] font-medium">
+      {/* Progress bar */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-[COLORS.accent] z-50" />
+
+      {/* Stepper */}
       <div className="relative grid grid-cols-5 gap-0 pt-2 pb-3">
         {/* Stepper */}
         <div>
@@ -112,25 +118,31 @@ export function IntakeFlow() {
                 />
                 <span className={`text-xs ${
                   isCompleted ? 'opacity-100' : 'opacity-50'
-                }`>{label}</span>
+                }`}>{label}</span>
               </div>
             )
           })}
         </div>
         <div className="col-span-2 text-[COLORS.muted] text-xs opacity-60">&rarr;</div>
       </div>
+
+      {/* Content area - padded from progress bar */}
       <main className="pt-16 pb-8 px-4 md:px-6 lg:px-8">
+
+        {/* Step content */}
         {step === 'q1' && <Step1 setStep={setStep} data={data} setData={data} goNext={goNext} goBack={goBack} />}
         {step === 'q2' && <Step2 setStep={setStep} data={data} setData={data} goNext={goNext} goBack={goBack} />}
         {step === 'q3' && <Step3 setStep={setStep} data={data} setData={data} goNext={goNext} goBack={goBack} fileInputRef={fileInputRef} />}
         {step === 'q4' && <Step4 setStep={setStep} data={data} setData={data} goNext={goNext} goBack={goBack} />}
-        {step === 'q5' && <Step5 data={data} generateWhatsAppText={generateWhatsAppText} whatsappNumber={whatsappNumber} />}
+        {step === 'q5' && <Step5 data={data} generateContactText={generateContactText} contactNumber={contactNumber} />}
         {step === 'done' && <DoneBtn />}
+
       </main>
     </div>
   )
 }
 
+// ── Step 1: What do you need help with ──
 function Step1({ setStep, data, setData, goNext, goBack }) {
   const options = [
     { label: 'Assignment / Research', value: 'Assignment / Research' },
@@ -138,12 +150,14 @@ function Step1({ setStep, data, setData, goNext, goBack }) {
     { label: 'Slides / Presentation', value: 'Slides / Presentation' },
     { label: 'Other', value: 'Other' },
   ]
+
   return (
     <div className="space-y-6">
       <div className="text-center">
         <h2 className="text-xl font-bold tracking-tight text-[COLORS.text] mb-2">What do you need help with?</h2>
         <p className="text-[COLORS.muted] text-sm">Tap a card to continue</p>
       </div>
+
       <div className="grid grid-cols-2 gap-3">
         {options.map((opt, i) => (
           <React.Fragment key={i}>
@@ -152,11 +166,12 @@ function Step1({ setStep, data, setData, goNext, goBack }) {
               className="rounded-xl border border-[rgba(0,0,0,0.3)] bg-[COLORS-card] p-5 text-left transition-colors hover:bg-[COLORS.purple]"
             >
               <span className="text-2xl {data.needHelp === opt.value ? 'accent' : 'muted'}">{opt.label.split('/')[0]}</span>
-              <p className="mt-1 text-sm {data.needHelp === opt.value ? 'font-bold' : ''}">{opt.label.split('/')[1] || ''}</p>
+              <p className="mt-1 text-sm {data.needHelp === opt.value ? 'font-bold' : ''}>{opt.label.split('/')[1] || ''}</p>
             </button>
           </React.Fragment>
         ))}
       </div>
+
       <button onClick={goBack} className="mt-6 rounded-xl border border-[rgba(0,0,0,0.3)] bg-[COLORS-card] px-4 py-2 text-sm text-[COLORS.muted] hover:text-[COLORS.accent] transition-colors">
         <ArrowLeft className="size-4 mr-2" /> Back
       </button>
@@ -164,31 +179,47 @@ function Step1({ setStep, data, setData, goNext, goBack }) {
   )
 }
 
+// ── Step 2: When is it due? ──
 function Step2({ setStep, data, setData, goNext, goBack }) {
-  const urgencyOptions = [
-    { label: 'Urgent (< 12 hrs)', value: 'urgent', badge: 'Rush slot available' },
-    { label: 'Soon (1–2 days)', value: 'soon', badge: 'Standard rate' },
-    { label: 'Flexible (3+ days)', value: 'flexible', badge: 'No rush' },
-  ]
   return (
     <div className="space-y-6">
       <div className="text-center">
         <h2 className="text-xl font-bold tracking-tight text-[COLORS.text] mb-2">When is it due?</h2>
         <p className="text-[COLORS.muted] text-sm">Set urgency & deadline</p>
       </div>
+
       <div className="grid grid-cols-3 gap-2">
+        const urgencyOptions = [
+          { label: 'Urgent (< 12 hrs)', value: 'urgent', badge: 'Rush slot available' },
+          { label: 'Soon (1–2 days)', value: 'soon', badge: 'Standard rate' },
+          { label: 'Flexible (3+ days)', value: 'flexible', badge: 'No rush' },
+        ]
+
         {urgencyOptions.map((opt, i) => (
           <React.Fragment key={i}>
             <button
               onClick={() => { setData({ ...data, urgency: opt.value }); goNext() }}
               className="urgency-pill rounded-full border border-[rgba(0,0,0,0.3)] bg-[COLORS-card] p-4 text-left transition-colors hover:bg-[COLORS.purple]"
             >
-              <span className="text-xs font-bold {data.urgency === opt.value ? 'accent' : 'muted'}">{opt.label}</span>
+              <span className="text-xs font-bold {data.urgency === opt.value ? 'accent' : 'muted'}">
+                {opt.label}
+              </span>
               <span className="mt-1 text-[COLORS.muted] text-xs block">{opt.badge}</span>
             </button>
           </React.Fragment>
         ))}
       </div>
+
+      <div>
+        <label className="block text-sm text-[COLORS.muted] mb-1.5">Or select a date</label>
+        <input
+          type="date"
+          onChange={(e) => setData({ ...data, dueDate: e.target.value })}
+          className="w-full rounded-xl border border-[rgba(0,0,0,0.3)] bg-[COLORS-card] p-2 text-sm text-[COLORS.text] focus:outline-none focus:border-[COLORS.accent]"
+          placeholder="YYYY-MM-DD"
+        />
+      </div>
+
       <button onClick={goBack} className="mt-6 rounded-xl border border-[rgba(0,0,0,0.3)] bg-[COLORS-card] px-4 py-2 text-sm text-[COLORS.muted] hover:text-[COLORS.accent] transition-colors">
         <ArrowLeft className="size-4 mr-2" /> Back
       </button>
@@ -196,6 +227,7 @@ function Step2({ setStep, data, setData, goNext, goBack }) {
   )
 }
 
+// ── Step 3: Brief + files ──
 function Step3({ setStep, data, setData, goNext, goBack, fileInputRef }) {
   return (
     <div className="space-y-6">
@@ -209,6 +241,7 @@ function Step3({ setStep, data, setData, goNext, goBack, fileInputRef }) {
           value={data.brief || ''}
         ></textarea>
       </div>
+
       <div>
         <label className="block text-sm text-[COLORS.muted] mb-1.5">Attach files (optional)</label>
         <div
@@ -226,6 +259,7 @@ function Step3({ setStep, data, setData, goNext, goBack, fileInputRef }) {
           />
         </div>
       </div>
+
       <div className="flex justify-between items-center">
         <button onClick={goBack} className="rounded-xl border border-[rgba(0,0,0,0.3)] bg-[COLORS-card] px-4 py-2 text-sm text-[COLORS.muted] hover:text-[COLORS.accent] transition-colors">
           <ArrowLeft className="size-4 mr-2" /> Back
@@ -238,9 +272,11 @@ function Step3({ setStep, data, setData, goNext, goBack, fileInputRef }) {
   )
 }
 
+// ── Step 4: Contact info ──
 function Step4({ setStep, data, setData, goNext, goBack }) {
   const storedName = localStorage.getItem('inquireName')
-  const storedWhatsApp = localStorage.getItem('inquireWhatsApp')
+  const storedContact = localStorage.getItem('inquireContact')
+
   return (
     <div className="space-y-6">
       <div>
@@ -252,17 +288,19 @@ function Step4({ setStep, data, setData, goNext, goBack }) {
           placeholder="Anna"
         />
       </div>
+
       <div>
-        <label className="block text-sm text-[COLORS.muted] mb-1.5">WhatsApp Number</label>
+        <label className="block text-sm text-[COLORS.muted] mb-1.5">Contact Number</label>
         <input
-          value={data.whatsapp || storedWhatsApp || ''}
-          onChange={(e) => { const val = e.target.value.replace(/\D/g, '').trim(); setData({ ...data, whatsapp: val }); localStorage.setItem('inquireWhatsApp', val) }}
+          value={data.contact || storedContact || ''}
+          onChange={(e) => { const val = e.target.value.replace(/\D/g, '').trim(); setData({ ...data, contact: val }); localStorage.setItem('inquireContact', val) }}
           className="w-full rounded-xl border border-[rgba(0,0,0,0.3)] bg-[COLORS-card] p-2 text-sm text-[COLORS.text] focus:outline-none focus:border-[COLORS.accent]"
           placeholder="+233 206 478 727"
           maxlength="15"
         />
         <p className="mt-2 text-[COLORS.muted] text-xs">We'll confirm your quote here. No spam.</p>
       </div>
+
       <div className="flex justify-between items-center">
         <button onClick={goBack} className="rounded-xl border border-[rgba(0,0,0,0.3)] bg-[COLORS-card] px-4 py-2 text-sm text-[COLORS.muted] hover:text-[COLORS.accent] transition-colors">
           <ArrowLeft className="size-4 mr-2" /> Back
@@ -275,11 +313,13 @@ function Step4({ setStep, data, setData, goNext, goBack }) {
   )
 }
 
-function Step5({ data, generateWhatsAppText, whatsappNumber }) {
+// ── Step 5: Instant Ticket Receipt ──
+function Step5({ data, generateContactText, contactNumber }) {
   const { needHelp, urgency, dueDate, brief, firstName } = data
   const ticketId = `GN-${Math.floor(1000 + Math.random() * 8999)}`
   const priceRanges = { urgent: 'GHS 150–300', soon: 'GHS 100–200', flexible: 'GHS 80–150' }
   const priceRange = priceRanges[data.urgency || 'flexible']
+
   return (
     <div className="p-6 md:p-8 bg-[COLORS.card] rounded-2xl border border-[rgba(0,0,0,0.2)]">
       <div className="flex items-center justify-between mb-4">
@@ -288,6 +328,7 @@ function Step5({ data, generateWhatsAppText, whatsappNumber }) {
           Copy
         </button>
       </div>
+
       <div className="space-y-3 text-sm">
         <div><span className="font-bold text-[COLORS.accent]">Ticket ID:</span> <span className="ml-1">{ticketId}</span></div>
         <div><span className="font-bold text-[COLORS.accent]">Task:</span> <span>{needHelp || '—'}</span></div>
@@ -295,18 +336,26 @@ function Step5({ data, generateWhatsAppText, whatsappNumber }) {
         <div><span className="font-bold text-[COLORS.accent]">Est. Price:</span> <span>{priceRange}</span></div>
         {firstName && <div><span className="font-bold text-[COLORS.accent]">Name:</span> <span>{firstName}</span></div>}
       </div>
-      <a href={generateWhatsAppText()} target="_blank" rel="noopener noreferrer" className="w-full rounded-xl bg-gradient-to-r from-[COLORS.purple] to-[COLORS.accent] px-6 py-3 text-center text-sm font-bold text-[COLORS/card] hover:opacity-90 transition-opacity mt-4" style={{ textTransform: 'uppercase' }}>
-        Send on WhatsApp →
+
+      <a
+        href={generateContactText()}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="w-full rounded-xl bg-gradient-to-r from-[COLORS.purple] to-[COLORS.accent] px-6 py-3 text-center text-sm font-bold text-[COLORS/card] hover:opacity-90 transition-opacity mt-4"
+        style={{ textTransform: 'uppercase' }}
+      >
+        Send message →
       </a>
     </div>
   )
 }
 
+// ── Done state ──
 function DoneBtn() {
   return (
     <div className="min-h-screen flex items-center justify-center">
       <p className="text-xl font-bold text-[COLORS.accent]">
-        Ticket submitted! <Check className="size-5 ml-1" /> We'll WhatsApp you a quote within 15 minutes.
+        Ticket submitted! <Check className="size-5 ml-1" /> We'll message you a quote within 15 minutes.
       </p>
     </div>
   )

@@ -112,13 +112,24 @@ export default function Page() {
         <div className="relative grid gap-8 lg:grid-cols-[1.1fr_.9fr] lg:items-end lg:gap-12">
           <div className="hero-glow">
             <h1 className="hero-title text-[clamp(2.2rem,8.8vw,4.8rem)] font-bold tracking-[-.055em]">
-              <AnimatedHeading as="span" variant="words" className="hero-sentence" style={{ flexWrap: 'nowrap', columnGap: '0.25em', justifyContent: 'flex-start' }}>Serious work.</AnimatedHeading>
-              <span className="text-[#F8FAFC] text-base lg:text-lg">Right specialist.</span>
+              <AnimatedHeading as="span" variant="words" className="hero-sentence" style={{ flexWrap: 'nowrap', columnGap: '0.25em', justifyContent: 'flex-start' }}>Serious work.</AnimatedHeading>{' '}
+              <AnimatedHeading as="span" variant="words" className="hero-sentence" style={{ flexWrap: 'nowrap', columnGap: '0.25em', justifyContent: 'flex-start' }}>Right specialist.</AnimatedHeading>
             </h1>
-            <a href="/intake" className="mt-6 portal-focus cta-pulse inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-6 py-3 text-sm font-bold text-[#060B14] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F8FAFC]">
-              Start a brief
-              <ArrowRight className="size-4" />
-            </a>
+            <div className="mt-5 max-w-[60ch] space-y-4 text-base leading-[1.65] text-[#94A3B8] sm:text-lg">
+              <p>One secure intake line for research coaching, visual media, and technical consulting. Custom GHS quotes are confirmed before any payment.</p>
+              <p>Work with a specialist to solve problems, strengthen your skills, and improve your own deliverables.</p>
+            </div>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Magnetic><a href="/intake" data-cursor-label="START" className="portal-focus portal-sheen cta-pulse inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-6 py-3.5 text-sm font-bold text-[#060B14] shadow-[0_0_32px_rgba(0,240,255,0.3)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F8FAFC]">Start a brief <ArrowRight className="size-4" /></a></Magnetic>
+              <Magnetic><a href="/track" className="portal-focus portal-sheen inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(0,240,255,0.18)] bg-white/[.04] px-6 py-3.5 text-sm font-bold text-[#F8FAFC] backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#00F0FF]/45 hover:bg-[#00F0FF]/[.07]"><Search className="size-4" /> Track a ticket</a></Magnetic>
+            </div>
+            <div className="mt-8 flex flex-wrap gap-2 text-[11px] font-semibold text-[#94A3B8]">
+              {['No deposit before quote', 'Confidential intake', 'Live human support'].map((item) => (
+                <span key={item} className="inline-flex items-center gap-2 rounded-full border border-[rgba(0,240,255,0.12)] bg-[#060B14]/45 px-4 py-2 backdrop-blur-sm">
+                  <span className="size-1 rounded-full bg-[#00F0FF]" />{item}
+                </span>
+              ))}
+            </div>
           </div>
 
           <Reveal delay={120} className="relative">
@@ -130,44 +141,74 @@ export default function Page() {
                   <p className="mt-2 text-sm leading-[1.65] text-[#94A3B8]">From rough idea to specialist action.</p>
                 </div>
                 <span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-emerald-200">Live</span>
-              <div className="mt-6 text-sm text-[#94A3B8]">
-                From secure intake to specialist action — each step is tracked, confirmed before payment.
+              </div>
+              <div className="mt-6 space-y-4">
+                {[
+                  { label: 'Brief received', value: 'Secure intake', tone: 'text-[#00F0FF]' },
+                  { label: 'Specialist routing', value: 'Matched by track', tone: 'text-[#F8FAFC]' },
+                  { label: 'Quote confirmation', value: 'Before any payment', tone: 'text-emerald-200' },
+                ].map((row, index) => (
+                  <div key={row.label} className="metric-card flex items-center justify-between gap-4 rounded-2xl border border-[rgba(0,240,255,0.12)] bg-[#060B14]/55 p-5 lg:p-6">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-[#00F0FF]/10 text-xs font-bold text-[#00F0FF]">0{index + 1}</span>
+                      <span className="text-sm text-[#94A3B8]">{row.label}</span>
+                    </div>
+                    <span className={`text-sm font-semibold ${row.tone}`}>{row.value}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 grid grid-cols-3 gap-3 border-t border-[rgba(0,240,255,0.12)] pt-4">
+                {[['3', 'focused steps'], ['3', 'specialist lanes'], ['0', 'deposit to start']].map(([value, label]) => (
+                  <div key={label} className="text-center">
+                    <p className="text-xl font-bold tracking-tight text-[#F8FAFC]">{value}</p>
+                    <p className="mt-2 text-[10px] uppercase tracking-[.12em] text-[#94A3B8]">{label}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </Reveal>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section className="mx-auto max-w-[1120px] px-5 py-14 lg:px-8 lg:py-20">
-      <ConfidentialityBanner />
-    </section>
+      <section className="mx-auto max-w-[1120px] px-5 py-14 lg:px-8 lg:py-20">
+        <ConfidentialityBanner />
+      </section>
 
-    <section className="mx-auto max-w-[1120px] px-5 py-14 lg:px-8 lg:py-20">
-      <div className="text-center">
-        <AnimatedHeading as="h2" className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">Why teams use Nexus</AnimatedHeading>
-        <p className="mt-3 text-base leading-[1.65] text-[#94A3B8]">A faster route from a rough idea to the right expert.</p>
-        <a href="/intake" className="mt-6 portal-focus cta-pulse inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-6 py-3 text-sm font-bold text-[#060B14] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F8FAFC]">
-          Start a brief
-          <ArrowRight className="size-4" />
-        </a>
-      </div>
-    </section>
+      <section aria-labelledby="why-nexus" className="mx-auto max-w-[1120px] px-5 py-14 lg:px-8 lg:py-20">
+        <Reveal>
+          <AnimatedHeading as="h2" id="why-nexus" className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">Why teams use Nexus</AnimatedHeading>
+          <p className="mt-3 max-w-[60ch] text-base leading-[1.65] text-[#94A3B8]">A faster route from a rough idea to the right expert — with the safeguards academic and technical work needs.</p>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {reasons.map(({ title, copy, icon: Icon }, index) => (
+              <Reveal key={title} delay={index * 70}>
+                <article className="portal-glass portal-sheen group h-full rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#00F0FF]/35 lg:p-6">
+                  <span className="flex size-10 items-center justify-center rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 text-[#00F0FF] transition duration-300 group-hover:scale-105 group-hover:bg-[#00F0FF]/15 group-hover:shadow-[0_0_24px_rgba(0,240,255,0.18)]"><Icon className="size-5" /></span>
+                  <h3 className="mt-4 text-base font-bold text-[#F8FAFC]">{title}</h3>
+                  <p className="mt-2 max-w-[60ch] text-base leading-[1.65] text-[#94A3B8]">{copy}</p>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </Reveal>
+      </section>
 
-    <ServiceConstellation />
-    <QuickQuote />
-    <TestimonialStrip />
+      <ServiceConstellation />
+      <QuickQuote />
+      <TestimonialStrip />
 
-    <section className="mx-auto max-w-[1120px] px-5 py-14 lg:px-8 lg:py-20">
-      <div className="text-center">
-        <AnimatedHeading as="h2" className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">Scope, brief, dispatch</AnimatedHeading>
-        <p className="mt-3 text-base leading-[1.65] text-[#94A3B8]">Your progress is saved as you go.</p>
-        <a href="/intake" className="mt-6 portal-focus cta-pulse inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-6 py-3 text-sm font-bold text-[#060B14] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F8FAFC]">
-          Continue to brief
-          <ArrowRight className="size-4" />
-        </a>
-      </div>
-    </section>
+      <section className="mx-auto max-w-[1120px] px-5 py-14 lg:px-8 lg:py-20">
+        <Reveal>
+          <div className="portal-glass portal-sheen relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl p-5 sm:flex-row sm:items-center lg:p-6">
+            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#00F0FF]/10 blur-3xl" aria-hidden="true" />
+            <div className="max-w-[60ch]">
+              <p className="text-xs font-bold uppercase tracking-[.18em] text-[#00F0FF]">Three focused steps</p>
+              <AnimatedHeading as="h2" className="mt-3 text-xl font-bold text-[#F8FAFC]">Scope, brief, dispatch — each on its own page.</AnimatedHeading>
+              <p className="mt-3 text-base leading-[1.65] text-[#94A3B8]">Your progress is saved as you go. Nothing goes to payment before a specialist confirms the quote.</p>
+            </div>
+            <Magnetic><a href="/intake" data-cursor-label="START" className="portal-focus cta-pulse inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-6 py-3 text-sm font-bold text-[#060B14] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F8FAFC]">Open intake <ArrowRight className="size-4" /></a></Magnetic>
+          </div>
+        </Reveal>
+      </section>
 
       <SiteFooter />
     </main>

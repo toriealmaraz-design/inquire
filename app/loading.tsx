@@ -1,5 +1,6 @@
 // Branded loading screen shown during route transitions and while pages suspend.
 // Uses the LogoTraceLoader component to trace the Gemini Nexus logo, then resolve
+"use client"
 // into the filled logo mark when loading completes.
 import { LogoTraceLoader } from '@/components/LogoTraceLoader'
 
