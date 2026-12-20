@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, Circle, Paperclip, Sparkles } from 'lucide-react'
+import { Check, Circle, Sparkles } from 'lucide-react'
 import { useIntake } from '@/app/intake/provider'
 
 const MAX_BRIEF = 1600
 
 /** Live scope guidance inside the brief step. Deterministic — no backend calls. */
-export function BriefCopilot() {
+export function BriefCopilot({ minimal = false } = {}) {
   const { title, brief, contact, file, quote, hydrated, setBrief } = useIntake()
   const [saved, setSaved] = useState(true)
 
@@ -18,11 +18,20 @@ export function BriefCopilot() {
     return () => window.clearTimeout(timer)
   }, [title, brief, file, hydrated])
 
+  if (minimal) {
+    // Single check: brief must have minimum context
+    const hasMinimalContext = brief?.trim().length >= 40
+    return (
+      <div className="rounded-xl border border-[rgba(0,0,0,0.3)] bg-[#0E0E10] p-3 mb-4 text-xs">
+        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#00F0FF]" title="Minimum requirements">Scope Checklist</p>
+        <p className="mt-1 text-[10px] text-[#94A3B8]">{hasMinimalContext ? '✓ Sufficient context provided' : 'Add 40+ characters for context (goals, background, constraints)'}</p>
+      </div>
+    )
+  }
+
   const checks = [
     { label: 'Clear title', done: title.trim().length >= 8, hint: 'Name the work in a few words' },
     { label: 'Real context', done: brief.trim().length >= 40, hint: 'Goals, background and constraints' },
-    { label: 'Source material', done: Boolean(file), hint: 'Attach files if they help' },
-    { label: 'Contact detail', done: contact.trim().length > 0, hint: 'Added on the next step' },
   ]
   const score = Math.round((checks.filter((check) => check.done).length / checks.length) * 100)
 
@@ -37,7 +46,7 @@ export function BriefCopilot() {
         {checks.map((check) => (
           <div key={check.label} className="flex items-center gap-2">
             <span className={check.done ? 'text-[#00F0FF]' : 'text-[#94A3B8]'} size-2>
-              {check.done ? '<Check />' : ''}
+              {check.done ? '✓' : ''}
             </span>
             <span className="flex-1">{check.label}: {check.done ? '✓' : check.hint}</span>
           </div>
