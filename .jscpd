@@ -1,0 +1,13 @@
+# jscpd configuration - Copy/Paste Detector
+# https://jscpd.org/
+# Thresholds set to flag significant code duplication
+# Clones below these minimums are ignored
+
+# Minimum number of lines a block must have to be considered a clone
+min-lines: 10
+
+# Minimum number of tokens a block must have to be considered a clone
+min-tokens: 50
+
+# Exit code: 0 if no clones above thresholds, 1 if clones found
+# This can be used in CI to fail the build on excessive duplication
