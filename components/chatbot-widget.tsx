@@ -74,6 +74,9 @@ export function ChatbotWidget() {
 
   if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null
 
+  // On the landing page the cyan Live Chat launcher owns the bottom corner, so Nexa stacks above it.
+  const isHome = pathname === '/'
+
   const respond = async (q: string, picked?: Reply): Promise<Line> => {
     if (picked) return { from: 'bot', text: picked.reply }
 
@@ -150,6 +153,14 @@ export function ChatbotWidget() {
         <div
           role="dialog"
           aria-label="Nexa AI assistant"
+          style={
+            isHome
+              ? {
+                  bottom: 'calc(11rem + env(safe-area-inset-bottom))',
+                  height: 'min(580px, calc(100dvh - 13rem - env(safe-area-inset-bottom)))',
+                }
+              : undefined
+          }
           className="fixed bottom-24 right-4 z-50 flex h-[min(580px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0a1929] shadow-2xl shadow-black/50"
         >
           <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
@@ -230,6 +241,7 @@ export function ChatbotWidget() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close Nexa' : 'Open Nexa AI'}
         aria-expanded={open}
+        style={isHome ? { bottom: 'calc(6rem + env(safe-area-inset-bottom))' } : undefined}
         className="fixed bottom-5 right-4 z-50 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-xl shadow-cyan-500/30 transition hover:scale-105"
       >
         {open ? <X className="size-6" /> : <Bot className="size-6" />}

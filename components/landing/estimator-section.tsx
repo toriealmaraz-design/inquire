@@ -1,0 +1,177 @@
+'use client'
+
+import {
+  DEADLINES,
+  LANES,
+  clampVolume,
+  estimateGhs,
+  isLaneId,
+  laneById,
+  type DeadlineId,
+  type LaneId,
+} from './data'
+import { CONTAINER, EYEBROW, PRIMARY_BUTTON, SECONDARY_BUTTON, SECTION } from './styles'
+
+type EstimatorSectionProps = {
+  service: LaneId
+  volume: number
+  deadline: DeadlineId
+  discount: boolean
+  onServiceChange: (lane: LaneId) => void
+  onVolumeChange: (volume: number) => void
+  onDeadlineChange: (deadline: DeadlineId) => void
+  onDiscountChange: (discount: boolean) => void
+  onLockIn: () => void
+  onCopy: () => void
+}
+
+const control =
+  'min-h-12 w-full rounded-lg border border-landing-line bg-landing-bg px-3 text-base text-landing-ink transition focus:border-landing-cyan'
+
+export function EstimatorSection({
+  service,
+  volume,
+  deadline,
+  discount,
+  onServiceChange,
+  onVolumeChange,
+  onDeadlineChange,
+  onDiscountChange,
+  onLockIn,
+  onCopy,
+}: EstimatorSectionProps) {
+  const lane = laneById(service)
+  const total = estimateGhs({ lane: service, volume, deadline, discount })
+
+  return (
+    <section id="estimator" className={`landing-reveal ${SECTION}`} aria-labelledby="estimator-title">
+      <div className={CONTAINER}>
+        <div className="max-w-xl">
+          <p className={EYEBROW}>Live GHS estimator</p>
+          <h2 id="estimator-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-landing-ink sm:text-3xl">
+            Know the price before you begin
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-landing-muted">
+            Instant GHS estimate. No booking call required—a specialist confirms before payment.
+          </p>
+        </div>
+
+        <div className="landing-glass mt-8 rounded-2xl p-5 shadow-xl shadow-black/30 sm:p-8">
+          <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-7">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="est-service" className="mb-1.5 block text-xs font-medium text-landing-muted">
+                    Service
+                  </label>
+                  <select
+                    id="est-service"
+                    value={service}
+                    onChange={(event) => {
+                      if (isLaneId(event.target.value)) onServiceChange(event.target.value)
+                    }}
+                    className={control}
+                  >
+                    {LANES.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="est-volume" className="mb-1.5 block text-xs font-medium text-landing-muted">
+                    Volume
+                  </label>
+                  <div className="flex items-center overflow-hidden rounded-lg border border-landing-line bg-landing-bg">
+                    <button
+                      type="button"
+                      onClick={() => onVolumeChange(clampVolume(volume - 1))}
+                      aria-label="Decrease volume"
+                      className="min-h-12 px-3.5 text-landing-muted transition hover:bg-landing-line/40 hover:text-landing-cyan"
+                    >
+                      −
+                    </button>
+                    <input
+                      id="est-volume"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={200}
+                      value={volume}
+                      onChange={(event) => onVolumeChange(clampVolume(Number(event.target.value)))}
+                      aria-describedby="est-volume-unit"
+                      className="w-full min-w-0 bg-transparent py-2 text-center font-mono text-base tabular-nums text-landing-ink focus:outline-none"
+                    />
+                    <span id="est-volume-unit" className="select-none pr-2 text-xs text-landing-subtle">
+                      {lane.unit}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onVolumeChange(clampVolume(volume + 1))}
+                      aria-label="Increase volume"
+                      className="min-h-12 px-3.5 text-landing-muted transition hover:bg-landing-line/40 hover:text-landing-cyan"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <fieldset className="min-w-0">
+                <legend className="mb-2 block text-xs font-medium text-landing-muted">Deadline urgency</legend>
+                <div className="flex flex-wrap gap-2">
+                  {DEADLINES.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-active={deadline === item.id}
+                      aria-pressed={deadline === item.id}
+                      onClick={() => onDeadlineChange(item.id)}
+                      className="landing-urgency min-h-10 rounded-lg border border-landing-line bg-landing-bg px-3.5 py-2 text-sm font-medium text-landing-muted transition hover:border-landing-line-strong"
+                    >
+                      {item.pillLabel}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <label className="inline-flex cursor-pointer select-none items-center gap-2.5 text-sm text-landing-ink">
+                <input
+                  type="checkbox"
+                  checked={discount}
+                  onChange={(event) => onDiscountChange(event.target.checked)}
+                  className="size-4 rounded border-landing-line"
+                />
+                <span>
+                  Apply First-Time Discount <span className="font-mono text-landing-cyan">(−10%)</span>
+                </span>
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-4 border-t border-landing-line pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+              <div aria-live="polite">
+                <p className="text-xs text-landing-muted">Estimated from</p>
+                <p className="mt-0.5 font-mono text-3xl font-bold tracking-tight tabular-nums text-landing-ink sm:text-4xl">
+                  GHS {total}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-landing-subtle">
+                  Paystack checkout link issued only after quote confirmation.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button type="button" onClick={onLockIn} className={`${PRIMARY_BUTTON} flex-1 basis-44 whitespace-nowrap`}>
+                  Lock in this brief →
+                </button>
+                <button type="button" onClick={onCopy} className={`${SECONDARY_BUTTON} whitespace-nowrap`}>
+                  Copy Quote
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

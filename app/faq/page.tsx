@@ -8,6 +8,22 @@ const faqs = [
   { q: 'Is a quote free?', a: 'Yes, sending a brief and getting a quote are free.' },
   { q: 'How long will it take?', a: 'We confirm your turnaround with the quote.' },
   { q: 'How do I check my ticket?', a: 'Enter your ticket number on the Track a ticket page.' },
+  {
+    q: 'Privacy & anonymized routing',
+    a: 'No phone numbers are collected or exposed. Files auto-delete 7 days after delivery.',
+  },
+  {
+    q: 'Paystack & MoMo payments',
+    a: 'Quotes are confirmed before payment. Supports MTN MoMo, Telecel Cash, AT Money, and cards.',
+  },
+  {
+    q: 'Revisions & rush slots',
+    a: 'Includes 2 revisions in scope. Soon adds +25%; Rush (<12 hrs) adds +50%.',
+  },
+  {
+    q: 'Campus referrals (?ref=)',
+    a: 'Referral codes persist in localStorage to credit campus connectors without changing your quote.',
+  },
 ]
 
 export default function FaqPage() {
