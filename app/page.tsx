@@ -24,16 +24,16 @@ import { SessionLanding } from '@/components/session-landing'
 
 export default function Page() {
   return (
-    <main className="portal-page min-h-screen overflow-x-hidden pb-24 text-[#F8FAFC] selection:bg-[#00F0FF] selection:text-[#060B14] lg:pb-0">
+    <main className="portal-page min-h-screen overflow-x-hidden pb-24 text-slate-100 selection:bg-[#00F0FF] selection:text-[#060B14] lg:pb-0">
       <SessionLanding />
-      <header className="sticky top-0 z-50 h-[calc(64px+env(safe-area-inset-top))] border-b border-[#1B2A40] bg-[#060B14]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <header className="sticky top-0 z-50 h-[calc(64px+env(safe-area-inset-top))] border-b border-borderSubtle bg-obsidian/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-5 lg:px-8">
           <a href="/" className="flex min-h-11 items-center gap-3 text-left">
-            <span className="flex size-9 items-center justify-center rounded-full border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 shadow-[0_0_22px_rgba(0,240,255,0.25)]">
+            <span className="flex size-9 items-center justify-center rounded-full border border-[rgba(0,240,255,0.14)] bg-cyanAccent/10 shadow-cyanAccent/25">
               <BrandLogo width={26} height={26} className="size-6 rounded-full object-cover" />
             </span>
             <span>
-              <strong className="block text-sm font-bold tracking-tight text-[#F8FAFC]">Gemini Nexus</strong>
+              <strong className="block text-sm font-bold tracking-tight text-slate-100">Gemini Nexus</strong>
               <small className="block text-[9px] font-semibold uppercase tracking-[.22em] text-[#94A3B8]">Digital operations network</small>
             </span>
           </a>
@@ -63,7 +63,7 @@ export default function Page() {
 
           <Reveal delay={120} className="relative">
             <div className="portal-glass portal-sheen float-soft relative overflow-hidden rounded-[2rem] p-5 lg:p-6">
-              <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-[#00F0FF]/10 blur-3xl" aria-hidden="true" />
+              <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-cyanAccent/10 blur-3xl" aria-hidden="true" />
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#00F0FF]">Operations</p>
@@ -81,7 +81,7 @@ export default function Page() {
 
       <section aria-labelledby="why-nexus" className="mx-auto max-w-[1120px] px-5 py-14 lg:px-8 lg:py-20">
         <Reveal>
-          <AnimatedHeading as="h2" id="why-nexus" className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">Why teams use Nexus</AnimatedHeading>
+          <AnimatedHeading as="h2" id="why-nexus" className="text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">Why teams use Nexus</AnimatedHeading>
           <p className="mt-3 text-base leading-[1.65] text-[#94A3B8]">A faster route from a rough idea to the right expert.</p>
         </Reveal>
       </section>
