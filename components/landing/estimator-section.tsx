@@ -56,7 +56,7 @@ export function EstimatorSection({
           </p>
         </div>
 
-        <div className="landing-glass mt-8 rounded-2xl p-5 shadow-xl shadow-black/30 sm:p-8">
+        <div className="landing-glass landing-frame mt-8 rounded-2xl p-5 shadow-[0_40px_90px_-44px_rgba(2,12,27,0.95)] sm:p-8">
           <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-7">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -153,7 +153,7 @@ export function EstimatorSection({
             <div className="flex flex-col gap-4 border-t border-landing-line pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
               <div aria-live="polite">
                 <p className="text-xs text-landing-muted">Estimated from</p>
-                <p className="mt-0.5 font-mono text-3xl font-bold tracking-tight tabular-nums text-landing-ink sm:text-4xl">
+                <p className="landing-text-gradient mt-0.5 inline-block font-mono text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
                   GHS {total}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-landing-subtle">

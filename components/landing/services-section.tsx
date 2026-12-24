@@ -34,7 +34,7 @@ export function ServicesSection({ onLaneSelect, onProof, onPreset }: ServicesSec
 
         <div className="mt-8 space-y-4">
           {LANES.map((lane) => (
-            <article key={lane.id} className="landing-glass landing-lane rounded-2xl p-5 sm:p-6">
+            <article key={lane.id} className="landing-glass landing-frame landing-lane rounded-2xl p-5 sm:p-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div>
                   <h3 className="font-display text-base font-semibold text-landing-ink sm:text-lg">

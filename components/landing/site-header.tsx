@@ -31,7 +31,7 @@ export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
   const closeMenu = () => setMenuOpen(false)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-landing-line bg-landing-bg/85 backdrop-blur-xl">
+    <header className="landing-header sticky top-0 z-40 bg-landing-bg/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <a href="#top" className="group flex min-h-12 shrink-0 items-center gap-2.5" aria-label="Gemini Nexus home">
           <BrandLogo width={36} height={36} className="size-9 rounded-xl object-cover" />
@@ -78,7 +78,7 @@ export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
           <button
             type="button"
             onClick={onStartBrief}
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-landing-cyan px-3.5 text-sm font-semibold text-landing-bg transition hover:bg-landing-cyan/90 active:scale-[0.98] sm:px-4"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-landing-cyan px-3.5 text-sm font-semibold text-landing-bg shadow-[0_8px_28px_-12px_rgba(34,211,238,0.85)] transition hover:bg-landing-cyan/90 active:scale-[0.98] sm:px-4"
           >
             Start a brief
           </button>

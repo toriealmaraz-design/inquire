@@ -299,22 +299,22 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
         aria-valuenow={sent ? TOTAL_STEPS : step}
       >
         <div
-          className="h-full bg-gradient-to-r from-landing-cyan to-landing-violet transition-[width] duration-300"
+          className="h-full bg-gradient-to-r from-landing-cyan to-landing-blue transition-[width] duration-300"
           style={{ width: `${progress}%` }}
         />
       </div>
 
       {sent ? (
         <div className="modal-scroll min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
-          <div className="rounded-xl border border-landing-cyan/30 bg-landing-bg p-4">
+          <div className="rounded-xl border border-landing-green/30 bg-landing-bg p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs text-landing-muted">Ticket generated</p>
-                <p className="mt-0.5 font-mono text-2xl font-bold tracking-tight text-landing-cyan">
+                <p className="mt-0.5 font-mono text-2xl font-bold tracking-tight text-landing-green">
                   {ticketId || 'Pending'}
                 </p>
               </div>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-landing-cyan/30 bg-landing-cyan/10 text-landing-cyan">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-landing-green/30 bg-landing-green/10 text-landing-green">
                 <Check className="size-5" aria-hidden="true" />
               </span>
             </div>
@@ -364,7 +364,7 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
       ) : (
         <div className="modal-scroll min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
           {referral && (
-            <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-landing-violet/40 bg-landing-violet/10 px-2.5 py-1 font-mono text-xs text-landing-ink">
+            <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-landing-blue/40 bg-landing-blue/10 px-2.5 py-1 font-mono text-xs text-landing-ink">
               Referral · {referral}
             </p>
           )}

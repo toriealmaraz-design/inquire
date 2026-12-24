@@ -15,8 +15,9 @@ const headingClass = 'font-mono text-xs uppercase tracking-[0.2em] text-landing-
 
 export function LandingFooter({ onStartBrief, onOpenProof, onOpenPalette, onReplayLoader }: LandingFooterProps) {
   return (
-    <footer className="landing-footer border-t border-landing-line bg-landing-surface/40 pt-10">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <footer className="landing-footer relative overflow-hidden bg-landing-surface/40 pt-10">
+      <div className="landing-footer-glow pointer-events-none absolute inset-x-0 bottom-0 h-56" aria-hidden="true" />
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           <div className="md:col-span-5">
             <a href="#top" className="inline-flex min-h-10 items-center gap-2.5" aria-label="Gemini Nexus home">

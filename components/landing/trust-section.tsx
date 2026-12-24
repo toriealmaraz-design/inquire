@@ -1,18 +1,23 @@
 'use client'
 
+import { ShieldCheck } from 'lucide-react'
 import { CONTAINER, EYEBROW, SECTION } from './styles'
 
 export function TrustSection({ onOpenProof }: { onOpenProof: () => void }) {
   return (
     <section className={`landing-reveal ${SECTION}`} aria-labelledby="trust-title">
       <div className={`${CONTAINER} space-y-10`}>
-        <div className="landing-glass rounded-2xl p-6 sm:p-8">
+        <div className="landing-glass landing-frame rounded-2xl p-6 sm:p-8">
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-5">
               <p className={EYEBROW}>Confidentiality Protocol</p>
               <h2 id="trust-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-landing-ink sm:text-3xl">
                 Anonymized by default.
               </h2>
+              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-landing-green/30 bg-landing-green/10 px-2.5 py-1 font-mono text-xs text-landing-green">
+                <ShieldCheck className="size-3.5" aria-hidden="true" />
+                Verified intake
+              </span>
             </div>
             <div className="lg:col-span-7">
               <p className="text-sm leading-relaxed text-landing-muted">

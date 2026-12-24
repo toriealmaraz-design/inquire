@@ -58,7 +58,7 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
 
         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
           {steps.map((step) => (
-            <article key={step.number} className="landing-glass landing-lane group relative rounded-2xl p-5 sm:p-6">
+            <article key={step.number} className="landing-glass landing-frame landing-lane group relative rounded-2xl p-5 sm:p-6">
               <button
                 type="button"
                 onClick={step.action}
@@ -66,7 +66,7 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
                 className="absolute inset-0 z-10 rounded-2xl"
               />
               <div className="flex items-center justify-between gap-3">
-                <span className="flex size-8 items-center justify-center rounded-lg border border-landing-cyan/25 bg-landing-cyan/10 font-mono text-xs font-semibold text-landing-cyan">
+                <span className="flex size-8 items-center justify-center rounded-lg border border-landing-cyan/30 bg-gradient-to-br from-landing-cyan/20 to-landing-blue/15 font-mono text-xs font-semibold text-landing-cyan">
                   {step.number}
                 </span>
                 <span className="text-xs font-medium text-landing-subtle transition group-hover:text-landing-cyan">
