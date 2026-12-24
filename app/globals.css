@@ -274,4 +274,142 @@
   --gn-accent: #00F5D4;
 }
 
+
+
+/* ── Additional Gemini Nexus visual enhancements ─────────────────────── */
+.portal-aurora {
+  position: fixed;
+  border-radius: 50%;
+  filter: hue-rotate(180deg) blur(80px);
+  opacity: 0.6;
+  animation: float 20s ease-in-out infinite;
+}
+
+.portal-aurora::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #00F5D4 0%, transparent 70%);
+  opacity: 0.4;
+}
+
+.portal-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(0, 245, 212, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 245, 212, 0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(180deg); }
+}
+
+/* Metric card enhancements */
+.metric-card {
+  transition: all 200ms ease;
+  border: 1px solid var(--gn-hairline);
+  background: var(--gn-glass);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.metric-card:hover {
+  border-color: rgba(0, 245, 212, 0.34);
+  transform: translateY(-2px);
+}
+
+/* Urgency pill styling */
+.urgency-pill {
+  transition: all 150ms ease;
+  border: 1px solid var(--gn-hairline);
+  background: rgba(9, 9, 11, 0.8);
+  color: var(--gn-muted);
+}
+
+.urgency-pill[data-active="true"] {
+  border-color: var(--gn-accent);
+  background: rgba(0, 245, 212, 0.1);
+  color: var(--gn-accent);
+}
+
+/* Console tab styling */
+.console-tab {
+  transition: all 150ms ease;
+  border: 1px solid var(--gn-hairline);
+  background: rgba(9, 9, 11, 0.6);
+  color: var(--gn-muted);
+}
+
+.console-tab[data-active="true"] {
+  border-color: var(--gn-accent);
+  background: rgba(0, 245, 212, 0.09);
+  color: var(--gn-accent);
+}
+
+/* CTA pulse */
+.cta-pulse {
+  animation: pulse-soft 3s ease-in-out infinite;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+/* Sheen effect */
+.portal-sheen {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  transition: left 0.5s ease;
+}
+
+.portal-sheen:hover {
+  left: 100%;
+}
+
+/* Reveal animations */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.65s ease-out, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Focus visible */
+.portal-focus:focus-visible {
+  outline: 2px solid var(--gn-accent);
+  outline-offset: 2px;
+}
+
+/* Text selection */
+::selection {
+  background: rgba(0, 245, 212, 0.28);
+  color: #f8fafc;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Procedures */
