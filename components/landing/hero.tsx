@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react'
 import { ShaderGradient } from '@/components/shader-gradient'
 import { CONTAINER, PRIMARY_BUTTON, SECONDARY_BUTTON } from './styles'
 
-const TRUST_PILLS = ['No messaging spam', 'Anonymized briefs', 'Quote before payment']
+const TRUST_PILLS = ['No group-chat spam', 'Anonymized briefs', 'Quote before payment']
 
 const CONSOLE_STAGES = {
   1: {
@@ -186,7 +186,7 @@ export function Hero({ onStartBrief }: { onStartBrief: () => void }) {
           </h1>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-landing-muted sm:text-base">
             Zero exposed phone numbers and anonymized specialist routing—get transparent GHS quotes and live ticket
-            tracking without spam.
+            tracking without group-chat spam.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
