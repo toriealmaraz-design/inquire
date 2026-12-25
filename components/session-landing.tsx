@@ -49,14 +49,14 @@ export function SessionLanding({ redirectTo }: { redirectTo?: string | null }) {
 
     let cancelled = false
     const run = async () => {
-      const supabase = createClient()
-      // Reads the cookie locally; no network call for anonymous visitors.
-      const { data } = await supabase.auth.getSession()
-      if (cancelled || !data.session) return
-
-      const query = new URLSearchParams()
-      if (redirectTo) query.set('redirectTo', redirectTo)
       try {
+        const supabase = createClient()
+        // Reads the cookie locally; no network call for anonymous visitors.
+        const { data } = await supabase.auth.getSession()
+        if (cancelled || !data.session) return
+
+        const query = new URLSearchParams()
+        if (redirectTo) query.set('redirectTo', redirectTo)
         const qs = query.toString()
         const response = await fetch(`/api/auth/landing${qs ? `?${qs}` : ''}`, { headers: { Accept: 'application/json' } })
         if (!response.ok) return
@@ -66,7 +66,7 @@ export function SessionLanding({ redirectTo }: { redirectTo?: string | null }) {
         // replace(), not push(): no extra history entry to trap the Back button.
         router.replace(body.path)
       } catch {
-        // Network/database hiccup: leave the public page usable.
+        // Auth not configured, or a network/database hiccup: leave the public page usable.
       }
     }
     void run()

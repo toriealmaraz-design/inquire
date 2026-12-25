@@ -10,12 +10,19 @@ import { EstimatorSection } from './estimator-section'
 import { TrustSection } from './trust-section'
 import { LandingFooter } from './landing-footer'
 import { Preloader } from './preloader'
-import { copyText } from './clipboard'
-
-import { ProofSamples } from '@/components/intake/proof-samples'
-import { SessionLanding } from '@/components/session-landing'
-
-import { clampVolume, deadlineById, estimateGhs, laneById } from './data'
+import { BriefModal } from './brief-modal'
+import { ProofModal } from './proof-modal'
+import { CommandPalette, type PaletteCommand } from './command-palette'
+import { LiveChatLauncher } from './live-chat-launcher'
+import {
+  clampVolume,
+  deadlineById,
+  estimateGhs,
+  laneById,
+  type DeadlineId,
+  type LaneId,
+  type ProofTab,
+} from './data'
 import {
   applyBriefSeed,
   captureReferralFromLocation,
@@ -23,9 +30,10 @@ import {
   saveBriefDraft,
   type BriefSeed,
 } from './brief-draft'
+import { copyText } from './clipboard'
 
 type BriefOpen = { id: number; step: number; seed?: BriefSeed }
-type ProofOpen = { id: number; tab: string }
+type ProofOpen = { id: number; tab: ProofTab }
 
 type EstimatorState = {
   service: LaneId
@@ -99,7 +107,7 @@ export function LandingPage() {
 
   const closeBrief = useCallback(() => setBriefOpen(null), [])
 
-  const openProof = useCallback((tab: ProofOpen['tab'] = 'research') => {
+  const openProof = useCallback((tab: ProofTab = 'research') => {
     setPaletteOpen(false)
     setBriefOpen(null)
     overlayId.current += 1
@@ -198,16 +206,73 @@ export function LandingPage() {
     openBrief(readyForReview ? 4 : 1, seed)
   }
 
-  // Note: CommandPalette and modals are handled via our dashboard components
-  // The template's command palette functionality is replicated via keyboard
-  // shortcuts in the main app; here we focus on the landing page flow.
+  const commands = useMemo<PaletteCommand[]>(
+    () => [
+      {
+        id: 'brief',
+        label: 'Start a brief',
+        hint: '5-step intake',
+        keywords: 'new brief submit request',
+        run: () => openBrief(1),
+      },
+      {
+        id: 'track',
+        label: 'Track a ticket',
+        hint: '/track',
+        keywords: 'status ticket lookup',
+        run: () => router.push('/track'),
+      },
+      {
+        id: 'proof',
+        label: 'Before / After proof',
+        hint: 'APA, slides, diff',
+        keywords: 'samples anonymized',
+        run: () => openProof('research'),
+      },
+      {
+        id: 'faq',
+        label: 'FAQ',
+        hint: '/faq',
+        keywords: 'privacy momo revisions referrals',
+        run: () => router.push('/faq'),
+      },
+      {
+        id: 'staff',
+        label: 'Staff Sign-In',
+        hint: '/auth/signin',
+        keywords: 'admin agent login workspace',
+        run: () => router.push('/auth/signin'),
+      },
+      {
+        id: 'chat',
+        label: 'Live Chat',
+        hint: '/chat',
+        keywords: 'desk message support',
+        run: () => router.push('/chat'),
+      },
+      {
+        id: 'estimator',
+        label: 'GHS estimator',
+        hint: 'Rates & deadlines',
+        keywords: 'price quote cost',
+        run: scrollToEstimator,
+      },
+      {
+        id: 'loader',
+        label: 'Replay loader',
+        hint: 'Intro animation',
+        keywords: 'preloader replay',
+        run: replayLoader,
+      },
+    ],
+    [openBrief, openProof, replayLoader, router, scrollToEstimator]
+  )
 
   return (
     <div
       id="top"
       className="landing-root relative min-h-screen overflow-x-clip bg-landing-bg font-sans text-landing-ink antialiased"
     >
-      <SessionLanding />
       <Preloader replayKey={loaderKey} />
       <SiteHeader onStartBrief={startFresh} onOpenPalette={openPalette} />
 
@@ -255,13 +320,19 @@ export function LandingPage() {
         {toast}
       </div>
 
-      {proofOpen && (
-        <ProofSamples
-          key={proofOpen.id}
-          initialTab={proofOpen.tab}
-          onClose={closeProof}
+      {briefOpen && (
+        <BriefModal
+          key={briefOpen.id}
+          initialStep={briefOpen.step}
+          seed={briefOpen.seed}
+          onClose={closeBrief}
+          onToast={showToast}
         />
       )}
+      {proofOpen && (
+        <ProofModal key={proofOpen.id} initialTab={proofOpen.tab} onClose={closeProof} />
+      )}
+      {paletteOpen && <CommandPalette commands={commands} onClose={closePalette} />}
     </div>
   )
 }

@@ -1,19 +1,20 @@
 import type { Metadata, Viewport } from 'next'
+import { IBM_Plex_Mono, IBM_Plex_Sans, Space_Grotesk } from 'next/font/google'
 import './globals.css'
 import { ChatbotWidget } from '@/components/chatbot-widget'
-import { ChatLaunchButton } from '@/components/chat-launch-button'
 import { BrandingProvider } from '@/components/branding'
 import { getBranding } from '@/lib/branding'
-import { SoffitBackground } from '@/components/visual/soffit-background'
-import { DotRingCursor } from '@/components/visual/dot-ring-cursor'
-import { PageTransition } from '@/components/visual/page-transition'
-import { CommandBar } from '@/components/command-bar'
 import { GrowthTracker } from '@/components/growth-tracker'
-import { BrowserHint } from '@/components/browser-hint'
 import { FocusScroll } from '@/components/focus-scroll'
 import { ScrollRestore } from '@/components/scroll-restore'
 import { ToastProvider } from '@/components/toast'
-import { NexusHud } from '@/components/nexus-hud'
+import { PublicChrome } from '@/components/public-chrome'
+import { ChatLaunchButton } from '@/components/chat-launch-button'
+import { BrowserHint } from '@/components/browser-hint'
+
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' })
+const ibmPlexSans = IBM_Plex_Sans({ subsets: ['latin'], variable: '--font-ibm-plex-sans' })
+const ibmPlexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-ibm-plex-mono' })
 
 const staticIcons: Metadata['icons'] = {
   icon: [
@@ -76,7 +77,7 @@ export default async function RootLayout({
 }>) {
   const { logoUrl } = await getBranding()
   return (
-    <html lang="en">
+    <html lang="en" className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable}`}>
       <body className="antialiased">
         {process.env.NODE_ENV === 'production' && (
           // Runs before any deferred chunk. Silences third-party log/info/debug
@@ -91,18 +92,12 @@ export default async function RootLayout({
         )}
         <BrandingProvider logoUrl={logoUrl}>
           <ToastProvider>
-          <SoffitBackground />
-          <BrowserHint />
+          <PublicChrome chatLaunchButton={<ChatLaunchButton />} browserHint={<BrowserHint />} />
           <div className="relative z-10 min-h-screen">{children}</div>
           <FocusScroll />
           <ScrollRestore />
           <GrowthTracker />
           <ChatbotWidget />
-          <ChatLaunchButton />
-          <NexusHud />
-          <CommandBar />
-          <PageTransition />
-          <DotRingCursor />
           </ToastProvider>
         </BrandingProvider>
       </body>
