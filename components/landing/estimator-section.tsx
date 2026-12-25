@@ -48,10 +48,10 @@ export function EstimatorSection({
       <div className={CONTAINER}>
         <div className="max-w-xl">
           <p className={EYEBROW}>Live GHS estimator</p>
-          <h2 id="estimator-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-landing-ink sm:text-3xl">
+          <h2 id="estimator-title" className="mt-3 font-display text-3xl font-bold tracking-[-0.02em] text-landing-ink [text-wrap:balance] sm:text-4xl">
             Know the price before you begin
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-landing-muted">
+          <p className="mt-3 text-[15px] leading-7 text-landing-muted">
             Instant GHS estimate. No booking call required—a specialist confirms before payment.
           </p>
         </div>
@@ -151,12 +151,12 @@ export function EstimatorSection({
             </div>
 
             <div className="flex flex-col gap-4 border-t border-landing-line pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-              <div aria-live="polite">
-                <p className="text-xs text-landing-muted">Estimated from</p>
-                <p className="landing-text-gradient mt-0.5 inline-block font-mono text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
+              <div aria-live="polite" className="rounded-2xl border border-landing-line/60 bg-landing-bg/35 p-4 shadow-[inset_0_1px_0_rgba(232,238,245,0.04)]">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-landing-subtle">Estimated from</p>
+                <p className="landing-text-gradient mt-2 inline-block font-mono text-4xl font-bold tracking-tight tabular-nums sm:text-[2.75rem]">
                   GHS {total}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-landing-subtle">
+                <p className="mt-2 text-xs leading-relaxed text-landing-muted">
                   Paystack checkout link issued only after quote confirmation.
                 </p>
               </div>

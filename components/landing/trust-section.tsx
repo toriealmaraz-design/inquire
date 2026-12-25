@@ -11,10 +11,10 @@ export function TrustSection({ onOpenProof }: { onOpenProof: () => void }) {
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-5">
               <p className={EYEBROW}>Confidentiality Protocol</p>
-              <h2 id="trust-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-landing-ink sm:text-3xl">
+              <h2 id="trust-title" className="mt-3 font-display text-3xl font-bold tracking-[-0.02em] text-landing-ink [text-wrap:balance] sm:text-4xl">
                 Anonymized by default.
               </h2>
-              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-landing-green/30 bg-landing-green/10 px-2.5 py-1 font-mono text-xs text-landing-green">
+              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-landing-green/25 bg-landing-green/[0.08] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-landing-green shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
                 Verified intake
               </span>

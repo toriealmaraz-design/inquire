@@ -79,6 +79,28 @@
   padding-bottom: 1rem;
 }
 
+.landing-section {
+  position: relative;
+}
+
+.landing-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--landing-cyan) 28%, transparent) 35%,
+    color-mix(in srgb, var(--landing-blue) 28%, transparent) 65%,
+    transparent
+  );
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .landing-footer {
   padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
 }
@@ -125,8 +147,9 @@
 
 .landing-hero-glow {
   background:
-    radial-gradient(680px circle at 14% 16%, rgba(34, 211, 238, 0.16), transparent 58%),
-    radial-gradient(620px circle at 88% 24%, rgba(59, 130, 246, 0.2), transparent 58%),
+    radial-gradient(780px circle at 12% 14%, rgba(34, 211, 238, 0.18), transparent 56%),
+    radial-gradient(700px circle at 86% 22%, rgba(59, 130, 246, 0.22), transparent 56%),
+    radial-gradient(520px circle at 50% 0%, rgba(232, 238, 245, 0.04), transparent 60%),
     linear-gradient(180deg, #07121f 0%, var(--landing-bg) 100%);
 }
 
@@ -134,11 +157,11 @@
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--landing-bg) 90%, transparent) 0%,
-      color-mix(in srgb, var(--landing-bg) 56%, transparent) 48%,
-      color-mix(in srgb, var(--landing-bg) 22%, transparent) 100%
+      color-mix(in srgb, var(--landing-bg) 92%, transparent) 0%,
+      color-mix(in srgb, var(--landing-bg) 60%, transparent) 46%,
+      color-mix(in srgb, var(--landing-bg) 18%, transparent) 100%
     ),
-    linear-gradient(180deg, transparent 42%, var(--landing-bg) 100%);
+    linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--landing-bg) 40%, transparent) 72%, var(--landing-bg) 100%);
 }
 
 @media (max-width: 1023px) {
@@ -146,8 +169,8 @@
     background:
       linear-gradient(
         180deg,
-        color-mix(in srgb, var(--landing-bg) 68%, transparent) 0%,
-        color-mix(in srgb, var(--landing-bg) 48%, transparent) 55%,
+        color-mix(in srgb, var(--landing-bg) 62%, transparent) 0%,
+        color-mix(in srgb, var(--landing-bg) 44%, transparent) 52%,
         var(--landing-bg) 100%
       );
   }
@@ -233,15 +256,28 @@
 }
 
 .landing-lane {
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s ease;
 }
 
 .landing-lane:hover,
 .landing-lane:focus-within {
-  border-color: color-mix(in srgb, var(--landing-cyan) 52%, transparent);
+  border-color: color-mix(in srgb, var(--landing-cyan) 42%, transparent);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--landing-cyan) 18%, transparent),
-    0 22px 48px -22px color-mix(in srgb, var(--landing-blue) 60%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--landing-cyan) 14%, transparent),
+    0 28px 64px -28px color-mix(in srgb, var(--landing-blue) 55%, transparent),
+    0 1px 0 0 rgba(232, 238, 245, 0.06) inset;
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-lane:hover,
+  .landing-lane:focus-within {
+    transform: none;
+  }
 }
 
 .landing-urgency[data-active='true'],
@@ -262,8 +298,8 @@
 
 .landing-reveal {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.6s ease-out, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(20px);
+  transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .landing-reveal.is-visible {

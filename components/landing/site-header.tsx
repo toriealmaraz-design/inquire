@@ -32,7 +32,7 @@ export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
 
   return (
     <header className="landing-header sticky top-0 z-40 bg-landing-bg/80 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <a href="#top" className="group flex min-h-12 shrink-0 items-center gap-2.5" aria-label="Gemini Nexus home">
           <BrandLogo width={36} height={36} className="size-9 rounded-xl object-cover" />
           <span className="leading-tight">
@@ -45,16 +45,16 @@ export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
           </span>
         </a>
 
-        <nav aria-label="Primary" className="hidden items-center gap-5 text-sm font-medium text-landing-muted md:flex lg:gap-6">
+        <nav aria-label="Primary" className="hidden items-center gap-6 text-[13px] font-medium tracking-[0.01em] text-landing-muted md:flex lg:gap-7">
           {NAV_LINKS.map((link) => (
-            <a key={link.href} href={link.href} className="rounded-md px-1 py-2 transition hover:text-landing-ink">
+            <a key={link.href} href={link.href} className="rounded-md px-1 py-2 transition duration-200 hover:text-landing-ink">
               {link.label}
             </a>
           ))}
-          <Link href="/faq" className="rounded-md px-1 py-2 transition hover:text-landing-ink">
+          <Link href="/faq" className="rounded-md px-1 py-2 transition duration-200 hover:text-landing-ink">
             FAQ
           </Link>
-          <Link href="/track" className="rounded-md px-1 py-2 transition hover:text-landing-ink">
+          <Link href="/track" className="rounded-md px-1 py-2 transition duration-200 hover:text-landing-ink">
             Track a ticket
           </Link>
         </nav>

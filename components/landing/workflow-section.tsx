@@ -43,16 +43,16 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-xl">
             <p className={EYEBROW}>Workflow</p>
-            <h2 id="how-it-works-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-landing-ink sm:text-3xl">
+            <h2 id="how-it-works-title" className="mt-3 font-display text-3xl font-bold tracking-[-0.02em] text-landing-ink [text-wrap:balance] sm:text-4xl">
               How it works
             </h2>
           </div>
           <button
             type="button"
             onClick={onOpenProof}
-            className="self-start text-sm font-medium text-landing-cyan transition hover:text-landing-ink sm:self-auto"
+            className="self-start text-sm font-medium text-landing-muted transition duration-200 hover:text-landing-cyan sm:self-auto"
           >
-            Inspect anonymized proof samples →
+            Inspect anonymized proof samples <span aria-hidden="true" className="text-landing-cyan">→</span>
           </button>
         </div>
 

@@ -16,17 +16,17 @@ export function ServicesSection({ onLaneSelect, onProof, onPreset }: ServicesSec
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-xl">
             <p className={EYEBROW}>Specialist lanes</p>
-            <h2 id="services-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-landing-ink sm:text-3xl">
+            <h2 id="services-title" className="mt-3 font-display text-3xl font-bold tracking-[-0.02em] text-landing-ink [text-wrap:balance] sm:text-4xl">
               Choose your lane
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-landing-muted">
+            <p className="mt-3 text-[15px] leading-7 text-landing-muted">
               Instant GHS rates, quick-scope presets, and anonymized before/after proof samples.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onProof('research')}
-            className="self-start rounded-md border border-landing-line bg-landing-surface px-3.5 py-2.5 text-xs font-medium text-landing-cyan transition hover:border-landing-cyan sm:self-auto"
+            className="self-start rounded-xl border border-landing-line bg-landing-surface/60 px-4 py-2.5 text-xs font-medium tracking-[0.01em] text-landing-cyan shadow-[inset_0_1px_0_rgba(232,238,245,0.06)] transition duration-200 hover:border-landing-cyan/40 hover:bg-landing-raised hover:text-landing-ink sm:self-auto"
           >
             Before / After Proof
           </button>
