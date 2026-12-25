@@ -9,6 +9,8 @@ import { FocusScroll } from '@/components/focus-scroll'
 import { ScrollRestore } from '@/components/scroll-restore'
 import { ToastProvider } from '@/components/toast'
 import { PublicChrome } from '@/components/public-chrome'
+import { ChatLaunchButton } from '@/components/chat-launch-button'
+import { BrowserHint } from '@/components/browser-hint'
 
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' })
 const ibmPlexSans = IBM_Plex_Sans({ subsets: ['latin'], variable: '--font-ibm-plex-sans' })
@@ -90,7 +92,7 @@ export default async function RootLayout({
         )}
         <BrandingProvider logoUrl={logoUrl}>
           <ToastProvider>
-          <PublicChrome />
+          <PublicChrome chatLaunchButton={<ChatLaunchButton />} browserHint={<BrowserHint />} />
           <div className="relative z-10 min-h-screen">{children}</div>
           <FocusScroll />
           <ScrollRestore />

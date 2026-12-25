@@ -21,7 +21,7 @@ export function TrustSection({ onOpenProof }: { onOpenProof: () => void }) {
             </div>
             <div className="lg:col-span-7">
               <p className="text-sm leading-relaxed text-landing-muted">
-                Unlike public WhatsApp directories, Gemini Nexus strips personal identifiers before routing briefs.
+                Unlike open group chats, Gemini Nexus strips personal identifiers before routing briefs.
                 Files auto-delete 7 days after delivery, and campus referrals (
                 <code className="rounded bg-landing-bg px-1.5 py-0.5 font-mono text-xs text-landing-cyan">?ref=</code>
                 ) never inflate your quote.

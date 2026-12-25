@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LandingPage } from '@/components/landing/landing-page'
+import { SessionLanding } from '@/components/session-landing'
 import './landing.css'
 
 export const metadata: Metadata = {
@@ -9,11 +10,17 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Gemini Nexus — Serious work. Right specialist.',
     description:
-      'Instant GHS quotes, anonymized specialist routing, and live ticket tracking without WhatsApp spam.',
+      'Instant GHS quotes, anonymized specialist routing, and live ticket tracking without group-chat spam.',
     type: 'website',
   },
 }
 
 export default function HomePage() {
-  return <LandingPage />
+  return (
+    <>
+      {/* Signed-in visitors are sent to their role dashboard once per browser session. */}
+      <SessionLanding />
+      <LandingPage />
+    </>
+  )
 }
