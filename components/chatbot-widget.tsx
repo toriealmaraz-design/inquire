@@ -260,7 +260,9 @@ export function ChatbotWidget() {
         <div
           role="dialog"
           aria-label="Nexa AI assistant"
-          className="fixed bottom-24 right-4 z-50 flex h-[min(580px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0a1929] shadow-2xl shadow-black/50"
+          className={`fixed right-4 z-50 flex h-[min(580px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0a1929] shadow-2xl shadow-black/50 ${
+            pathname === '/' ? 'bottom-44 sm:bottom-44 sm:right-6' : 'bottom-24'
+          }`}
         >
           <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
             <div className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500"><Bot className="size-5" /></div>
@@ -384,7 +386,12 @@ export function ChatbotWidget() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close Nexa' : 'Open Nexa AI'}
         aria-expanded={open}
-        className="fixed bottom-5 right-4 z-50 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-xl shadow-cyan-500/30 transition hover:scale-105"
+        style={pathname === '/' ? { marginBottom: 'env(safe-area-inset-bottom)' } : undefined}
+        className={`fixed right-4 z-50 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-xl shadow-cyan-500/30 transition hover:scale-105 ${
+          pathname === '/'
+            ? 'bottom-24 sm:bottom-24 sm:right-6'
+            : 'bottom-5'
+        }`}
       >
         {open ? <X className="size-6" /> : <Bot className="size-6" />}
       </button>

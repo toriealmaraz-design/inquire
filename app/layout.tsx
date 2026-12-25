@@ -4,16 +4,12 @@ import { ChatbotWidget } from '@/components/chatbot-widget'
 import { ChatLaunchButton } from '@/components/chat-launch-button'
 import { BrandingProvider } from '@/components/branding'
 import { getBranding } from '@/lib/branding'
-import { SoffitBackground } from '@/components/visual/soffit-background'
-import { DotRingCursor } from '@/components/visual/dot-ring-cursor'
-import { PageTransition } from '@/components/visual/page-transition'
-import { CommandBar } from '@/components/command-bar'
-import { GrowthTracker } from '@/components/growth-tracker'
+import { PublicChrome } from '@/components/public-chrome'
 import { BrowserHint } from '@/components/browser-hint'
+import { GrowthTracker } from '@/components/growth-tracker'
 import { FocusScroll } from '@/components/focus-scroll'
 import { ScrollRestore } from '@/components/scroll-restore'
 import { ToastProvider } from '@/components/toast'
-import { NexusHud } from '@/components/nexus-hud'
 
 const staticIcons: Metadata['icons'] = {
   icon: [
@@ -91,18 +87,12 @@ export default async function RootLayout({
         )}
         <BrandingProvider logoUrl={logoUrl}>
           <ToastProvider>
-          <SoffitBackground />
-          <BrowserHint />
           <div className="relative z-10 min-h-screen">{children}</div>
           <FocusScroll />
           <ScrollRestore />
           <GrowthTracker />
           <ChatbotWidget />
-          <ChatLaunchButton />
-          <NexusHud />
-          <CommandBar />
-          <PageTransition />
-          <DotRingCursor />
+          <PublicChrome chatLaunchButton={<ChatLaunchButton />} browserHint={<BrowserHint />} />
           </ToastProvider>
         </BrandingProvider>
       </body>

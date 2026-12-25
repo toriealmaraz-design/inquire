@@ -313,7 +313,7 @@ export function LandingPage() {
         role="status"
         aria-live="polite"
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-        className={`pointer-events-none fixed bottom-6 left-1/2 z-[90] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border border-landing-cyan/30 bg-landing-surface/95 px-4 py-2 font-mono text-xs text-landing-cyan shadow-2xl shadow-black/40 backdrop-blur-md transition duration-200 ${
+        className={`pointer-events-none fixed bottom-24 left-1/2 z-[90] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border border-landing-cyan/30 bg-landing-surface/95 px-4 py-2 font-mono text-xs text-landing-cyan shadow-2xl shadow-black/40 backdrop-blur-md transition duration-200 sm:bottom-6 ${
           toast ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
         }`}
       >
