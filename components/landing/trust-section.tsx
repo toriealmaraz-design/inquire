@@ -41,9 +41,9 @@ export function TrustSection({ onOpenProof }: { onOpenProof: () => void }) {
             <button
               type="button"
               onClick={onOpenProof}
-              className="self-start text-sm font-medium text-landing-cyan transition hover:text-landing-ink sm:self-auto"
+              className="self-start text-sm font-medium text-landing-muted transition duration-200 hover:text-landing-cyan sm:self-auto"
             >
-              View proof samples →
+              View proof samples
             </button>
           </div>
 

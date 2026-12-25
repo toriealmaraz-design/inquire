@@ -103,7 +103,7 @@ export function ModalShell({
 
   return (
     <div
-      className={`fixed inset-0 z-[80] flex bg-black/75 backdrop-blur-sm ${alignment}`}
+      className={`fixed inset-0 z-[80] flex bg-[#040a14]/80 backdrop-blur-md ${alignment}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCloseRef.current()
       }}
@@ -114,7 +114,7 @@ export function ModalShell({
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`relative w-full overflow-hidden border border-landing-line bg-landing-surface text-landing-ink shadow-2xl shadow-black/60 outline-none ${shape} ${panelClassName}`}
+        className={`relative w-full overflow-hidden border border-landing-line/80 bg-landing-surface/95 text-landing-ink shadow-[0_32px_100px_-24px_rgba(0,0,0,0.85)] ring-1 ring-white/[0.04] outline-none backdrop-blur-xl ${shape} ${panelClassName}`}
       >
         {children}
       </div>

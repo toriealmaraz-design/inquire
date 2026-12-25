@@ -81,7 +81,7 @@ export function Preloader({ replayKey }: { replayKey: number }) {
         onClick={skip}
         className="absolute bottom-8 right-6 min-h-10 rounded-full border border-landing-line bg-landing-surface/90 px-4 py-1.5 font-mono text-xs text-landing-muted transition hover:border-landing-cyan/50 hover:text-landing-cyan sm:right-8"
       >
-        Skip →
+        Skip
       </button>
     </div>
   )

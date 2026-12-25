@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+
 import { ShaderGradient } from '@/components/shader-gradient'
 import { CONTAINER, PRIMARY_BUTTON, SECONDARY_BUTTON } from './styles'
 
@@ -201,7 +201,7 @@ export function Hero({ onStartBrief }: { onStartBrief: () => void }) {
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <button type="button" onClick={onStartBrief} className={PRIMARY_BUTTON}>
-              Start a brief <ArrowRight className="size-4 transition duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+              Start a brief
             </button>
             <Link href="/track" className={SECONDARY_BUTTON}>
               Track a ticket

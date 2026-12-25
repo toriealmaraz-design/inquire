@@ -115,7 +115,7 @@ export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
               Track a ticket
             </Link>
             <Link href="/auth/signin" onClick={closeMenu} className="flex min-h-12 items-center text-base font-medium text-landing-cyan transition hover:text-landing-ink">
-              Staff Sign-In →
+              Staff Sign-In
             </Link>
             <button
               type="button"

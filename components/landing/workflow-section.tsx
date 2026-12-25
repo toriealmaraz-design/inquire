@@ -13,7 +13,7 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
   const steps = [
     {
       number: '01',
-      hint: 'Brief received →',
+      hint: 'Brief received',
       title: 'Brief received',
       description: 'One-question-at-a-time intake with auto-saved drafts and zero personal phone exposure.',
       action: onStartBrief,
@@ -21,7 +21,7 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
     },
     {
       number: '02',
-      hint: 'Specialist routing →',
+      hint: 'Specialist routing',
       title: 'Specialist routing',
       description: 'Your scope is anonymized and assigned to a verified specialist in your lane.',
       action: onLaneStep,
@@ -29,7 +29,7 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
     },
     {
       number: '03',
-      hint: 'Quote confirmation →',
+      hint: 'Quote confirmation',
       title: 'Quote confirmation',
       description: 'Confirm your GHS quote first, then pay via Paystack / MoMo only when ready.',
       action: onQuoteStep,
@@ -52,7 +52,7 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
             onClick={onOpenProof}
             className="self-start text-sm font-medium text-landing-muted transition duration-200 hover:text-landing-cyan sm:self-auto"
           >
-            Inspect anonymized proof samples <span aria-hidden="true" className="text-landing-cyan">→</span>
+            Inspect anonymized proof samples
           </button>
         </div>
 

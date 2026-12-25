@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   Copy,
   FileText,
@@ -366,7 +364,7 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
                   onClick={onClose}
                   className={`${PRIMARY_BUTTON} flex-1 basis-40 whitespace-nowrap`}
                 >
-                  Track this ticket →
+                  Track this ticket
                 </Link>
               </div>
             )}
@@ -451,7 +449,7 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
                 </p>
               </div>
               <button type="button" onClick={continueFromContact} className={`${PRIMARY_BUTTON} mt-5 w-full`}>
-                Continue to lane <ArrowRight className="size-4" aria-hidden="true" />
+                Continue to lane
               </button>
             </>
           )}
@@ -481,10 +479,10 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
               </div>
               <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row">
                 <button type="button" onClick={() => goTo(1)} className={SECONDARY_BUTTON}>
-                  <ArrowLeft className="size-4" aria-hidden="true" /> Back
+                  Back
                 </button>
                 <button type="button" onClick={() => goTo(3)} className={`${PRIMARY_BUTTON} flex-1`}>
-                  Continue to scope <ArrowRight className="size-4" aria-hidden="true" />
+                  Continue to scope
                 </button>
               </div>
             </>
@@ -550,10 +548,10 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
 
               <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row">
                 <button type="button" onClick={() => goTo(2)} className={SECONDARY_BUTTON}>
-                  <ArrowLeft className="size-4" aria-hidden="true" /> Back
+                  Back
                 </button>
                 <button type="button" onClick={() => goTo(4)} className={`${PRIMARY_BUTTON} flex-1`}>
-                  Continue to notes <ArrowRight className="size-4" aria-hidden="true" />
+                  Continue to notes
                 </button>
               </div>
             </>
@@ -645,10 +643,10 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
 
               <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row">
                 <button type="button" onClick={() => goTo(3)} className={SECONDARY_BUTTON}>
-                  <ArrowLeft className="size-4" aria-hidden="true" /> Back
+                  Back
                 </button>
                 <button type="button" onClick={() => goTo(5)} className={`${PRIMARY_BUTTON} flex-1`}>
-                  Review brief <ArrowRight className="size-4" aria-hidden="true" />
+                  Review brief
                 </button>
               </div>
             </>
@@ -762,7 +760,7 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
                   disabled={submitting}
                   className={SECONDARY_BUTTON}
                 >
-                  <ArrowLeft className="size-4" aria-hidden="true" /> Back
+                  Back
                 </button>
                 <button
                   type="button"

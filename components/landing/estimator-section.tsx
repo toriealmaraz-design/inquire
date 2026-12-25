@@ -162,7 +162,7 @@ export function EstimatorSection({
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <button type="button" onClick={onLockIn} className={`${PRIMARY_BUTTON} flex-1 basis-44 whitespace-nowrap`}>
-                  Lock in this brief →
+                  Lock in this brief
                 </button>
                 <button type="button" onClick={onCopy} className={`${SECONDARY_BUTTON} whitespace-nowrap`}>
                   Copy Quote
