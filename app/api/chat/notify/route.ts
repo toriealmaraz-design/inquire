@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   const preview = hit.last?.startsWith('📎') ? '📎 Sent a file' : (hit.last || '').slice(0, 140)
   const wait = Number(hit.waiting_min) || 0
   const title =
-    wait < 2 ? `💬 New client: ${hit.client_name}` : wait < 10 ? `⏳ ${hit.client_name} is waiting (${wait} min)` : `🔴 ${hit.client_name} has waited ${wait} min. Please reply`
+    wait < 2 ? `💬 New client: ${hit.client_name}` : wait < 10 ? `⏳ ${hit.client_name} is waiting (${wait} minutes)` : `🔴 ${hit.client_name} has waited ${wait} minutes. Please reply`
   const sent = await sendPush({ userIds: admins.map((a) => a.id) }, { title, body: preview, url: '/agent/chat', tag: `chat-${id}` }).catch(() => 0)
   return NextResponse.json({ ok: true, sent, waitingMinutes: wait })
 }

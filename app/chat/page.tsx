@@ -1,12 +1,19 @@
 'use client'
+import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { Send, ArrowLeft, Paperclip, CheckCheck, Check, FileText, Download, Loader2, AlertCircle, X, Pencil, Mic, Square, Search, ChevronDown, MoreVertical, CornerUpLeft, Trash2 } from 'lucide-react'
 import { WebCall } from '@/components/web-call'
+import { TypingBubble, SENT_BUBBLE, RECEIVED_BUBBLE } from '@/components/chat/chat-bits'
 import { Lightbox } from '@/components/lightbox'
 import { BrandLogo } from '@/components/branding'
+import { prepareImageFile } from '@/lib/image-prep'
 import { createClient } from '@/lib/supabase/client'
-import { PRESENCE_CHANNEL } from '@/components/support-presence'
+import { uploadStorageFile } from '@/lib/client-upload'
+import { FILE_LINK_SOURCE, embeddedFileUrl, fileLinkRegex, isFileLink } from '@/lib/storage-link'
+import { previewText } from '@/lib/text'
+import { hasStaff, usePresence } from '@/lib/presence'
+import { logError } from '@/lib/log'
 
 type Reactions = Record<string, string[]>
 type Message = {
@@ -21,12 +28,14 @@ type Message = {
   editedAt?: string | null
   deletedAt?: string | null
   reactions?: Reactions | null
+  senderLabel?: string
 }
 
 type DbMessage = {
   id: number
   conversation_id: number
   sender_type: string
+  sender_id?: number | null
   content: string
   read: boolean | null
   created_at: string
@@ -39,7 +48,7 @@ type DbMessage = {
 type Stored = { name: string; contact?: string; convoId: number | null; named?: boolean }
 
 const STORAGE_KEY = 'inquire_client'
-const MAX_FILE_BYTES = 15 * 1024 * 1024
+const MAX_FILE_BYTES = 25 * 1024 * 1024
 const QUICK_STARTS = ['I need a quote for an assignment', 'I want to check on my brief', 'I have an urgent deadline']
 const REACTION_EMOJI = ['👍', '❤️', '😂', '😮', '🙏']
 
@@ -57,6 +66,7 @@ const rowToMessage = (r: DbMessage): Message => ({
   text: r.content,
   sender: r.sender_type === 'client' ? 'user' : 'agent',
   bot: r.sender_type === 'bot',
+  senderLabel: r.sender_type === 'bot' ? 'Nexa' : r.sender_type === 'owner' ? 'Owner' : r.sender_type === 'specialist' ? 'Nexus specialist' : r.sender_type === 'client' ? undefined : 'Nexus support',
   createdAt: r.created_at,
   read: r.read ?? false,
   replyTo: r.reply_to ?? null,
@@ -65,22 +75,22 @@ const rowToMessage = (r: DbMessage): Message => ({
   reactions: r.reactions ?? null,
 })
 
-// "📎 name\nurl" -> file card
+// "📎 name\nurl" -> file card (absolute Supabase URL or same-origin R2 link)
 function parseFile(text: string) {
-  const m = text.match(/^📎 (.+)\n(https?:\/\/\S+)$/)
+  const m = text.match(new RegExp(`^📎 (.+)\\n(${FILE_LINK_SOURCE})$`))
   return m ? { name: m[1], url: m[2], isImage: /\.(png|jpe?g|gif|webp|avif)$/i.test(m[1]), isAudio: false } : null
 }
 
 function parseAudio(text: string) {
-  const m = text.match(/^🎙️ Voice message\n(https?:\/\/\S+)$/)
-  return m ? { url: m[1] } : null
+  const url = embeddedFileUrl(text, '🎙️ Voice message')
+  return url ? { url } : null
 }
 
 function Linkified({ text }: { text: string }) {
   return (
     <>
-      {text.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
-        /^https?:\/\//.test(part) ? (
+      {text.split(fileLinkRegex('g')).map((part, i) =>
+        isFileLink(part) ? (
           <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all underline text-cyan-300 hover:text-cyan-200">
             {part}
           </a>
@@ -99,9 +109,10 @@ export default function ChatPage() {
     () => (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? createClient() : null),
     []
   )
+  const { state: presenceState, synced: presenceSynced } = usePresence('visitor')
+  const online: boolean | null = presenceSynced ? hasStaff(presenceState) : null
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
-  const [online, setOnline] = useState<boolean | null>(null)
   const [convoId, setConvoId] = useState<number | null>(null)
   const [profile, setProfile] = useState<Stored | null>(null)
   const [editingName, setEditingName] = useState(false)
@@ -203,35 +214,22 @@ export default function ChatPage() {
     if (stored.convoId) setConvoId(stored.convoId)
     setNameDraft(stored.named ? stored.name : '')
     setContactDraft(stored.contact || '')
-    // Pre-fill from the chatbot handoff (?msg=) or the brief success screen (?ticket=)
+    // Pre-fill from the chatbot handoff (?message=) or the brief success screen (?ticket=)
     const params = new URLSearchParams(window.location.search)
-    const preset = params.get('msg') || (params.get('ticket') ? `Hi, I just submitted brief ${params.get('ticket')}.` : '')
+    const tp = params.get('ticket')
+    if (tp) setTicketRef(tp.toUpperCase())
+    const preset = params.get('message') || (params.get('ticket') ? `Hi, I just submitted brief ${params.get('ticket')}.` : '')
     if (preset) {
       setInput(preset.slice(0, 1000))
       window.history.replaceState(null, '', '/chat')
     }
   }, [])
 
-  // Real "online": is any admin on the chat console or dashboard right now?
-  useEffect(() => {
-    if (!supabase) return
-    // Also announce this visitor so admins see "visitors on Live Chat" in their console
-    const visitorKey = `visitor-${Math.random().toString(36).slice(2, 10)}`
-    const channel = supabase.channel(PRESENCE_CHANNEL, { config: { presence: { key: visitorKey } } })
-    const update = () => setOnline(Object.keys(channel.presenceState()).some((k) => k.startsWith('staff-')))
-    channel.on('presence', { event: 'sync' }, update).subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        channel.track({ visitor: true, at: Date.now() })
-        setTimeout(update, 1500)
-      }
-    })
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [supabase])
-
   // Greeting + away message from the admin's chatbot settings
   const [botCfg, setBotCfg] = useState<{ greeting: string; away: string; autoReplyEnabled: boolean }>({ greeting: '', away: '', autoReplyEnabled: false })
+  const [ticketRef, setTicketRef] = useState<string | null>(null)
+  const [awayInfo, setAwayInfo] = useState<{ away: boolean; awayMessage: string; queuePosition: number } | null>(null)
+  const [ticketBusy, setTicketBusy] = useState(false)
   useEffect(() => {
     fetch('/api/chatbot')
       .then((r) => (r.ok ? r.json() : null))
@@ -245,12 +243,29 @@ export default function ChatPage() {
     }
   }, [])
 
+  // Restore a ticket-bound browser session (cookie) when present.
+  useEffect(() => {
+    fetch('/api/chat/session')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.conversationId) {
+          setConvoId(d.conversationId)
+          if (d.away !== undefined) setAwayInfo({ away: d.away, queuePosition: d.queuePosition, awayMessage: d.awayMessage })
+        }
+      })
+      .catch(() => {})
+  }, [])
+
   // While the client's latest message has no human reply, keep nudging all admins.
   // The server throttles these reminders to one every 3 minutes.
   const lastSender = messages.filter((m) => !m.bot).at(-1)?.sender
   useEffect(() => {
     if (!convoId || lastSender !== 'user') return
-    const ping = () => fetch('/api/chat/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: convoId }) }).catch(() => {})
+    const ping = () => {
+      // Never nudge admins from a background tab.
+      if (document.visibilityState !== 'visible') return
+      fetch('/api/chat/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: convoId }) }).catch(() => {})
+    }
     const t = setInterval(ping, 60_000)
     return () => clearInterval(t)
   }, [convoId, lastSender])
@@ -259,6 +274,15 @@ export default function ChatPage() {
   useEffect(() => {
     if (!supabase || !convoId) return
     let active = true
+    // When a conversation is opened and visible, mark its messages + the user's
+    // notifications for it as read in one server transaction.
+    if (convoId) {
+      fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversationId: convoId })
+      }).then(() => {}).catch(() => {})
+    }
     supabase
       .from('messages')
       .select('*')
@@ -314,60 +338,87 @@ export default function ChatPage() {
   const ensureConversation = useCallback(async (fresh = false): Promise<number | null> => {
     if (!supabase || !profile) return null
     if (convoId && !fresh) return convoId
-    const { data, error } = await supabase
-      .from('conversations')
-      .insert({ client_name: displayName(profile), status: 'active' })
-      .select('id')
-      .single()
-    if (error || !data) return null
-    const id = data.id as number
-    setConvoId(id)
-    save({ ...profile, convoId: id })
-    return id
-  }, [convoId, profile, supabase])
-
-  // Returns the conversation id on success, or null
-  const postMessage = async (content: string, tmpId?: string, replyToId?: number | null): Promise<number | null> => {
-    if (!supabase) return null
-    let id = await ensureConversation()
-    if (!id) return null
-    const insert = (cid: number) =>
-      supabase.from('messages').insert({ conversation_id: cid, sender_type: 'client', content, read: false, reply_to: replyToId ?? null }).select('*').single()
-    let { data, error } = await insert(id)
-    // The saved conversation no longer exists (e.g. deleted by an admin): start a new one and resend
-    if (error?.code === '23503') {
-      setMessages((prev) => prev.filter((m) => m.id === tmpId))
-      id = await ensureConversation(true)
-      if (!id) return null
-      ;({ data, error } = await insert(id))
-    }
-    if (error || !data) {
-      console.error('Live chat send failed:', error)
+    try {
+      const res = await fetch('/api/chat/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start', ticketId: ticketRef || undefined, contact: contactDraft || profile.contact || undefined }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.conversationId) return null
+      const id = data.conversationId as number
+      setConvoId(id)
+      save({ ...profile, convoId: id })
+      if (data.away !== undefined) setAwayInfo({ away: data.away, queuePosition: data.queuePosition, awayMessage: data.awayMessage })
+      return id
+    } catch {
       return null
     }
-    const r = data as DbMessage
-    setMessages((prev) => {
-      const rest = prev.filter((m) => m.id !== tmpId)
-      return rest.some((m) => m.id === r.id) ? rest : [...rest, rowToMessage(r)]
-    })
-    supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', id).then(() => {})
-    // Push-alert the admins (server throttles this per conversation)
-    fetch('/api/chat/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: id }), keepalive: true }).catch(() => {})
-    return id
+  }, [convoId, profile, supabase, ticketRef, contactDraft])
+
+  // Returns the conversation id on success, or null. The server applies the
+  // contact guard (client text is masked when it contains contact details).
+  const postMessage = async (content: string, tmpId?: string, replyToId?: number | null, cidOverride?: number | null): Promise<number | null> => {
+    try {
+      const activeCid = cidOverride ?? convoId
+      const res = await fetch('/api/chat/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          conversationId: activeCid ?? undefined,
+          ticketId: activeCid ? undefined : (ticketRef || undefined),
+          contact: activeCid ? undefined : (contactDraft || profile?.contact || undefined),
+          content,
+          replyToId: replyToId ?? null,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'send failed')
+      const r = data.message
+      if (data.conversationId && data.conversationId !== convoId && data.conversationId !== cidOverride) {
+        setConvoId(data.conversationId)
+        if (profile) save({ ...profile, convoId: data.conversationId })
+      }
+      if (data.away !== undefined) setAwayInfo({ away: data.away, queuePosition: data.queuePosition, awayMessage: data.awayMessage })
+      const mapped = rowToMessage({
+        id: r.id, conversation_id: r.conversationId, sender_type: r.senderType, sender_id: r.senderId,
+        content: r.content, read: r.read, reply_to: r.replyTo, edited_at: r.editedAt,
+        deleted_at: null, reactions: null, created_at: r.createdAt,
+      })
+      setMessages((prev) => {
+        const rest = prev.filter((m) => m.id !== tmpId)
+        return rest.some((m) => m.id === mapped.id) ? rest : [...rest, mapped]
+      })
+      fetch('/api/chat/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: data.conversationId }), keepalive: true }).catch(() => {})
+      return data.conversationId as number
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Your message didn't send. Check your connection and try again.")
+      return null
+    }
   }
 
   const send = async (preset?: string) => {
     const text = (preset ?? input).trim()
     if (!text || sending) return
-    if (!supabase) return setError('Chat is not available right now. Please submit a brief from the homepage instead.')
+    if (!supabase) return setError('Chat is not available right now. Please submit a brief through the intake portal instead.')
 
-    // Editing an existing message
+    // Editing an existing message (server re-runs the contact guard)
     if (editing && typeof editing.id === 'number') {
       setSending(true)
-      setInput('')
-      const now = new Date().toISOString()
-      setMessages((prev) => prev.map((m) => (m.id === editing.id ? { ...m, text, editedAt: now } : m)))
-      await supabase.from('messages').update({ content: text, edited_at: now }).eq('id', editing.id)
+      try {
+        const res = await fetch('/api/chat/message', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messageId: editing.id, content: text }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error || 'Could not edit that message.')
+        const r = data.message
+        setMessages((prev) => prev.map((m) => (m.id === r.id ? { ...m, text: r.content, editedAt: r.editedAt } : m)))
+        setInput('')
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'Could not edit that message.')
+      }
       setEditing(null)
       setSending(false)
       textRef.current?.focus()
@@ -413,13 +464,13 @@ export default function ChatPage() {
           }
         }
       } catch (error) {
-        console.error('Nexa away reply failed:', error)
+        logError('Nexa away reply failed:')
       }
     }
     if (!conversationId) {
       setMessages((prev) => prev.filter((m) => m.id !== tmpId))
       setInput(text)
-      setError("Your message didn't send. Check your connection and try again.")
+      setError((prev) => prev || "Your message didn't send. Check your connection and try again.")
     }
     setSending(false)
     textRef.current?.focus()
@@ -443,17 +494,14 @@ export default function ChatPage() {
       recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop())
         const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        if (blob.size > MAX_FILE_BYTES) return setError('That voice message is over 15 MB. Please record a shorter message.')
+        if (blob.size > MAX_FILE_BYTES) return setError('That voice message is over 25 MB. Please record a shorter message.')
         setUploadName('voice message')
         try {
           const id = await ensureConversation()
           if (!id) throw new Error()
-          const path = `${id}/${Date.now()}-voice-message.webm`
-          const { error: uploadError } = await supabase!.storage.from('uploads').upload(path, blob, { contentType: blob.type, upsert: false })
-          if (uploadError) throw uploadError
-          const url = supabase!.storage.from('uploads').getPublicUrl(path).data.publicUrl
+          const url = await uploadStorageFile(supabase!, blob, 'uploads', 'voice-message.webm')
           await supabase!.from('uploads').insert({ conversation_id: id, file_name: 'Voice message.webm', file_url: url, file_type: blob.type, file_size: blob.size, uploaded_by: 'client' })
-          await postMessage(`🎙️ Voice message\n${url}`)
+          await postMessage(`🎙️ Voice message\n${url}`, undefined, null, id)
         } catch {
           setError('We could not send your voice message. Please try again.')
         } finally {
@@ -472,25 +520,29 @@ export default function ChatPage() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file || !supabase || uploadName) return
-    if (file.size > MAX_FILE_BYTES) return setError('That file is over 15 MB. Please compress it or send a link instead.')
     setError('')
     setUploadName(file.name)
+    let preparedFile: File
+    try {
+      const prepared = await prepareImageFile(file)
+      preparedFile = prepared instanceof File ? prepared : new File([prepared], file.name, { type: prepared.type || file.type, lastModified: file.lastModified })
+    } catch (caught) {
+      setUploadName('')
+      return setError(caught instanceof Error ? caught.message : 'We could not read that file.')
+    }
     try {
       const id = await ensureConversation()
       if (!id) throw new Error()
-      const path = `${id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
-      const { error: upErr } = await supabase.storage.from('uploads').upload(path, file, { cacheControl: '3600', upsert: false })
-      if (upErr) throw upErr
-      const url = supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl
+      const url = await uploadStorageFile(supabase, preparedFile)
       await supabase.from('uploads').insert({
         conversation_id: id,
-        file_name: file.name,
+        file_name: preparedFile.name,
         file_url: url,
-        file_type: file.type || null,
-        file_size: file.size,
+        file_type: preparedFile.type || null,
+        file_size: preparedFile.size,
         uploaded_by: 'client',
       })
-      if (!(await postMessage(`📎 ${file.name}\n${url}`))) throw new Error()
+      if (!(await postMessage(`📎 ${file.name}\n${url}`, undefined, null, id))) throw new Error()
     } catch {
       setError(`We couldn't upload ${file.name}. Please try again.`)
     } finally {
@@ -537,19 +589,19 @@ export default function ChatPage() {
             <ArrowLeft className="size-5" />
           </a>
           <div className="relative">
-            <BrandLogo width={40} height={40} className="size-10 rounded-full object-cover" />
+            <BrandLogo width={40} height={40} className="size-10 rounded-full object-cover ring-2 ring-cyan-300/30" />
             <span className={`absolute bottom-0 right-0 size-3 rounded-full border-2 border-[#0a1929] ${online ? 'bg-emerald-400' : 'bg-slate-500'}`} />
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-semibold">Gemini Nexus Support</h1>
+            <AnimatedHeading as="h1" className="truncate text-sm font-semibold">Gemini Nexus Support</AnimatedHeading>
             <p className={`truncate text-xs ${peerTyping ? 'text-cyan-300' : online ? 'text-emerald-400' : 'text-slate-400'}`} aria-live="polite">{statusText}</p>
           </div>
-          <button onClick={() => { setShowSearch((v) => !v); setSearch('') }} aria-label="Search messages" className="rounded-full p-2 text-slate-400 hover:bg-white/5 hover:text-cyan-300"><Search className="size-4" /></button>
+          <button onClick={() => { setShowSearch((v) => !v); setSearch('') }} aria-label="Search messages" className="flex size-11 items-center justify-center rounded-full text-slate-400 hover:bg-white/5 hover:text-cyan-300"><Search className="size-4" /></button>
           <WebCall conversationId={convoId} role="client" peerLabel="Gemini Nexus Support" />
           <button
             onClick={() => setEditingName((v) => !v)}
             aria-expanded={editingName}
-            className="flex max-w-[40%] items-center gap-1 truncate rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:bg-white/5"
+            className="flex min-h-11 max-w-[40%] items-center gap-1 truncate rounded-full border border-white/10 px-3 text-xs text-slate-300 hover:bg-white/5"
           >
             <Pencil className="size-3 shrink-0" /> <span className="truncate">{profile?.named ? profile.name : 'Add your name'}</span>
           </button>
@@ -588,12 +640,51 @@ export default function ChatPage() {
         )}
       </header>
 
+      {ticketRef && !convoId && (
+        <div className="shrink-0 border-b border-white/10 bg-[#0a1929] px-4 py-3">
+          <form
+            className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              setTicketBusy(true)
+              setError('')
+              try {
+                const res = await fetch('/api/chat/session', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ticketId: ticketRef, contact: contactDraft }),
+                })
+                const data = await res.json().catch(() => ({}))
+                if (!res.ok) throw new Error(data.error || 'Could not open that ticket chat.')
+                setConvoId(data.conversationId)
+                if (profile) save({ ...profile, convoId: data.conversationId, contact: contactDraft })
+                if (data.away !== undefined) setAwayInfo({ away: data.away, queuePosition: data.queuePosition, awayMessage: data.awayMessage })
+              } catch (caught) {
+                setError(caught instanceof Error ? caught.message : 'Could not open that ticket chat.')
+              } finally {
+                setTicketBusy(false)
+              }
+            }}
+          >
+            <input value={contactDraft} onChange={(e) => setContactDraft(e.target.value)} placeholder="Phone or email from your brief" aria-label="Phone or email from your brief" className="h-11 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-cyan-500/50" />
+            <button type="submit" disabled={ticketBusy || !contactDraft.trim()} className="min-h-11 rounded-xl bg-cyan-500 px-4 text-sm font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50">
+              {ticketBusy ? 'Opening…' : `Continue chat for ${ticketRef}`}
+            </button>
+          </form>
+        </div>
+      )}
+      {awayInfo?.away && (
+        <div role="status" className="shrink-0 border-b border-white/10 bg-[#0a1929] px-4 py-2 text-center text-xs text-slate-300">
+          {awayInfo.awayMessage} You are number {awayInfo.queuePosition} in the queue.
+        </div>
+      )}
+
       {/* Messages */}
       <div ref={scrollRef} onScroll={onScroll} className="relative flex-1 overflow-y-auto px-4 py-5">
         <div className="mx-auto flex max-w-3xl flex-col gap-2">
           {messages.length === 0 && (
             <div className="flex justify-start">
-              <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[#0f2847] px-3 py-2 shadow-md sm:max-w-[70%]">
+              <div className={`max-w-[85%] rounded-2xl rounded-bl-md px-3.5 py-2.5 sm:max-w-[70%] ${RECEIVED_BUBBLE}`}>
                 <p className="mb-0.5 text-[11px] font-semibold text-cyan-300">Nexus Assistant</p>
                 <p className="text-sm leading-relaxed">
                   {(() => {
@@ -609,7 +700,7 @@ export default function ChatPage() {
           {messages.length === 0 && (
             <div className="mx-auto mt-6 max-w-md text-center">
               <div className="mx-auto flex size-14 items-center justify-center overflow-hidden rounded-2xl"><BrandLogo width={56} height={56} className="size-14 rounded-2xl object-cover" /></div>
-              <h2 className="mt-4 text-lg font-semibold">Chat with our team</h2>
+              <AnimatedHeading as="h2" className="mt-4 text-lg font-semibold">Chat with our team</AnimatedHeading>
               <p className="mt-2 text-sm leading-6 text-slate-400">
                 Tell us what you need. Attach your brief, slides or files with the clip. Replies appear here, so you can come back to this page any time on this device.
               </p>
@@ -619,7 +710,7 @@ export default function ChatPage() {
                     key={q}
                     onClick={() => send(q)}
                     disabled={sending}
-                    className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1.5 text-xs text-cyan-100 hover:bg-cyan-300/20 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center rounded-full border border-cyan-300/30 bg-cyan-300/10 px-4 text-xs font-medium text-cyan-100 hover:bg-cyan-300/20 disabled:opacity-50"
                   >
                     {q}
                   </button>
@@ -631,9 +722,9 @@ export default function ChatPage() {
           {groups.map((g) => (
             <div key={g.day} className="flex flex-col gap-2">
               <div className="my-2 flex justify-center">
-                <span className="rounded-lg bg-[#0f2847] px-3 py-1 text-[11px] text-slate-400">{g.day}</span>
+                <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-[11px] text-slate-300">{g.day}</span>
               </div>
-              {g.items.map((m) => {
+              {g.items.map((m, idx, arr) => {
                 const mine = m.sender === 'user'
                 const deleted = !!m.deletedAt
                 const file = deleted ? null : parseFile(m.text)
@@ -641,18 +732,26 @@ export default function ChatPage() {
                 const replied = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null
                 const reactions = m.reactions ? Object.entries(m.reactions).filter(([, arr]) => arr.length) : []
                 const canEdit = mine && !deleted && !file && !audio
+                const prevMsg = arr[idx - 1]
+                const nextMsg = arr[idx + 1]
+                const groupedWithPrev = !!prevMsg && prevMsg.sender === m.sender && !deleted
+                const groupedWithNext = !!nextMsg && nextMsg.sender === m.sender
                 return (
-                  <div key={m.id} className={`group flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                  <div key={m.id} className={`group flex ${mine ? 'justify-end' : 'justify-start'} ${groupedWithPrev ? '-mt-1' : ''}`}>
                     <div
-                      className={`relative max-w-[85%] rounded-2xl px-3 py-2 shadow-md sm:max-w-[70%] ${
-                        mine ? 'rounded-br-md bg-[#0c5f4a]' : 'rounded-bl-md bg-[#0f2847]'
+                      className={`relative max-w-[85%] px-3.5 py-2.5 sm:max-w-[70%] ${
+                        mine ? SENT_BUBBLE : RECEIVED_BUBBLE
+                      } ${
+                        mine
+                          ? groupedWithNext ? 'rounded-2xl' : 'rounded-2xl rounded-br-md'
+                          : groupedWithNext ? 'rounded-2xl' : 'rounded-2xl rounded-bl-md'
                       } ${m.pending ? 'opacity-70' : ''}`}
                     >
-                      {!mine && !deleted && <p className="mb-0.5 text-[11px] font-semibold text-cyan-300">{m.bot ? 'Nexus Assistant · auto-reply' : 'Gemini Nexus'}</p>}
+                      {!mine && !deleted && !groupedWithPrev && <p className="mb-0.5 text-[11px] font-semibold text-cyan-300">{m.bot ? 'Nexa · auto-reply' : (m.senderLabel || 'Gemini Nexus')}</p>}
                       {replied && (
                         <div className="mb-1 rounded border-l-2 border-cyan-300/60 bg-black/20 px-2 py-1 text-[11px] text-slate-300">
                           <span className="block font-semibold text-cyan-200">{replied.sender === 'user' ? 'You' : 'Gemini Nexus'}</span>
-                          <span className="block truncate">{replied.deletedAt ? 'deleted message' : replied.text.replace(/^📎 |^🎙️ /, '').split('\n')[0].slice(0, 80)}</span>
+                          <span className="block truncate" title={replied.deletedAt ? 'deleted message' : replied.text}>{replied.deletedAt ? 'deleted message' : previewText(replied.text.replace(/^📎 |^🎙️ /, '').split('\n')[0], 80)}</span>
                         </div>
                       )}
                       {deleted ? (
@@ -731,9 +830,11 @@ export default function ChatPage() {
             </div>
           ))}
 
+          {peerTyping && <TypingBubble label="Gemini Nexus is typing" />}
+
           {uploadName && (
             <div className="flex justify-end">
-              <div className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-br-md bg-[#0c5f4a]/70 px-3 py-2.5 text-sm">
+              <div className={`flex max-w-[85%] items-center gap-2 rounded-2xl rounded-br-md px-3.5 py-2.5 text-sm ${SENT_BUBBLE} opacity-80`}>
                 <Loader2 className="size-4 shrink-0 animate-spin" /> <span className="truncate">Uploading {uploadName}…</span>
               </div>
             </div>
@@ -756,12 +857,12 @@ export default function ChatPage() {
           <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-xl border-l-2 border-cyan-300/60 bg-white/5 px-3 py-2 text-xs">
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-cyan-200">{editing ? 'Editing message' : `Replying to ${replyTo?.sender === 'user' ? 'yourself' : 'Gemini Nexus'}`}</p>
-              <p className="truncate text-slate-400">{(editing || replyTo)?.text.replace(/^📎 |^🎙️ /, '').split('\n')[0].slice(0, 90)}</p>
+              <p className="truncate text-slate-400" title={(editing || replyTo)?.text}>{previewText((editing || replyTo)?.text.replace(/^📎 |^🎙️ /, '').split('\n')[0] ?? '', 90)}</p>
             </div>
             <button onClick={() => { setReplyTo(null); setEditing(null); setInput('') }} aria-label="Cancel" className="rounded-full p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X className="size-4" /></button>
           </div>
         )}
-        <div className="mx-auto flex max-w-3xl items-end gap-2">
+        <div className="mx-auto flex max-w-3xl items-end gap-1.5 rounded-[28px] border border-white/10 bg-[#0F2847] px-2 py-1.5 transition focus-within:border-cyan-400/40">
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleFile} />
           <button
             onClick={() => fileInputRef.current?.click()}
@@ -785,7 +886,7 @@ export default function ChatPage() {
             aria-label="Message"
             rows={1}
             maxLength={4000}
-            className="min-h-11 flex-1 resize-none rounded-2xl border border-white/10 bg-[#0f2847] px-4 py-3 text-sm outline-none placeholder:text-slate-500 focus:border-cyan-500/50"
+            className="min-h-11 flex-1 resize-none bg-transparent px-2 py-3 text-sm text-white outline-none placeholder:text-slate-500"
           />
           <button
             onClick={toggleRecording}
@@ -799,23 +900,23 @@ export default function ChatPage() {
             onClick={() => send()}
             disabled={sending || !input.trim()}
             aria-label="Send message"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:bg-slate-700 disabled:text-slate-400"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-300 to-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:opacity-50"
           >
             {sending ? <Loader2 className="size-5 animate-spin" /> : <Send className="size-5" />}
           </button>
         </div>
-        <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-slate-500">Files up to 15 MB · kept for 7 days · only our admins can see them</p>
+        <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-slate-500">Files up to 25 MB · kept for 7 days · only our admins can see them</p>
       </div>
 
       {/* Jump to latest */}
       {!atBottom && (
-        <button onClick={jumpToBottom} aria-label="Scroll to latest" className="fixed bottom-24 right-5 z-20 flex items-center gap-1 rounded-full bg-[#0f2847] px-3 py-2 text-xs text-white shadow-lg ring-1 ring-white/10 hover:bg-[#143055]">
+        <button onClick={jumpToBottom} aria-label="Scroll to latest" className="fixed bottom-24 right-5 z-40 flex items-center gap-1 rounded-full bg-[#0f2847] px-3 py-2 text-xs text-white shadow-lg ring-1 ring-white/10 hover:bg-[#143055]">
           <ChevronDown className="size-4" />
           {unseen > 0 && <span className="flex size-4 items-center justify-center rounded-full bg-cyan-500 text-[10px] font-bold">{unseen}</span>}
         </button>
       )}
 
-      {menuFor !== null && <button className="fixed inset-0 z-20 cursor-default" aria-label="Close menu" onClick={() => setMenuFor(null)} />}
+      {menuFor !== null && <button className="fixed inset-0 z-40 cursor-default" aria-label="Close menu" onClick={() => setMenuFor(null)} />}
       <Lightbox url={lightbox?.url ?? null} name={lightbox?.name} onClose={() => setLightbox(null)} />
     </main>
   )

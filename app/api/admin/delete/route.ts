@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server'
 import { inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { announcements, complaints, conversations, messages, pushSubscriptions, submissions, uploads, users } from '@/lib/db/schema'
-import { getStaffUser } from '@/lib/auth'
+import { guard } from '@/lib/authz-server'
+import { audit } from '@/lib/audit'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -15,8 +17,9 @@ const KINDS: Kind[] = ['brief', 'conversation', 'message', 'upload', 'user', 'an
  * to the deleted records so the browser (signed in as super admin) can remove them.
  */
 export async function POST(request: Request) {
-  const me = await getStaffUser()
-  if (!me || me.role !== 'super_admin') return NextResponse.json({ error: 'Only the super admin can delete.' }, { status: 403 })
+  const allowed = await guard('delete_data')
+  if (!allowed.ok) return allowed.response
+  const me = allowed.user
 
   const body = await request.json().catch(() => null)
   const type = body?.type as Kind
@@ -60,8 +63,9 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     if ((error as Error).message === 'self') return NextResponse.json({ error: "You can't delete your own super admin account." }, { status: 400 })
-    console.error('Delete failed:', error)
+    logError('Delete failed:')
     return NextResponse.json({ error: 'Could not delete.' }, { status: 500 })
   }
+  await audit({ actor: me, action: 'data.delete', entity: type, entityId: ids.join(','), detail: { ids, files: files.length }, request })
   return NextResponse.json({ ok: true, deleted: ids.length, files })
 }

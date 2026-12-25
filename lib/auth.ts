@@ -1,8 +1,11 @@
 import { redirect } from 'next/navigation'
+import { normalizeEmail } from '@/lib/email-normalize'
 import { createClient } from '@/lib/supabase/server'
 import { and, eq, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
+import { isAgentRole, isStaffRole } from '@/lib/authz'
+import { logError } from '@/lib/log'
 
 // Secret email that auto-becomes super_admin
 const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL
@@ -35,7 +38,12 @@ export type AppUser = {
   status: string
   field: string | null
   referralCode: string | null
+  referrerStatus?: string | null
+  workerStatus?: string | null
+  applicationNote?: string | null
   onboardedAt?: Date | null
+  workerProfile?: unknown
+  referrerProfile?: unknown
   profile?: unknown
 }
 
@@ -79,9 +87,25 @@ export async function getUserOrThrow(): Promise<AppUser | null> {
   try {
     return await loadAppUser(user)
   } catch (error) {
-    console.error('Account lookup failed (check DATABASE_URL):', error)
+    logError('Account lookup failed (check DATABASE_URL):')
     throw new AccountLookupError('account_lookup_failed')
   }
+}
+
+// Never prints credentials — only compares the Supabase project refs embedded in
+// the public URL and the pooler username so admins get an actionable diagnosis.
+function accountLookupDetail(): 'db_missing' | 'db_invalid' | 'db_project_mismatch' | 'db_unreachable' {
+  const databaseUrl = process.env.DATABASE_URL
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!databaseUrl || !supabaseUrl) return 'db_missing'
+  try {
+    const dbRef = new URL(databaseUrl).username.split('.')[1] || ''
+    const appRef = new URL(supabaseUrl).hostname.split('.')[0]
+    if (dbRef && appRef && dbRef !== appRef) return 'db_project_mismatch'
+  } catch {
+    return 'db_invalid'
+  }
+  return 'db_unreachable'
 }
 
 // For pages: like getUserOrThrow, but a database failure sends the person to the
@@ -95,13 +119,27 @@ export async function getPageUser(): Promise<AppUser | null> {
     if (!(error instanceof AccountLookupError)) throw error
     failed = true
   }
-  if (failed) redirect('/auth/signin?error=account_lookup_failed')
+  if (failed) redirect(`/auth/signin?error=account_lookup_failed&detail=${accountLookupDetail()}`)
   return user
 }
 
-// Approved staff (not the super admin) must finish the skills questionnaire first
+// Approved staff (not the super admin) must finish the skills questionnaire first.
+// Pending accounts that have not chosen participation modes yet also start here.
 export function needsOnboarding(user: AppUser) {
-  return user.status === 'active' && user.role !== 'super_admin' && !user.onboardedAt
+  if (user.role === 'super_admin') return false
+  if (user.status === 'active' && !user.onboardedAt) return true
+  return user.status === 'pending' && !user.onboardedAt && (user.referrerStatus || 'none') === 'none' && (user.workerStatus || 'none') === 'none'
+}
+
+/**
+ * Where a signed-in user should land. One helper so the dashboard, the landing
+ * endpoint and the MFA flow cannot disagree (and never bounce each other).
+ */
+export function landingPathFor(user: AppUser): string {
+  if (needsOnboarding(user)) return '/onboarding'
+  if (isAgentRole(user.role)) return '/agent/dashboard'
+  if (isStaffRole(user.role)) return '/dashboard'
+  return '/dashboard'
 }
 
 // For API routes: any failure -> null (routes answer 403)
@@ -112,7 +150,7 @@ export async function getUser(): Promise<AppUser | null> {
     if (!user?.email) return null
     return await loadAppUser(user)
   } catch (error) {
-    console.error('getUser error:', error)
+    logError('getUser error:')
     return null
   }
 }
@@ -130,43 +168,44 @@ async function notifySignup(u: { id: number; name: string; email: string }) {
     const admins = await db.select({ id: users.id }).from(users).where(eq(users.role, 'super_admin'))
     await sendPush({ userIds: admins.map((a) => a.id) }, { title: 'New signup waiting for approval', body: `${u.name} (${u.email})`, url: '/dashboard', tag: `signup-${u.id}` })
   } catch (error) {
-    console.error('Signup push failed:', error)
+    logError('Signup push failed:')
   }
 }
 
 type AuthUser = { id: string; email?: string; user_metadata?: Record<string, any> }
 
 async function loadAppUser(user: AuthUser): Promise<AppUser> {
-  const email = (user.email || '').toLowerCase()
+  const email = normalizeEmail(user.email)
   if (!email) throw new Error('Auth user has no email')
   const meta = user.user_metadata || {}
 
+  // Group 2: accounts link by auth id only. Email is a contact detail,
+  // never an identity key — a matching email alone no longer attaches a
+  // session to someone else's row.
   const [dbUser] = await db
     .select()
     .from(users)
-    .where(or(eq(users.authId, user.id), eq(users.email, email)))
+    .where(eq(users.authId, user.id))
     .limit(1)
   if (dbUser) {
-    const updates: Record<string, any> = {}
-    if (dbUser.authId !== user.id) updates.authId = user.id
-    if (meta.avatar_url && meta.avatar_url !== dbUser.avatar) updates.avatar = meta.avatar_url
-    if (meta.full_name && meta.full_name !== dbUser.name) updates.name = meta.full_name
-    if (Object.keys(updates).length) {
-      await db.update(users).set({ ...updates, updatedAt: new Date() }).where(eq(users.id, dbUser.id))
-    }
+    if (dbUser.status === 'deleted') throw new Error('account_deleted')
     if (dbUser.status === 'pending' && !dbUser.signupNotified) await notifySignup(dbUser)
-    return { ...dbUser, ...updates }
+    return dbUser
   }
 
-  // New account: default role 'agent'; the super admin email gets 'super_admin'
-  const isSuperAdmin = !!SUPER_ADMIN_EMAIL && email === SUPER_ADMIN_EMAIL.toLowerCase()
+  // New account: default role 'agent'; the super admin email gets 'super_admin'.
+  // Provider name/avatar are captured only here, on first sign-in — later
+  // logins never overwrite the stored name (Group 2 item 10).
+  const isSuperAdmin = !!SUPER_ADMIN_EMAIL && email === normalizeEmail(SUPER_ADMIN_EMAIL)
+  const displayName = (meta.full_name || meta.name || email.split('@')[0] || '')
+    .replace(/\s+/g, ' ').trim().slice(0, 255)
   const [newUser] = await db
     .insert(users)
     .values({
       authId: user.id,
       email,
-      name: meta.full_name || meta.name || email.split('@')[0],
-      avatar: meta.avatar_url || null,
+      name: displayName || email.split('@')[0],
+      avatar: typeof meta.avatar_url === 'string' ? meta.avatar_url : null,
       role: isSuperAdmin ? 'super_admin' : 'agent',
       status: isSuperAdmin ? 'active' : 'pending', // everyone else waits for approval
     })
@@ -177,9 +216,9 @@ async function loadAppUser(user: AuthUser): Promise<AppUser> {
     return newUser
   }
 
-  // Created at the same moment by another tab: read it back
-  const [existing] = await db.select().from(users).where(eq(users.email, email)).limit(1)
-  if (existing) return existing
+  // Created at the same moment by another tab: read it back by auth id.
+  const [existing] = await db.select().from(users).where(eq(users.authId, user.id)).limit(1)
+  if (existing && existing.status !== 'deleted') return existing
   throw new Error('Could not create account row')
 }
 

@@ -62,7 +62,7 @@ function createRinger() {
 }
 
 /**
- * In-browser WebRTC voice/video call (WhatsApp-style) over a Supabase broadcast channel.
+ * In-browser WebRTC voice/video call (messenger-style) over a Supabase broadcast channel.
  * Both peers mount this with the same conversationId; one calls, the other gets a ringing banner.
  */
 export function WebCall({ conversationId, role, peerLabel = 'the other person', peerActive = true }: { conversationId: number | null; role: Role; peerLabel?: string; peerActive?: boolean }) {
@@ -315,7 +315,7 @@ export function WebCall({ conversationId, role, peerLabel = 'the other person', 
         </div>
       )}
 
-      {/* Full-screen call takeover (WhatsApp-style) — portaled to body so no blurred/transformed ancestor traps it */}
+      {/* Full-screen call takeover (messenger-style) — portaled to body so no blurred/transformed ancestor traps it */}
       {status !== 'idle' && mounted && createPortal(
         <div className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-gradient-to-b from-[#0b2a26] via-[#0b1a28] to-[#06121d] text-white">
           {/* Remote video fills the screen when connected video */}

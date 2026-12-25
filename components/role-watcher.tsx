@@ -5,15 +5,20 @@ import { useEffect, useRef } from 'react'
 /**
  * Keeps a signed-in page in sync with the person's role. If the super admin
  * promotes, demotes, removes or reassigns them, the page reloads into the
- * right dashboard within ~15 seconds (or as soon as they come back to the tab).
+ * right dashboard as soon as they come back to the tab or refocus it.
  */
 export function RoleWatcher({ role, status, field }: { role?: string | null; status?: string | null; field?: string | null }) {
   const initial = useRef(`${role ?? ''}|${status ?? 'active'}|${field ?? ''}`)
 
   useEffect(() => {
     let stopped = false
+    let lastChecked = 0
+    // Role changes are rare, so check once on mount and then only when the
+    // person returns to the tab — no background polling while idle or hidden.
     const check = async () => {
       if (stopped || document.visibilityState !== 'visible') return
+      if (Date.now() - lastChecked < 60_000) return
+      lastChecked = Date.now()
       try {
         const res = await fetch('/api/me', { cache: 'no-store' })
         if (!res.ok) return
@@ -26,12 +31,13 @@ export function RoleWatcher({ role, status, field }: { role?: string | null; sta
         }
       } catch {}
     }
-    const timer = setInterval(check, 15_000)
+    void check()
     document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
     return () => {
       stopped = true
-      clearInterval(timer)
       document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
     }
   }, [])
 

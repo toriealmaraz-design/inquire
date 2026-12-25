@@ -29,4 +29,4 @@ export function briefTitle(s: { title?: string | null; briefDetails?: string | n
 export const TICKET_RE = /\b(?:(?:AC|MD|IT|GN)-?\d{4}-?\d{3}|GN-?\d{3,6})\b/i
 export const normTicket = (t: string) => t.toUpperCase().replace(/-/g, '')
 
-export const COMPLAINT_CATEGORIES = ['Payment / commission', 'Assignment', 'Another staff member', 'Technical problem', 'Client issue', 'Suggestion', 'Other']
+export const COMPLAINT_CATEGORIES = ['Payment and commission', 'Assignment', 'Another staff member', 'Technical problem', 'Client issue', 'Suggestion', 'Other']

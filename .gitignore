@@ -6,10 +6,20 @@ __v0_jsx-dev-runtime.ts
 # Common ignores
 node_modules
 .next/
-.env*.local
+# Secrets: only .env.example is tracked. Never commit real values.
+.env
+.env.local
+.env.*.local
 .DS_Store
+# Agent/settings files — never commit (machine-specific)
+.claude/settings.local.json
+.claude/settings.json
+# Documentation
+AGENTS.md
+CLAUDE.md
 # build artifacts
 .open-next/
 *.tsbuildinfo
-AGENTS.md
-CLAUDE.md
+graphify-out/
+.claude/settings.local.json
+.claude/settings.json

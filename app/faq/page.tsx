@@ -1,41 +1,28 @@
 import { PageShell } from '@/components/page-shell'
 
-export const metadata = { title: 'FAQ | Gemini Nexus' }
+export const metadata = { title: 'Frequently Asked Questions | Gemini Nexus' }
 
 const faqs = [
-  { q: 'How do I start?', a: 'Send a brief with the details we need to price your work.' },
-  { q: 'How much does it cost?', a: 'The price depends on the service, size, and deadline.' },
-  { q: 'Is a quote free?', a: 'Yes, sending a brief and getting a quote are free.' },
-  { q: 'How long will it take?', a: 'We confirm your turnaround with the quote.' },
-  { q: 'How do I check my ticket?', a: 'Enter your ticket number on the Track a ticket page.' },
-  {
-    q: 'Privacy & anonymized routing',
-    a: 'No phone numbers are collected or exposed. Files auto-delete 7 days after delivery.',
-  },
-  {
-    q: 'Paystack & MoMo payments',
-    a: 'Quotes are confirmed before payment. Supports MTN MoMo, Telecel Cash, AT Money, and cards.',
-  },
-  {
-    q: 'Revisions & rush slots',
-    a: 'Includes 2 revisions in scope. Soon adds +25%; Rush (<12 hrs) adds +50%.',
-  },
-  {
-    q: 'Campus referrals (?ref=)',
-    a: 'Referral codes persist in localStorage to credit campus connectors without changing your quote.',
-  },
+  { q: 'How do I request work?', a: 'Open the intake portal, choose a service track, describe your brief and scope, attach any files, and submit. The brief is completed one step at a time across separate pages, and you will receive a ticket number to track it.' },
+  { q: 'How much does it cost?', a: 'Every project is quoted individually in Ghana Cedis (GHS) based on scope, complexity and urgency. There is no charge to submit a brief or receive a quote.' },
+  { q: 'Do I need to pay a deposit?', a: 'No deposit is needed to submit a brief or receive a quote. After your quote is accepted, you pay securely by Paystack (card or Mobile Money) — the full amount by default, or the deposit percentage confirmed with you.' },
+  { q: 'How long will my work take?', a: 'You choose an urgency when you submit: Under 6 hours, 6 to 24 hours, 24 to 72 hours, or 72 hours or more. Final timelines are confirmed in your quote.' },
+  { q: 'How do I pay?', a: 'Once you accept a quote, our team shares the available payment options. Your ticket is only marked paid after payment is confirmed.' },
+  { q: 'Is my information confidential?', a: 'Yes. Briefs and files are treated as confidential and shared only with the specialist assigned to your work. See our Privacy Policy for details.' },
+  { q: 'Can I talk to someone directly?', a: 'Yes — use Live Chat at any time. If you already have a ticket number, include it so we can pull up your brief instantly.' },
+  { q: 'What is the referral programme?', a: 'Agents receive a personal referral link. When a client arrives through that link and their paid work is completed, the referring agent earns a commission. Referral commission applies only to clients who genuinely come through the link.' },
 ]
 
 export default function FaqPage() {
   return (
-    <PageShell title="FAQ" subtitle="Quick answers about briefs, prices, and tickets.">
-      <div className="flex flex-col gap-3">
-        {faqs.map((faq) => (
-          <details key={faq.q} className="rounded-xl border border-white/10 bg-white/[.04] p-4 open:bg-white/[.06]">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-white [&::-webkit-details-marker]:hidden">
-              {faq.q}<span aria-hidden="true" className="text-cyan-200">+</span>
+    <PageShell title="Frequently asked questions" subtitle="Quick answers to the questions we hear most. Still stuck? Start a Live Chat and we'll help.">
+      <div className="space-y-4">
+        {faqs.map((f) => (
+          <details key={f.q} className="group rounded-2xl border border-white/10 bg-white/[0.04] p-5 open:bg-white/[0.06]">
+            <summary className="cursor-pointer list-none text-base font-semibold text-white marker:hidden">
+              <span className="flex items-center justify-between gap-4">{f.q}<span className="text-cyan-300 transition group-open:rotate-45">+</span></span>
             </summary>
-            <p className="pb-2 text-base leading-relaxed text-slate-300">{faq.a}</p>
+            <p className="mt-3 text-sm leading-6 text-slate-400">{f.a}</p>
           </details>
         ))}
       </div>

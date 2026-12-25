@@ -1,9 +1,11 @@
 'use client'
+import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { useEffect, useState } from 'react'
 import { Megaphone, Send } from 'lucide-react'
 import { FIELDS, fieldLabel } from '@/lib/fields'
 import { superDelete } from '@/lib/admin-delete'
+import { isOwnerRole, principalOf } from '@/lib/authz'
 
 type Announcement = {
   id: number
@@ -25,8 +27,8 @@ function when(iso: string) {
  * super admin picks the audience, field admins post to their own field.
  */
 export function Announcements({ role, field, limit }: { role?: string | null; field?: string | null; limit?: number }) {
-  const isSuperAdmin = role === 'super_admin'
-  const canPost = isSuperAdmin || ['academic_lead', 'it_graphics_lead', 'field_specialist'].includes(role || '')
+  const isSuperAdmin = isOwnerRole(role)
+  const canPost = isSuperAdmin || principalOf(role) === 'admin'
 
   const [items, setItems] = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
@@ -75,7 +77,7 @@ export function Announcements({ role, field, limit }: { role?: string | null; fi
     <div className="flex flex-col gap-6">
       {canPost && (
         <div className={`${glass} rounded-3xl p-5 sm:p-6`}>
-          <h2 className="flex items-center gap-2 font-bold"><Megaphone className="size-4 text-cyan-300" /> New announcement</h2>
+          <AnimatedHeading as="h2" className="flex items-center gap-2 font-bold"><Megaphone className="size-4 text-cyan-300" /> New announcement</AnimatedHeading>
           <p className="mt-1 text-xs text-slate-500">
             {isSuperAdmin ? 'Send to all staff or one field.' : field ? `Goes to staff in ${fieldLabel(field)}.` : ''}
           </p>
@@ -130,7 +132,7 @@ export function Announcements({ role, field, limit }: { role?: string | null; fi
       )}
 
       <div className={`${glass} rounded-3xl p-5 sm:p-6`}>
-        <h2 className="font-bold">Announcements</h2>
+        <AnimatedHeading as="h2" className="font-bold">Announcements</AnimatedHeading>
         {loading ? (
           <p className="mt-4 text-sm text-slate-500">Loading…</p>
         ) : shown.length === 0 ? (

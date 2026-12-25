@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server'
 import { desc, eq, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { announcements, users } from '@/lib/db/schema'
-import { getStaffUser, isLead } from '@/lib/auth'
+import { getStaffUser } from '@/lib/auth'
+import { can, isOwnerRole } from '@/lib/authz'
 import { fieldLabel, isField } from '@/lib/fields'
 import { sendPush } from '@/lib/push'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 
@@ -14,7 +16,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: 'Staff sign-in required.' }, { status: 403 })
 
   const visible =
-    user.role === 'super_admin'
+    isOwnerRole(user.role)
       ? undefined
       : user.field
         ? or(isNull(announcements.field), eq(announcements.field, user.field))
@@ -41,8 +43,8 @@ export async function GET() {
 // Super admin: everyone or one field. Field admins: their own field only.
 export async function POST(request: Request) {
   const user = await getStaffUser()
-  if (!user || !isLead(user.role)) {
-    return NextResponse.json({ error: 'Only leads and the super admin can post announcements.' }, { status: 403 })
+  if (!user || !can(user.role, 'manage_tickets')) {
+    return NextResponse.json({ error: 'Only admins and the owner can post announcements.' }, { status: 403 })
   }
 
   const body = await request.json().catch(() => null)
@@ -51,7 +53,7 @@ export async function POST(request: Request) {
   if (!title || !text) return NextResponse.json({ error: 'Add a title and a message.' }, { status: 400 })
 
   let field: string | null
-  if (user.role === 'super_admin') {
+  if (isOwnerRole(user.role)) {
     field = isField(body?.field) ? body.field : null
   } else {
     if (!user.field) {
@@ -72,7 +74,7 @@ export async function POST(request: Request) {
       { title: field ? `${fieldLabel(field)}: ${title}` : title, body: text.slice(0, 180), url: '/dashboard', tag: `announcement-${created.id}` }
     )
   } catch (error) {
-    console.error('Announcement push failed:', error)
+    logError('Announcement push failed:')
   }
 
   return NextResponse.json({ announcement: { ...created, author: user.name }, sent }, { status: 201 })
@@ -81,7 +83,7 @@ export async function POST(request: Request) {
 // Super admin: edit any announcement
 export async function PATCH(request: Request) {
   const user = await getStaffUser()
-  if (!user || user.role !== 'super_admin') return NextResponse.json({ error: 'Only the super admin can edit announcements.' }, { status: 403 })
+  if (!user || !isOwnerRole(user.role)) return NextResponse.json({ error: 'Only the super admin can edit announcements.' }, { status: 403 })
   const body = await request.json().catch(() => null)
   const id = Number(body?.id)
   const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 120) : ''

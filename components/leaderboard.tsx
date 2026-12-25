@@ -1,7 +1,8 @@
 'use client'
+import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { useEffect, useState } from 'react'
-import { Trophy, ArrowUpCircle } from 'lucide-react'
+import { Trophy, ArrowUpCircle, Medal } from 'lucide-react'
 import { fieldLabel } from '@/lib/fields'
 
 type Entry = {
@@ -70,7 +71,7 @@ export function Leaderboard({ compact = false }: { compact?: boolean }) {
     <div className={`${glass} rounded-3xl p-5 sm:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-bold"><Trophy className="size-4 text-amber-300" /> Agent leaderboard</h2>
+          <AnimatedHeading as="h2" className="flex items-center gap-2 font-bold"><Trophy className="size-4 text-amber-300" /> Agent leaderboard</AnimatedHeading>
           <p className="mt-1 text-xs text-slate-500">Ranked by paid jobs, then commission, then referrals. The top 3 can be promoted to admin.</p>
         </div>
         <div className="flex rounded-xl bg-white/5 p-1 text-xs">
@@ -103,12 +104,19 @@ export function Leaderboard({ compact = false }: { compact?: boolean }) {
                   e.isMe ? 'border-cyan-400/40 bg-cyan-400/10' : top3 ? 'border-amber-300/20 bg-amber-300/[0.06]' : 'border-white/10 bg-white/5'
                 }`}
               >
-                <span className={`w-8 text-center text-lg font-bold ${top3 ? MEDALS[e.rank - 1] : 'text-slate-500'}`}>
-                  {top3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : e.rank}
+                <span className={`flex w-8 justify-center text-lg font-bold ${top3 ? MEDALS[e.rank - 1] : 'text-slate-500'}`}>
+                  {top3 ? (
+                    <>
+                      <span className="sr-only">{['Gold', 'Silver', 'Bronze'][e.rank - 1]} medal</span>
+                      <Medal className={`size-[22px] ${MEDALS[e.rank - 1]}`} aria-hidden />
+                    </>
+                  ) : (
+                    e.rank
+                  )}
                 </span>
                 {e.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={e.avatar} alt="" className="size-9 rounded-full object-cover" />
+                  <img src={e.avatar} alt="" className="size-9 rounded-full object-cover" loading="lazy" />
                 ) : (
                   <div className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 text-xs font-bold">
                     {e.name.charAt(0).toUpperCase()}

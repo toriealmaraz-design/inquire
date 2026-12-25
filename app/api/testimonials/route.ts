@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server'
-import { desc, eq } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { testimonials } from '@/lib/db/schema'
-import { getStaffUser, isAdmin } from '@/lib/auth'
+import { testimonials, users } from '@/lib/db/schema'
+import { notifyUsers } from '@/lib/notify'
+import { getStaffUser } from '@/lib/auth'
+import { can } from '@/lib/authz'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -16,7 +19,7 @@ export async function GET(request: Request) {
   const wantAll = new URL(request.url).searchParams.get('all') === '1'
   if (wantAll) {
     const user = await getStaffUser()
-    if (!user || !isAdmin(user.role)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+    if (!user || !can(user.role, 'manage_tickets')) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
     const rows = await db.select().from(testimonials).orderBy(desc(testimonials.createdAt)).limit(300)
     return NextResponse.json(rows)
   }
@@ -26,7 +29,7 @@ export async function GET(request: Request) {
     .where(eq(testimonials.status, 'approved'))
     .orderBy(desc(testimonials.createdAt))
     .limit(60)
-  return NextResponse.json(rows)
+  return NextResponse.json(rows, { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } })
 }
 
 // Public: submit feedback. Stored as 'pending' until an admin approves it.
@@ -41,9 +44,23 @@ export async function POST(request: Request) {
   }
   try {
     await db.insert(testimonials).values({ name, role: role || null, rating, body: text, status: 'pending' })
+    try {
+      const staff = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(inArray(users.role, ['super_admin', 'admin', 'academic_lead', 'it_graphics_lead']))
+      await notifyUsers(staff.map((u) => u.id), {
+        title: 'New feedback to review',
+        body: text.slice(0, 120),
+        url: '/dashboard?tab=Inboxes',
+        tag: 'feedback',
+      })
+    } catch (error) {
+      logError('Feedback notification failed:')
+    }
     return NextResponse.json({ ok: true }, { status: 201 })
   } catch (error) {
-    console.error('Testimonial insert failed:', error)
+    logError('Testimonial insert failed:')
     return NextResponse.json({ error: 'Could not save your feedback. Please try again.' }, { status: 500 })
   }
 }
@@ -51,7 +68,7 @@ export async function POST(request: Request) {
 // Admin: moderate. { id, action: 'approve' | 'hide' | 'delete' }
 export async function PATCH(request: Request) {
   const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+  if (!user || !can(user.role, 'manage_tickets')) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
   const body = await request.json().catch(() => null)
   const id = Number(body?.id)
   const action = clean(body?.action, 20)
@@ -67,7 +84,7 @@ export async function PATCH(request: Request) {
     if (!updated) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
     return NextResponse.json(updated)
   } catch (error) {
-    console.error('Testimonial update failed:', error)
+    logError('Testimonial update failed:')
     return NextResponse.json({ error: 'Could not update.' }, { status: 500 })
   }
 }

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { getStaffUser, isAdmin } from '@/lib/auth'
+import { guard } from '@/lib/authz-server'
+import { logError } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -11,8 +12,8 @@ const many = async <T,>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows
 
 // Admin overview analytics. All money in GHS.
 export async function GET() {
-  const user = await getStaffUser()
-  if (!user || !isAdmin(user.role)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+  const allowed = await guard('view_reports')
+  if (!allowed.ok) return allowed.response
 
   try {
     const [totals, money, timing, daily, byField, urgency, chats, response, staff, topAgents, misses] = await Promise.all([
@@ -26,9 +27,9 @@ export async function GET() {
           count(*) filter (where referred_by is not null)::int as referred
         from submissions`),
       one<Record<string, string>>(sql`
-        select coalesce(sum(price_ghs) filter (where paid_at is not null), 0) as revenue,
-          coalesce(sum(price_ghs) filter (where paid_at >= date_trunc('month', now())), 0) as revenue_month,
-          coalesce(sum(price_ghs) filter (where paid_at >= date_trunc('month', now()) - interval '1 month' and paid_at < date_trunc('month', now())), 0) as revenue_prev_month,
+        select greatest(coalesce(sum(price_ghs) filter (where paid_at is not null), 0) - coalesce(sum(refund_amount_ghs) filter (where paid_at is not null and refund_status in ('refunded', 'disputed')), 0), 0) as revenue,
+          greatest(coalesce(sum(price_ghs) filter (where paid_at >= date_trunc('month', now())), 0) - coalesce(sum(refund_amount_ghs) filter (where paid_at >= date_trunc('month', now()) and refund_status in ('refunded', 'disputed')), 0), 0) as revenue_month,
+          greatest(coalesce(sum(price_ghs) filter (where paid_at >= date_trunc('month', now()) - interval '1 month' and paid_at < date_trunc('month', now())), 0) - coalesce(sum(refund_amount_ghs) filter (where paid_at >= date_trunc('month', now()) - interval '1 month' and paid_at < date_trunc('month', now()) and refund_status in ('refunded', 'disputed')), 0), 0) as revenue_prev_month,
           coalesce(sum(price_ghs) filter (where assigned_to is not null and paid_at is null), 0) as pipeline,
           coalesce(avg(price_ghs) filter (where price_ghs is not null), 0) as avg_price,
           coalesce(sum(coalesce(commission_ghs,0) + coalesce(referral_commission_ghs,0)) filter (where paid_at is not null), 0) as commissions_earned,
@@ -41,11 +42,11 @@ export async function GET() {
       many<{ day: string; briefs: number; revenue: string }>(sql`
         select to_char(d, 'YYYY-MM-DD') as day,
           (select count(*)::int from submissions s where s.created_at::date = d) as briefs,
-          (select coalesce(sum(price_ghs), 0) from submissions s where s.paid_at::date = d) as revenue
+          (select greatest(coalesce(sum(s.price_ghs), 0) - coalesce(sum(s.refund_amount_ghs) filter (where s.refund_status in ('refunded', 'disputed')), 0), 0) from submissions s where s.paid_at::date = d) as revenue
         from generate_series((now() - interval '29 days')::date, now()::date, interval '1 day') d
         order by d`),
       many<{ field: string; briefs: number; revenue: string }>(sql`
-        select category as field, count(*)::int as briefs, coalesce(sum(price_ghs) filter (where paid_at is not null), 0) as revenue
+        select category as field, count(*)::int as briefs, greatest(coalesce(sum(price_ghs) filter (where paid_at is not null), 0) - coalesce(sum(refund_amount_ghs) filter (where paid_at is not null and refund_status in ('refunded', 'disputed')), 0), 0) as revenue
         from submissions group by category order by briefs desc`),
       many<{ urgency: string; n: number }>(sql`
         select coalesce(nullif(urgency, ''), 'Not set') as urgency, count(*)::int as n from submissions group by 1 order by n desc`),
@@ -76,7 +77,7 @@ export async function GET() {
           coalesce(sum(s.commission_ghs) filter (where s.paid_at is not null), 0) as earned
         from users u join submissions s on s.assigned_to = u.id
         group by u.id order by paid desc, earned desc limit 5`),
-      many<{ question: string; hits: number }>(sql`select question, hits from chatbot_misses order by hits desc, last_at desc limit 5`),
+      many<{ question: string; hits: number }>(sql`select question, hits from chatbot_misses where coalesce(status, 'pending') = 'pending' order by hits desc, last_at desc limit 5`),
     ])
 
     const n = (v: unknown) => Number(v || 0)
@@ -93,7 +94,7 @@ export async function GET() {
       misses,
     })
   } catch (error) {
-    console.error('Analytics failed:', error)
+    logError('Analytics failed:')
     return NextResponse.json({ error: 'Could not load analytics.' }, { status: 500 })
   }
 }

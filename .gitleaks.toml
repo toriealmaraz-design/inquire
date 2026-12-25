@@ -1,0 +1,10 @@
+# gitleaks configuration — extends the default rules and only allowlists the
+# deliberately fake fixtures used by the payment-signature unit test.
+# Never add a real secret here.
+[extend]
+useDefault = true
+
+[allowlist]
+description = 'Non-secret test fixtures'
+paths = ['''scripts/check-payments\.mjs''']
+regexes = ['''sk_test_abc''', '''whsec_test_1''']

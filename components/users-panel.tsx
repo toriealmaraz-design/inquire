@@ -1,9 +1,11 @@
 'use client'
+import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { Fragment, useState } from 'react'
 import { Check, Trash2, UserCheck, UserX } from 'lucide-react'
 import { FIELDS, fieldLabel } from '@/lib/fields'
 import { ProfileCard } from '@/components/profile-card'
+import { isOwnerRole } from '@/lib/authz'
 
 export type PanelUser = {
   id: number
@@ -90,7 +92,7 @@ export function UsersPanel({ users, loading, activeCount, pendingCount, openProf
     <div className={`${glass} mt-8 rounded-3xl p-4 sm:p-6`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-bold">All Users</h2>
+          <AnimatedHeading as="h2" className="font-bold">All Users</AnimatedHeading>
           <p className="mt-1 text-xs text-slate-500">Approve pending users, set roles and skill areas.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -129,7 +131,7 @@ export function UsersPanel({ users, loading, activeCount, pendingCount, openProf
               <div key={gname}>
                 {groupBy !== 'none' && (
                   <div className="mb-2 flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-cyan-200">{gname}</h3>
+                    <AnimatedHeading as="h3" className="text-sm font-bold text-cyan-200">{gname}</AnimatedHeading>
                     <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-slate-400">{list.length}</span>
                     <span className="h-px flex-1 bg-white/10" />
                   </div>
@@ -143,14 +145,14 @@ export function UsersPanel({ users, loading, activeCount, pendingCount, openProf
                           <div className="flex min-w-0 flex-1 items-center gap-3">
                             {u.avatar ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={u.avatar} alt="" className="size-9 shrink-0 rounded-full" />
+                              <img src={u.avatar} alt="" className="size-9 shrink-0 rounded-full" loading="lazy" />
                             ) : (
                               <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-600 text-xs">{u.name[0]}</div>
                             )}
                             <div className="min-w-0">
-                              <span className="block truncate font-medium">{u.name}</span>
-                              <span className="block truncate text-[11px] text-slate-400">{u.email}</span>
-                              {u.status === 'active' && u.role !== 'super_admin' && (
+                              <span className="block truncate font-medium" title={u.name}>{u.name}</span>
+                              <span className="block truncate text-[11px] text-slate-400" title={u.email}>{u.email}</span>
+                              {u.status === 'active' && !isOwnerRole(u.role) && (
                                 u.onboardedAt ? (
                                   <button onClick={() => setOpenProfile(openProfile === u.id ? null : u.id)} className="text-[11px] text-cyan-300 hover:underline">
                                     {openProfile === u.id ? 'Hide skills profile' : 'View skills profile'}
@@ -185,13 +187,13 @@ export function UsersPanel({ users, loading, activeCount, pendingCount, openProf
                                 <button onClick={() => onConfirmStatus(u, 'rejected', `Reject ${u.name}'s request?`)} className="flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/30"><UserX className="size-3" /> Reject</button>
                               </>
                             )}
-                            {u.status === 'active' && u.role !== 'super_admin' && (
+                            {u.status === 'active' && !isOwnerRole(u.role) && (
                               <button onClick={() => onConfirmStatus(u, 'disabled', `Remove ${u.name} from the team? They lose access immediately.`)} className="flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/30"><UserX className="size-3" /> Remove</button>
                             )}
                             {(u.status === 'disabled' || u.status === 'rejected') && (
                               <button onClick={() => onUpdate(u.id, { status: 'active' })} className="flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300 hover:bg-emerald-500/30"><Check className="size-3" /> Enable</button>
                             )}
-                            {u.role !== 'super_admin' && (
+                            {!isOwnerRole(u.role) && (
                               <button onClick={() => onDelete(u)} title="Delete permanently" className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-rose-500/10 hover:text-rose-300"><Trash2 className="size-3" /> Delete</button>
                             )}
                           </div>

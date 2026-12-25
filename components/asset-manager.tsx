@@ -1,10 +1,13 @@
 'use client'
+import { AnimatedHeading } from '@/components/visual/animated-heading'
+import { formatMegabytes } from '@/lib/file-sniff'
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { uploadStorageFile } from '@/lib/client-upload'
 import { ImagePlus, Loader2, Check, AlertCircle } from 'lucide-react'
 
-const MAX_ASSET_BYTES = 15 * 1024 * 1024
+const MAX_ASSET_BYTES = 25 * 1024 * 1024
 
 export function AssetManager() {
   const [busy, setBusy] = useState<'logo' | 'favicon' | null>(null)
@@ -15,16 +18,12 @@ export function AssetManager() {
     if (!file) return
     setError('')
     setMessage('')
-    if (file.size > MAX_ASSET_BYTES) return setError('This file is over 15 MB.')
+    if (file.size > MAX_ASSET_BYTES) return setError(`This file is ${formatMegabytes(file.size)}. The limit is ${formatMegabytes(MAX_ASSET_BYTES)}.` )
     if (!file.type.startsWith('image/')) return setError('Please choose an image file.')
 
     setBusy(kind)
     try {
-      const supabase = createClient()
-      const path = `branding/${kind}-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`
-      const { error: uploadError } = await supabase.storage.from('site-assets').upload(path, file, { contentType: file.type, upsert: true })
-      if (uploadError) throw uploadError
-      const url = supabase.storage.from('site-assets').getPublicUrl(path).data.publicUrl
+      const url = await uploadStorageFile(createClient(), file, 'site-assets', `${kind}-${file.name}`)
       const response = await fetch('/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -41,8 +40,8 @@ export function AssetManager() {
 
   return (
     <div className="mt-8 border-t border-white/10 pt-6">
-      <h3 className="font-semibold">Brand assets</h3>
-      <p className="mt-1 text-xs text-slate-500">Upload a logo or favicon. Image files up to 15 MB are supported.</p>
+      <AnimatedHeading as="h3" className="font-semibold">Brand assets</AnimatedHeading>
+      <p className="mt-1 text-xs text-slate-500">Upload a logo or favicon. Image files up to 25 MB are supported.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {(['logo', 'favicon'] as const).map((kind) => (
           <label key={kind} className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-white hover:border-cyan-400/40">

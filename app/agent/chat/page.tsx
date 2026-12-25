@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
-import { needsOnboarding, getPageUser, isAdmin } from '@/lib/auth'
+import { needsOnboarding, getPageUser } from '@/lib/auth'
+import { isStaffRole } from '@/lib/authz'
 import { AgentChatClient } from './client'
 
 // Signed-in pages read cookies; never prerender them.
@@ -20,7 +21,7 @@ export default async function AgentChatPage() {
   }
 
   // Only admins chat with clients; agents work from their portal
-  if (!isAdmin(role)) {
+  if (!isStaffRole(role)) {
     redirect('/agent/dashboard')
   }
 

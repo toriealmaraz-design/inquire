@@ -1,96 +1,109 @@
 'use client'
+import { AnimatedHeading } from '@/components/visual/animated-heading'
 
-import { useEffect, useMemo, useState } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { Check, Clock3, FileText, Plus } from 'lucide-react'
+import { academicLevels, deadlineFor, deadlineOptions, defaultQuote, quoteCategories, quoteFor, type QuoteSelection } from '@/components/intake/pricing'
+import { usePricingConfig } from '@/components/intake/use-pricing-config'
+import { ScopeBoundary } from '@/components/intake/scope-boundary'
+import { completionWindow, QA_BUFFER_LABEL } from '@/components/intake/trust-terms'
 
-type Track = 'academic' | 'media' | 'systems'
-type CategoryId = 'proofreading' | 'code-debugging' | 'data-analysis' | 'slide-design' | 'study-guides'
+export type { QuoteSelection } from '@/components/intake/pricing'
 
-export type QuoteSelection = {
-  category: string
-  track: Track
-  academicLevel: string
-  volume: number
-  unit: string
+/** Kept controlled by the intake provider so quick-scope presets and deep links update it instantly. */
+export function QuoteEstimator({
+  urgency,
+  setUrgency,
+  onChange,
+  initial,
+  deliverables = [],
+}: {
   urgency: string
-  citationAudit: boolean
-  low: number
-  high: number
-}
-
-const categories: { id: CategoryId; title: string; track: Track; unit: string; lowRate: number; highRate: number }[] = [
-  { id: 'proofreading', title: 'Proofreading', track: 'academic', unit: 'pages', lowRate: 8, highRate: 14 },
-  { id: 'code-debugging', title: 'Code review', track: 'systems', unit: 'hours', lowRate: 35, highRate: 55 },
-  { id: 'data-analysis', title: 'Data analysis', track: 'systems', unit: 'hours', lowRate: 30, highRate: 48 },
-  { id: 'slide-design', title: 'Slide design', track: 'media', unit: 'slides', lowRate: 12, highRate: 20 },
-  { id: 'study-guides', title: 'Study guide', track: 'academic', unit: 'modules', lowRate: 18, highRate: 30 },
-]
-
-const levels: Record<string, number> = { Diploma: 0.9, Undergraduate: 1, Masters: 1.2, Doctoral: 1.4 }
-const control = 'mt-2 min-h-12 w-full rounded-xl border border-white/15 bg-[#0a1924] px-3 text-base text-white outline-none focus:border-cyan-300/60'
-
-export function QuoteEstimator({ urgency, setUrgency, onChange, initialTrack }: { urgency: string; setUrgency: (value: string) => void; onChange: (selection: QuoteSelection) => void; initialTrack?: Track }) {
-  const [categoryId, setCategoryId] = useState<CategoryId>(() => categories.find((item) => item.track === initialTrack)?.id ?? 'proofreading')
-  const [academicLevel, setAcademicLevel] = useState('Undergraduate')
-  const [volume, setVolume] = useState(6)
-  const [citationAudit, setCitationAudit] = useState(false)
+  setUrgency: (value: string) => void
+  onChange: (selection: QuoteSelection) => void
+  initial?: QuoteSelection
+  deliverables?: string[]
+}) {
+  const pricingConfig = usePricingConfig()
+  const categories = pricingConfig?.categories?.length ? pricingConfig.categories : quoteCategories
+  const selection = quoteFor({ ...defaultQuote, ...initial, urgency, pricingConfig })
+  const categoryId = categories.find((item) => item.title === selection.category)?.id ?? categories[0].id
   const selected = categories.find((item) => item.id === categoryId) ?? categories[0]
-  const selection = useMemo(() => {
-    const level = levels[academicLevel] ?? 1
-    const multiplier = urgency === '24-Hour Priority' ? 1.25 : urgency === '48-Hour' ? 1.1 : 1
-    const audit = citationAudit ? 15 : 0
-    return {
-      category: selected.title, track: selected.track, academicLevel, volume, unit: selected.unit, urgency, citationAudit,
-      low: Math.round(selected.lowRate * volume * level * multiplier + audit),
-      high: Math.round(selected.highRate * volume * level * multiplier + audit),
-    }
-  }, [academicLevel, citationAudit, selected, urgency, volume])
-
-  useEffect(() => onChange(selection), [onChange, selection])
+  const patch = (changes: Partial<QuoteSelection>) => onChange(quoteFor({ ...selection, ...changes, pricingConfig }))
+  const window = completionWindow(selection.urgency)
+  const scopeItems = [
+    selection.category,
+    `${selection.volume} ${selection.unit}`,
+    `${selection.academicLevel} level`,
+    ...(selection.citationAudit ? ['Detailed citation and formatting audit'] : []),
+    ...deliverables,
+  ]
 
   return (
-    <section aria-labelledby="quote-estimator-title" className="rounded-2xl border border-white/15 bg-white/[.04] p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-4">
-        <h3 id="quote-estimator-title" className="text-lg font-bold text-white">Price estimate</h3>
-        <span className="text-base font-semibold text-slate-300">GHS</span>
+    <section aria-labelledby="quote-estimator-title" className="mt-7 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#0A0F1C]/70 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[.16em] text-[#00F0FF]">Guided estimate</p>
+          <AnimatedHeading as="h3" id="quote-estimator-title" className="mt-1 text-base font-bold text-[#F8FAFC]">Shape your consultation</AnimatedHeading>
+        </div>
+        <span className="flex items-center gap-1.5 rounded-full border border-[rgba(0,240,255,0.14)] bg-[#060B14]/70 px-2.5 py-1 text-[11px] font-semibold text-[#94A3B8]"><Clock3 className="size-3.5" /> Ghana cedis</span>
       </div>
-      <label htmlFor="consultation-category" className="mt-5 block text-base font-semibold text-slate-200">Service</label>
-      <select id="consultation-category" value={categoryId} onChange={(event) => setCategoryId(event.target.value as CategoryId)} className={control}>
+
+      <label htmlFor="consultation-category" className="mt-5 block text-xs font-semibold text-[#94A3B8]">Consultation category</label>
+      <select id="consultation-category" value={categoryId} onChange={(event) => {
+        const next = categories.find((item) => item.id === event.target.value)
+        if (next) patch({ category: next.title })
+      }} className="mt-2 h-11 w-full rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/70 px-3 text-sm text-[#F8FAFC] outline-none focus:border-[#00F0FF]/60">
         {categories.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
       </select>
+
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="academic-level" className="block text-base font-semibold text-slate-200">Level</label>
-          <select id="academic-level" value={academicLevel} onChange={(event) => setAcademicLevel(event.target.value)} className={control}>{Object.keys(levels).map((level) => <option key={level}>{level}</option>)}</select>
+          <label htmlFor="academic-level" className="block text-xs font-semibold text-[#94A3B8]">Academic level</label>
+          <select id="academic-level" value={selection.academicLevel} onChange={(event) => patch({ academicLevel: event.target.value })} className="mt-2 h-11 w-full rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/70 px-3 text-sm text-[#F8FAFC] outline-none focus:border-[#00F0FF]/60">
+            {academicLevels.map((level) => <option key={level}>{level}</option>)}
+          </select>
         </div>
         <div>
-          <div className="flex items-center justify-between gap-3"><label htmlFor="quote-volume" className="text-base font-semibold text-slate-200">Size</label><span className="text-base text-cyan-100">{volume} {selected.unit}</span></div>
-          <input id="quote-volume" aria-label={`Size in ${selected.unit}`} type="range" min="1" max="20" value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="mt-5 h-3 w-full accent-cyan-300" />
+          <div className="flex items-center justify-between"><label htmlFor="quote-volume" className="text-xs font-semibold text-[#94A3B8]">Volume</label><span className="text-xs font-bold text-[#00F0FF]">{selection.volume} {selection.unit}</span></div>
+          <input id="quote-volume" aria-label={`Volume in ${selected.unit}`} type="range" min="1" max="20" value={selection.volume} onChange={(event) => patch({ volume: Number(event.target.value) })} className="mt-4 h-2 w-full accent-[#00F0FF]" />
         </div>
       </div>
+
       <fieldset className="mt-5">
-        <legend className="text-base font-semibold text-slate-200">Deadline</legend>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {[
-            ['Standard', '3–5 days'],
-            ['48-Hour', '+10%'],
-            ['24-Hour Priority', '+25%'],
-          ].map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={urgency === value} onClick={() => setUrgency(value)} className={`min-h-12 rounded-xl border px-2 py-2 text-center text-base font-semibold transition ${urgency === value ? 'border-cyan-300/60 bg-cyan-300/10 text-cyan-100' : 'border-white/10 bg-white/[.03] text-slate-300 hover:border-white/20'}`}>
-              <span className="block">{label}</span>
-              {value !== 'Standard' && <span className="mt-0.5 block text-base font-normal text-slate-400">{value === '48-Hour' ? '48 hours' : '24 hours'}</span>}
+        <legend className="text-xs font-semibold text-[#94A3B8]">Deadline and turnaround</legend>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {deadlineOptions.map((option) => (
+            <button key={option.value} type="button" aria-pressed={urgency === option.value} onClick={() => { setUrgency(option.value); patch({ urgency: option.value }) }} className={`rounded-xl border px-2 py-2.5 text-center transition ${urgency === option.value ? 'border-[#00F0FF]/60 bg-[#00F0FF]/10 text-[#F8FAFC]' : 'border-[rgba(0,240,255,0.14)] bg-white/[.03] text-[#94A3B8] hover:border-[#00F0FF]/40'}`}>
+              <span className="block text-[11px] font-bold leading-4">{option.short}</span>
+              <span className="mt-0.5 block text-[10px] leading-4">{option.detail}</span>
             </button>
           ))}
         </div>
+        {deadlineFor(urgency).badge && (
+          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#00F0FF]">
+            <span className="rounded-full border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 px-2 py-0.5 font-bold">{deadlineFor(urgency).badge}</span>
+            <span className="text-[#94A3B8]">applied to the range below</span>
+          </p>
+        )}
       </fieldset>
-      <label className="mt-4 flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[.03] px-3 py-2 text-base text-slate-200">
-        <input type="checkbox" checked={citationAudit} onChange={(event) => setCitationAudit(event.target.checked)} className="size-5 accent-cyan-300" />
-        <span className="flex-1">Citation check</span><span className="flex items-center gap-1 font-semibold text-cyan-100"><Plus className="size-4" />GHS 15</span>
+
+      <label className="mt-4 flex cursor-pointer items-center gap-2.5 rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 px-3 py-3 text-xs text-[#94A3B8]">
+        <input type="checkbox" checked={selection.citationAudit} onChange={(event) => patch({ citationAudit: event.target.checked })} className="size-4 accent-[#00F0FF]" />
+        <span className="flex-1">Detailed citation and formatting audit</span>
+        <span className="flex items-center gap-1 font-semibold text-[#00F0FF]"><Plus className="size-3" /> GHS 15</span>
       </label>
-      <div aria-live="polite" className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-white/10 pt-4">
-        <div><p className="text-base text-slate-300">Estimated range</p><p className="mt-1 text-2xl font-bold text-white">GHS {selection.low}–{selection.high}</p></div>
-        <span className="inline-flex items-center gap-2 text-base text-cyan-100"><Check className="size-4" />Estimate only</span>
+
+      <div aria-live="polite" className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-[rgba(0,240,255,0.14)] pt-4">
+        <div><p className="text-[11px] text-[#94A3B8]">Estimated range</p><p className="mt-1 text-2xl font-bold tracking-tight text-[#F8FAFC]">GHS {selection.low}–{selection.high}</p></div>
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#F8FAFC]"><Check className="size-3.5 text-[#00F0FF]" /> No payment required yet</span>
       </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(0,240,255,0.14)] bg-[#060B14]/70 px-3 py-1.5 font-semibold text-[#F8FAFC]"><Clock3 className="size-3.5 text-[#00F0FF]" /> Estimated completion window: {window}</span>
+        <span className="rounded-full border border-[rgba(0,240,255,0.14)] bg-[#060B14]/70 px-3 py-1.5 text-[#94A3B8]">{QA_BUFFER_LABEL}</span>
+      </div>
+      <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-[#94A3B8]"><FileText className="mt-0.5 size-3.5 shrink-0 text-[#00F0FF]" />For consulting, editing, walkthroughs, and guidance—not completed academic submissions. A specialist confirms the final scope and quote before any payment; no instant turnaround is promised.</p>
+
+      <ScopeBoundary items={scopeItems} />
     </section>
   )
 }

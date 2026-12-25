@@ -1,31 +1,35 @@
 import webpush from 'web-push'
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { notifications, pushSubscriptions, settings, users } from '@/lib/db/schema'
+import { notifications, pushSubscriptions, users } from '@/lib/db/schema'
+import { logError } from '@/lib/log'
 
-export type PushPayload = { title: string; body: string; url?: string; tag?: string }
+export type PushPayload = { title: string; body: string; url?: string; tag?: string; conversationId?: number; entityType?: string; readAt?: Date }
 
 type Target = { userIds?: number[]; field?: string | null }
 
 let configured = false
 
+/** VAPID keys come only from env; nothing is read from the database. */
+function vapidKeys() {
+  return {
+    publicKey: (process.env.VAPID_PUBLIC_KEY || '').trim(),
+    privateKey: (process.env.VAPID_PRIVATE_KEY || '').trim(),
+  }
+}
+
 async function configure() {
   if (configured) return true
-  const [row] = await db
-    .select({ pub: settings.vapidPublicKey, priv: settings.vapidPrivateKey })
-    .from(settings)
-    .where(eq(settings.id, 1))
-    .limit(1)
-  if (!row?.pub || !row?.priv) return false
+  const { publicKey, privateKey } = vapidKeys()
+  if (!publicKey || !privateKey) return false
   const contact = process.env.SUPER_ADMIN_EMAIL ? `mailto:${process.env.SUPER_ADMIN_EMAIL}` : 'mailto:admin@example.com'
-  webpush.setVapidDetails(contact, row.pub, row.priv)
+  webpush.setVapidDetails(contact, publicKey, privateKey)
   configured = true
   return true
 }
 
 export async function getVapidPublicKey() {
-  const [row] = await db.select({ pub: settings.vapidPublicKey }).from(settings).where(eq(settings.id, 1)).limit(1)
-  return row?.pub ?? null
+  return vapidKeys().publicKey || null
 }
 
 /**
@@ -50,11 +54,11 @@ export async function sendPush(target: Target, payload: PushPayload) {
         await db.delete(notifications).where(and(inArray(notifications.userId, recipients), eq(notifications.tag, payload.tag), eq(notifications.read, false)))
       }
       await db.insert(notifications).values(
-        recipients.map((userId) => ({ userId, title: payload.title.slice(0, 160), body: payload.body?.slice(0, 500), url: payload.url || null, tag: payload.tag || null }))
+        recipients.map((userId) => ({ userId, conversationId: payload.conversationId, entityType: payload.entityType || 'chat', readAt: payload.readAt, title: payload.title.slice(0, 160), body: payload.body?.slice(0, 500), url: payload.url || null, tag: payload.tag || null }))
       )
     }
   } catch (error) {
-    console.error('Saving notifications failed:', error)
+    logError('Saving notifications failed:')
   }
 
   // 2) Push to their devices
@@ -89,7 +93,7 @@ export async function sendPush(target: Target, payload: PushPayload) {
     else {
       const err = r.reason as { statusCode?: number; body?: string; message?: string }
       if (err?.statusCode === 404 || err?.statusCode === 410) dead.push(subs[i].id)
-      else console.error('Push send failed:', err?.statusCode ?? 'network', new URL(subs[i].endpoint).host, (err?.body || err?.message || String(r.reason)).slice(0, 200))
+      else logError('Push send failed:')
     }
   })
   if (dead.length) await db.delete(pushSubscriptions).where(inArray(pushSubscriptions.id, dead))

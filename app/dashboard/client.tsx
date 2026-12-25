@@ -1,10 +1,13 @@
 'use client'
+import { AnimatedHeading } from '@/components/visual/animated-heading'
+import { DashboardShell } from '@/components/dashboard/shell'
+import { StatCard } from '@/components/dashboard/stat-card'
+import { ChevronLeft } from 'lucide-react'
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { PushPrompt } from '@/components/push-prompt'
-import { NotificationBell } from '@/components/notification-bell'
 import { SupportPresence } from '@/components/support-presence'
 import { Announcements } from '@/components/announcements'
 import { Leaderboard } from '@/components/leaderboard'
@@ -14,6 +17,41 @@ import { FeedbackManager } from '@/components/feedback-manager'
 import { UsersPanel } from '@/components/users-panel'
 import { RoleWatcher } from '@/components/role-watcher'
 import { AnalyticsBoard } from '@/components/analytics-board'
+import { AgingBadge } from '@/components/admin/aging-badge'
+import { downloadBriefPacket } from '@/components/admin/brief-packet'
+import { DeliverySummary } from '@/components/admin/delivery-summary'
+import { FollowUpNoteButton } from '@/components/admin/follow-up-note'
+import { QaChecklist } from '@/components/admin/qa-checklist'
+import { FlaggedContacts, type Flag } from '@/components/admin/flagged-contacts'
+import { MarginSimulator } from '@/components/admin/margin-simulator'
+import { WeeklySnapshot } from '@/components/admin/weekly-snapshot'
+import { openCommandBar } from '@/components/command-bar'
+import { MomoBatch } from '@/components/admin/momo-batch'
+import { TicketsWorkspace } from '@/components/admin/tickets-workspace'
+import { ClientsPanel } from '@/components/admin/clients-panel'
+import { SpecialistsPanel } from '@/components/admin/specialists-panel'
+import { ReportsPanel } from '@/components/admin/reports-panel'
+import { InsightsPanels } from '@/components/admin/insights-panels'
+import { SpecialistPayoutsPanel } from '@/components/admin/payouts-panel'
+import { RatingsPanel } from '@/components/admin/ratings-panel'
+import { AgentsPanel } from '@/components/admin/agents-panel'
+import { PaymentsPanel } from '@/components/admin/payments-panel'
+import { PeoplePanel } from '@/components/admin/people-panel'
+import { PromotionsPanel } from '@/components/admin/promotions-panel'
+import { RolesPanel } from '@/components/admin/roles-panel'
+import { CopilotPanel } from '@/components/admin/copilot-panel'
+import { OwnerThreadWidget } from '@/components/owner-thread-widget'
+import { MorningDigestCard } from '@/components/admin/morning-digest-card'
+import { ExportsPanel } from '@/components/admin/exports-panel'
+import { InboxesPanel } from '@/components/admin/inboxes-panel'
+import { AuditPanel } from '@/components/admin/audit-panel'
+import { SettingsPanel } from '@/components/admin/settings-panel'
+import { AlertsPanel } from '@/components/admin/alerts-panel'
+import type { DashboardPermissions } from '@/lib/authz'
+import { extractDeadline, formatDeadline } from '@/components/admin/deadline'
+import { urgencyLabel } from '@/components/intake/trust-terms'
+import { contactKey, detectPhone, maskPhone, containsContact } from '@/lib/phone'
+import { isFileLink } from '@/lib/storage-link'
 import { BriefEditor } from '@/components/brief-editor'
 import { ComplaintsInbox } from '@/components/complaints'
 import { ContactSuperAdmin } from '@/components/contact-super-admin'
@@ -21,6 +59,7 @@ import { superDelete } from '@/lib/admin-delete'
 import { briefTitle } from '@/lib/fields'
 import {
   BarChart3,
+  Star,
   Check,
   LogOut,
   MessageCircle,
@@ -39,7 +78,13 @@ import {
   Trophy,
   MessageSquareWarning,
   Percent,
+  AlertTriangle,
+  UserCheck,
+  Inbox,
+  ScrollText,
+  Bot,
 } from 'lucide-react'
+import { logError } from '@/lib/log'
 
 type User = {
   id?: string
@@ -103,6 +148,24 @@ type IntakeRow = {
   priceGhs: string | null
   commissionGhs: string | null
   paidAt: string | null
+  revisionCount?: number | null
+  refundStatus?: string | null
+  refundAmountGhs?: string | null
+  clientSignoffAt?: string | null
+  commissionStatus?: string | null
+  overrideGhs?: string | null
+  assignedAt?: string | null
+  handoffNote?: string | null
+  handoffAt?: string | null
+  qaChecklist?: unknown
+  qaSignedOffAt?: string | null
+  specialistFeeGhs?: string | null
+  quoteNetMarginGhs?: string | null
+  payoutReference?: string | null
+  settlementDate?: string | null
+  staleFlag?: string | null
+  deadline?: string | null
+  dueAt?: string | null
 }
 
 type DbMsg = {
@@ -127,23 +190,29 @@ function fmtSize(bytes: number | null) {
 
 const glass = 'border border-white/15 bg-white/[0.075] shadow-2xl shadow-black/20 backdrop-blur-2xl'
 
-export function DashboardClient({ user }: { user: User }) {
+export function DashboardClient({ user, permissions }: { user: User; permissions: DashboardPermissions }) {
   const [tab, setTab] = useState('Overview')
+  const [copilotOpen, setCopilotOpen] = useState(false)
+  const [openTicketId, setOpenTicketId] = useState<number | null>(null)
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab')
     if (t) setTab(t)
   }, [])
   const [users, setUsers] = useState<DBUser[]>([])
   const [loading, setLoading] = useState(true)
+  const [intakeError, setIntakeError] = useState(false)
+  const [intakeUpdatedAt, setIntakeUpdatedAt] = useState<Date | null>(null)
   const [settingsLoading, setSettingsLoading] = useState(false)
   const [settingsSaved, setSettingsSaved] = useState(false)
   const [conversations, setConversations] = useState<Convo[]>([])
   const [uploads, setUploads] = useState<UploadRow[]>([])
   const [intake, setIntake] = useState<IntakeRow[]>([])
   const [commissionPercent, setCommissionPercent] = useState('')
-  const [handles, setHandles] = useState({ whatsapp: '', telegram: '', instagram: '', snapchat: '', email: '' })
+  const [flagged, setFlagged] = useState<Flag[]>([])
   const [settingsError, setSettingsError] = useState('')
   const [priceDraft, setPriceDraft] = useState<Record<number, string>>({})
+  const [specialistDraft, setSpecialistDraft] = useState<Record<number, string>>({})
+  const [marginDraft, setMarginDraft] = useState<Record<number, string>>({})
   const [payingId, setPayingId] = useState<number | null>(null)
   const [staff, setStaff] = useState<{ id: number; name: string; role: string | null; field: string | null }[]>([])
   const [agentDraft, setAgentDraft] = useState<Record<number, string>>({})
@@ -151,6 +220,7 @@ export function DashboardClient({ user }: { user: User }) {
   const [openProfile, setOpenProfile] = useState<number | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [subFilter, setSubFilter] = useState<'all' | 'open' | 'assigned' | 'paid'>('all')
+  const [deadlineSort, setDeadlineSort] = useState(false)
   const [typeFilter, setTypeFilter] = useState<'all' | 'academic' | 'media' | 'systems'>('all')
   const [payError, setPayError] = useState<Record<number, string>>({})
   const [unread, setUnread] = useState(0)
@@ -199,7 +269,6 @@ export function DashboardClient({ user }: { user: User }) {
 
 
   useEffect(() => {
-    if (tab !== 'Chats' && tab !== 'Submissions') return
     loadChatData()
     // Batch bursts of realtime events into one refetch.
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -219,7 +288,7 @@ export function DashboardClient({ user }: { user: User }) {
       clearTimeout(timer)
       supabase.removeChannel(channel)
     }
-  }, [supabase, loadChatData, tab])
+  }, [supabase, loadChatData])
 
   const handleSignOut = async () => {
     const supabase = createClient()
@@ -228,42 +297,95 @@ export function DashboardClient({ user }: { user: User }) {
     router.refresh()
   }
 
-  const isSuperAdmin = user.role === 'super_admin'
-  const isLeadUser = ['academic_lead', 'it_graphics_lead', 'field_specialist'].includes(user.role || '')
-  const isSubAdmin = isLeadUser || user.role === 'admin'
-  
-  // Navigation based on role
-  const nav = isSuperAdmin
-    ? ['Overview', 'User Management', 'Submissions', 'Chats', 'Complaints', 'Feedback', 'Leaderboard', 'Announcements', 'Settings']
-    : isSubAdmin
-    ? ['Overview', 'Submissions', 'Chats', 'Complaints', 'Feedback', 'Leaderboard', 'Announcements']
-    : ['Overview', 'Chats']
+  const principal = permissions.principal
+  const capabilities = permissions.capabilities
+  const hasCap = (capability: (typeof capabilities)[number]) => capabilities.includes(capability)
+  const isSuperAdmin = principal === 'owner'
+  const isSubAdmin = principal === 'admin'
+  const isSpecialist = principal === 'specialist'
+
+  // Navigation is capability-driven: specialists only ever see their own tickets.
+  const nav = isSpecialist
+    ? ['Overview', 'My tickets']
+    : [
+        'Overview',
+        'Tickets',
+        'Clients',
+        'Specialists',
+        'Reports',
+        'Exports',
+        'Inboxes',
+        'Audit log',
+        'People',
+        ...(isSuperAdmin ? ['User Management'] : []),
+        'Submissions',
+        'Chats',
+        'Complaints',
+        'Feedback',
+        'Leaderboard',
+        'Announcements',
+        ...(isSuperAdmin ? ['Settings'] : []),
+        'Pricing & alerts',
+        'Agents',
+      ]
+
+  const navKey = nav.join('|')
 
   useEffect(() => {
-    if (tab === 'Overview') {
-      setLoading(false)
-      return
+    const onOpen = () => setCopilotOpen(true)
+    window.addEventListener('nexus:copilot', onOpen)
+    return () => window.removeEventListener('nexus:copilot', onOpen)
+  }, [])
+
+  useEffect(() => {
+    const onTicket = (e: Event) => {
+      const id = (e as CustomEvent<{ id?: number | null }>).detail?.id
+      setOpenTicketId(typeof id === 'number' ? id : null)
     }
+    window.addEventListener('nexus:ticket-open', onTicket)
+    return () => window.removeEventListener('nexus:ticket-open', onTicket)
+  }, [])
+
+  // Keyboard shortcuts: single letters jump between sections (when not typing), ? opens the palette.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      if (event.key === '?') { openCommandBar(); return }
+      const map: Record<string, string> = { o: 'Overview', t: 'Tickets', c: 'Clients', r: 'Reports', e: 'Exports', i: 'Inboxes', a: 'Audit log' }
+      const label = map[event.key.toLowerCase()]
+      if (label && navKey.split('|').includes(label)) setTab(label)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navKey])
+
+  useEffect(() => {
     const fetchData = async () => {
       try {
         // Load everything in parallel instead of one request after another
-        const [usersData, settingsData, intakeData] = await Promise.all([
+        const [usersData, settingsData, intakeData, flaggedData] = await Promise.all([
           isSuperAdmin ? fetch('/api/admin/users').then((r) => r.json()).catch(() => []) : Promise.resolve([]),
           isSuperAdmin ? fetch('/api/settings?scope=admin').then((r) => r.json()).catch(() => ({})) : Promise.resolve({}),
-          fetch('/api/submissions').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+          fetch('/api/submissions').then((r) => { if (!r.ok) throw new Error('Briefs request failed'); return r.json() }).catch(() => { setIntakeError(true); return [] }),
+          isSuperAdmin ? fetch('/api/admin/flagged').then((r) => (r.ok ? r.json() : { flags: [] })).catch(() => ({ flags: [] })) : Promise.resolve({ flags: [] }),
         ])
         setUsers(Array.isArray(usersData) ? usersData : [])
+        setIntakeError(false)
         setIntake(Array.isArray(intakeData) ? intakeData : [])
+        setFlagged(Array.isArray(flaggedData?.flags) ? flaggedData.flags : [])
         if (settingsData.commissionPercent !== undefined) setCommissionPercent(String(settingsData.commissionPercent))
-        if (isSuperAdmin) setHandles({ whatsapp: settingsData.whatsapp || '', telegram: settingsData.telegram || '', instagram: settingsData.instagram || '', snapchat: settingsData.snapchat || '', email: settingsData.email || '' })
       } catch (error) {
-        console.error('Error fetching data:', error)
+        logError('Error fetching data:')
+        setIntakeError(true)
       } finally {
         setLoading(false)
+        setIntakeUpdatedAt(new Date())
       }
     }
     fetchData()
-  }, [isSuperAdmin, tab])
+  }, [isSuperAdmin])
 
   const updateUser = async (id: number, updates: Partial<DBUser>) => {
     const res = await fetch('/api/admin/users', {
@@ -278,9 +400,8 @@ export function DashboardClient({ user }: { user: User }) {
   }
 
   useEffect(() => {
-    if (tab !== 'Submissions') return
     fetch('/api/staff').then((r) => (r.ok ? r.json() : [])).then((rows) => setStaff(Array.isArray(rows) ? rows : [])).catch(() => {})
-  }, [tab])
+  }, [])
 
   const updateBrief = async (id: number, payload: Record<string, unknown>) => {
     setPayingId(id)
@@ -309,7 +430,7 @@ export function DashboardClient({ user }: { user: User }) {
       const res = await fetch('/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...handles, commissionPercent: commissionPercent === '' ? undefined : Number(commissionPercent) }),
+        body: JSON.stringify({ commissionPercent: commissionPercent === '' ? undefined : Number(commissionPercent) }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -319,7 +440,7 @@ export function DashboardClient({ user }: { user: User }) {
       setSettingsSaved(true)
       setTimeout(() => setSettingsSaved(false), 3000)
     } catch (error) {
-      console.error('Error saving settings:', error)
+      logError('Error saving settings:')
     } finally {
       setSettingsLoading(false)
     }
@@ -335,8 +456,9 @@ export function DashboardClient({ user }: { user: User }) {
     const v = (raw || '').trim().toLowerCase()
     if (!v) return ''
     const digits = v.replace(/\D/g, '')
-    return digits.length >= 9 && digits.length >= v.replace(/[\s+()-]/g, '').length - 1 ? `tel:${digits.slice(-9)}` : v.replace(/^@/, '')
+    return digits.length >= 9 && digits.length >= v.replace(/[\s+()-]/g, '').length - 1 ? `ph:${digits.slice(-9)}` : v.replace(/^@/, '')
   }
+  const flaggedKeys = new Set(flagged.map((flag) => contactKey(flag.phoneKey || flag.phone)))
   type ClientFolder = { key: string; name: string; contact: string; briefs: IntakeRow[]; files: UploadRow[]; last: number }
   const folders = (() => {
     const map = new Map<string, ClientFolder>()
@@ -365,177 +487,207 @@ export function DashboardClient({ user }: { user: User }) {
     }
     return [...map.values()].sort((a, b) => b.last - a.last)
   })()
-  const visibleFolders = folders
-    .map((f) => ({
-      ...f,
-      briefs: f.briefs.filter((s) =>
-        (subFilter === 'open' ? !s.assignedTo && !s.paidAt : subFilter === 'assigned' ? !!s.assignedTo && !s.paidAt : subFilter === 'paid' ? !!s.paidAt : true)
-        && (typeFilter === 'all' || s.category === typeFilter)
-      ),
-    }))
-    .filter((f) => (subFilter === 'all' && typeFilter === 'all') || f.briefs.length > 0)
-    .filter((f) => {
-      const q = subSearch.trim().toLowerCase()
-      if (!q) return true
-      return [f.name, f.contact, ...f.briefs.map((s) => `${s.ticketId} ${briefTitle(s)} ${s.serviceType} ${s.briefDetails || ''}`), ...f.files.map((x) => x.file_name)]
-        .join(' ')
-        .toLowerCase()
-        .includes(q)
-    })
+  const visibleFolders = (() => {
+    const list = folders
+      .map((f) => ({
+        ...f,
+        briefs: f.briefs.filter((s) =>
+          (subFilter === 'open' ? !s.assignedTo && !s.paidAt : subFilter === 'assigned' ? !!s.assignedTo && !s.paidAt : subFilter === 'paid' ? !!s.paidAt : true)
+          && (typeFilter === 'all' || s.category === typeFilter)
+        ),
+      }))
+      .filter((f) => (subFilter === 'all' && typeFilter === 'all') || f.briefs.length > 0)
+      .filter((f) => {
+        const q = subSearch.trim().toLowerCase()
+        if (!q) return true
+        return [f.name, f.contact, ...f.briefs.map((s) => `${s.ticketId} ${briefTitle(s)} ${s.serviceType} ${s.briefDetails || ''}`), ...f.files.map((x) => x.file_name)]
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      })
+    if (!deadlineSort) return list
+    // Client-only sort from the shared deadline helper: soonest open job first.
+    // No timer or polling — it recalculates on the next ordinary render.
+    const now = Date.now()
+    const hoursLeft = (s: IntakeRow) => {
+      const ts = extractDeadline(s)
+      return ts === null ? null : (ts - now) / 3_600_000
+    }
+    const nearest = (f: ClientFolder) => {
+      const hours = f.briefs.filter((s) => !s.paidAt).map(hoursLeft).filter((h): h is number => h !== null)
+      return hours.length ? Math.min(...hours) : null
+    }
+    return list
+      .map((f) => ({ ...f, briefs: [...f.briefs].sort((a, b) => (hoursLeft(a) ?? Infinity) - (hoursLeft(b) ?? Infinity)) }))
+      .sort((a, b) => (nearest(a) ?? Infinity) - (nearest(b) ?? Infinity))
+  })()
 
   const pendingCount = users.filter(u => u.status === 'pending').length
   const activeCount = users.filter(u => u.status === 'active').length
+  const openBriefs = intake.filter((s) => !/delivered|complete|paid/i.test(s.status || '')).length
+  const deliveredBriefs = intake.length - openBriefs
+  const unpaidBriefs = intake.filter((s) => !s.paidAt).length
 
-  if (tab === 'Overview') {
-    return <AnalyticsBoard
-      userName={user.name}
-      userRole={user.role}
-      onSignOut={handleSignOut}
-      onNavigate={(destination) => {
-        if (destination === 'User Management' && !isSuperAdmin) {
-          setTab('Leaderboard')
-          return
-        }
-        if (nav.includes(destination)) setTab(destination)
-      }}
-    />
+  const firstName = user.name?.trim().split(/\s+/)[0]
+  const pageSubtitles: Record<string, string> = {
+    Overview: 'A live view of briefs, assignments, payouts, and the health of the delivery desk.',
+    'User Management': 'Approve, promote, and manage staff accounts and campus agents.',
+    Submissions: 'Review incoming briefs, price them, assign specialists, and track delivery.',
+    Chats: 'Reply to client conversations and keep every brief moving.',
+    Complaints: 'Review escalations and resolve client or agent issues.',
+    Feedback: 'Moderate testimonials before they appear on the public site.',
+    Leaderboard: 'See which agents and specialists are driving completed work.',
+    Announcements: 'Publish updates to agents, specialists, and administrators.',
+    Settings: 'Control commission, contact handles, storage, and the chat assistant.',
+    Tickets: 'Search, filter, assign, quote, and record payments on every ticket.',
+    Clients: 'Anonymised client records with logged contact reveals and ticket history.',
+    Specialists: 'Workload, output, and on-time delivery for each specialist.',
+    Reports: 'Weekly revenue, conversion, and turnaround with CSV export.',
+    Exports: 'Server-generated CSV, JSON, and full ZIP archives with no secrets.',
+    Inboxes: 'Unread chats, testimonials, and complaints that need a reply.',
+    'Audit log': 'Who did what, when, and from which IP.',
+    'Pricing & alerts': 'Edit lane rates, deadline multipliers, and notification options.',
+    'Agents': 'AI agents: API key, kill switch, spend cap, runs and approvals.',
+    'People': 'Applications and participation modes: approve, suspend, rates.',
+    'My tickets': 'Tickets assigned to you. Update status and share handoff notes.',
   }
+  const navIcons: Record<string, typeof BarChart3> = {
+    Overview: BarChart3,
+    Tickets: FileText,
+    'My tickets': FileText,
+    Clients: Users,
+    Specialists: UserCheck,
+    Reports: BarChart3,
+    Exports: Download,
+    Inboxes: Inbox,
+    'Audit log': ScrollText,
+    'User Management': Users,
+    Submissions: FileText,
+    Chats: MessageCircle,
+    Settings: Settings2,
+    Announcements: Megaphone,
+    Leaderboard: Trophy,
+    Complaints: MessageSquareWarning,
+    Feedback: Star,
+    'Pricing & alerts': Settings2,
+    'Agents': Bot,
+    'People': Users,
+  }
+  const navItems = nav.map((label) => ({
+    label,
+    icon: navIcons[label] ?? Star,
+    badge: label === 'User Management' ? pendingCount : undefined,
+  }))
 
   return (
-    <main className="min-h-screen bg-[#06121d] text-slate-100">
-      <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
-        <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
-        <div className="absolute right-0 top-0 size-[34rem] rounded-full bg-indigo-500/15 blur-[140px]" />
-      </div>
-
-      <div className="mx-auto flex max-w-7xl gap-6 px-5 py-8 lg:px-8">
-        {/* Sidebar */}
-        <aside className={`${glass} hidden w-60 shrink-0 rounded-3xl p-4 lg:block`}>
-          <div className="mb-8 flex items-center gap-3 px-3">
-            {user.image ? (
-              <img src={user.image} alt="" className="size-10 rounded-full" />
-            ) : (
-              <div className="size-10 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold">
-                {user.name?.[0] || 'U'}
-              </div>
-            )}
-            <div className="min-w-0">
-              <p className="text-sm font-bold truncate">{user.name}</p>
-              <p className="text-[10px] text-cyan-300 uppercase tracking-wider">
-                {user.role?.replace(/_/g, ' ')}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            {nav.map(item => (
-              <button
-                key={item}
-                onClick={() => setTab(item)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${
-                  tab === item
-                    ? 'bg-cyan-300/15 text-cyan-200'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                {item === 'Overview' && <BarChart3 className="size-4" />}
-                {item === 'User Management' && <Users className="size-4" />}
-                {item === 'Submissions' && <FileText className="size-4" />}
-                {item === 'Chats' && <MessageCircle className="size-4" />}
-                {item === 'Settings' && <Settings2 className="size-4" />}
-                {item === 'Announcements' && <Megaphone className="size-4" />}
-                {item === 'Leaderboard' && <Trophy className="size-4" />}
-                {item === 'Complaints' && <MessageSquareWarning className="size-4" />}
-                {item}
-                {item === 'User Management' && pendingCount > 0 && (
-                  <span className="ml-auto rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300">
-                    {pendingCount}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-8 pt-4 border-t border-white/10">
-            <div className="px-3 mb-3">
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Quick Actions</p>
-            </div>
-            <a
-              href="/agent/chat"
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
-            >
-              <MessageCircle className="size-4" /> Chat Console
-            </a>
-            <a
-              href="/"
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
-            >
-              <Zap className="size-4" /> View Site
-            </a>
-          </div>
-
-          <button
-            onClick={handleSignOut}
-            className="mt-6 flex items-center gap-2 px-3 text-xs text-slate-500 hover:text-white"
-          >
-            <LogOut className="size-3" /> Sign out
-          </button>
-        </aside>
-
-        {/* Main content */}
-        <div className="min-w-0 flex-1">
-          {/* Mobile header */}
-          <div className="lg:hidden mb-6 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              {user.image ? (
-                <img src={user.image} alt="" className="size-8 rounded-full" />
-              ) : (
-                <div className="size-8 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm">
-                  {user.name?.[0] || 'U'}
-                </div>
-              )}
-              <span className="text-sm font-bold">{user.name}</span>
-            </div>
-            <button onClick={handleSignOut} className="text-slate-400 hover:text-white">
-              <LogOut className="size-5" />
-            </button>
-          </div>
-
-          {/* Mobile nav */}
-          <div className="lg:hidden mb-6 flex gap-2 overflow-x-auto pb-2">
-            {nav.map(item => (
-              <button
-                key={item}
-                onClick={() => setTab(item)}
-                className={`shrink-0 px-4 py-2 rounded-xl text-sm font-medium ${
-                  tab === item
-                    ? 'bg-cyan-500 text-white'
-                    : 'bg-white/5 text-slate-400'
-                }`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.18em] text-cyan-300">
-                {isSuperAdmin ? 'Super Admin' : isSubAdmin ? 'Admin' : 'Dashboard'}
-              </p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight">{tab}</h1>
-            </div>
-            <div className="flex items-center gap-2">
-              <a href="/help" className="flex h-11 items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.075] px-4 text-xs font-semibold text-slate-300 backdrop-blur-2xl hover:text-white">
-                <BookOpen className="size-4" /> Help
-              </a>
-              <NotificationBell />
-            </div>
-          </div>
-
+    <DashboardShell
+      product={isSpecialist ? 'Specialist console' : isSuperAdmin ? 'Admin console' : 'Staff console'}
+      roleLabel={permissions.roleLabel}
+      title={tab === 'Overview' && firstName ? `Welcome back, ${firstName}` : tab}
+      subtitle={pageSubtitles[tab] || 'Manage your workspace.'}
+      nav={navItems}
+      active={tab}
+      onSelect={setTab}
+      user={user}
+      onSignOut={handleSignOut}
+      topbarExtra={(
+        <button type="button" onClick={() => setCopilotOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-3 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]">
+          <Bot className="size-4" /> Copilot
+        </button>
+      )}
+      actions={
+        <>
+          <a href="/intake" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-4 text-xs font-bold text-[#060B14] transition hover:bg-[#F8FAFC]">
+            New brief
+          </a>
+          <a href="/dashboard/help" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+            <BookOpen className="size-3.5" /> Help
+          </a>
+        </>
+      }
+    >
+          <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} page={tab} ticketId={openTicketId} />
+          <div className="mx-auto w-full max-w-3xl px-4 pb-4"><OwnerThreadWidget principal={permissions.principal} /></div>
           <div className="mt-6"><PushPrompt showTest /></div>
         <RoleWatcher role={user.role} status={user.status} field={user.field} />
         {(isSuperAdmin || isSubAdmin) && <SupportPresence userId={String(user.id ?? user.email)} />}
+
+        {/* Breadcrumb trail: always shows path back to Overview */}
+        <nav className="flex items-center gap-2 text-xs text-slate-400 mb-3">
+          <a href="/dashboard" className="hover:text-cyan-300">Overview</a>
+          <ChevronLeft className="mx-1 text-[300]" aria-hidden="true" />
+          <span className="relative">{tab}</span>
+        </nav>
+
+          {/* Overview Tab: command center (staff roles) */}
+          {tab === 'Overview' && !isSpecialist && (
+            <>
+              <MorningDigestCard canRun={hasCap('manage_settings')} />
+              <AlertsPanel onOpenTicket={() => setTab('Tickets')} />
+              <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <StatCard label="Open briefs" value={openBriefs} hint="Awaiting quote, assignment, or delivery" icon={FileText} tone="cyan" pill="queue" />
+                <StatCard label="Delivered" value={deliveredBriefs} hint="Signed off and cleared" icon={Check} tone="emerald" pill="done" />
+                <StatCard label="Client chats" value={conversations.length} hint="Conversations in the live console" icon={MessageCircle} tone="violet" pill="inbox" />
+                {isSuperAdmin ? (
+                  <StatCard label="Pending approvals" value={pendingCount} hint={`${activeCount} active staff accounts`} icon={Users} tone="amber" pill="review" />
+                ) : (
+                  <StatCard label="Unpaid briefs" value={unpaidBriefs} hint="Quotes not yet marked paid" icon={AlertTriangle} tone="amber" pill="billing" />
+                )}
+              </div>
+              {(isSuperAdmin || isSubAdmin) && (
+                <div className="mt-5 grid gap-5 lg:grid-cols-2">
+                  <WeeklySnapshot briefs={intake} commissionPercent={commissionPercent} loading={loading} error={intakeError} lastUpdated={intakeUpdatedAt} onRetry={() => window.location.reload()} />
+                  <MarginSimulator commissionPercent={commissionPercent} />
+                </div>
+              )}
+              {(isSuperAdmin || isSubAdmin) && <div className="mt-5"><MomoBatch /></div>}
+              {(isSuperAdmin || isSubAdmin) && (
+                <section className={`${glass} mt-5 rounded-3xl p-5 sm:p-6`} aria-label="Operations standards">
+                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#00F0FF]">Standards</p>
+                  <AnimatedHeading as="h2" className="mt-1 text-base font-bold">Operations standards</AnimatedHeading>
+                  <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                      <p className="text-xs font-bold text-[#F8FAFC]">Revision limit</p>
+                      <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two revision rounds are included per ticket. Further changes are handled in Live Chat after the client signs off.</p>
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                      <p className="text-xs font-bold text-[#F8FAFC]">Internal quality assurance buffer</p>
+                      <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two hours are reserved before delivery for checks, formatting and a final link review. Delivery is blocked until the checklist is signed off.</p>
+                    </div>
+                  </div>
+                </section>
+              )}
+              <AnalyticsBoard onNavigate={(t) => nav.includes(t) && setTab(t)} />
+            </>
+          )}
+
+          {/* Specialist overview: only their own assigned work. */}
+          {tab === 'Overview' && isSpecialist && (
+            <>
+              <div className="mt-6 grid gap-4 lg:grid-cols-3">
+                <StatCard label="Assigned tickets" value={intake.length} hint="Only tickets assigned to you" icon={FileText} tone="cyan" pill="mine" />
+                <StatCard label="Open" value={openBriefs} hint="Not yet delivered or paid" icon={AlertTriangle} tone="amber" pill="queue" />
+                <StatCard label="Delivered" value={deliveredBriefs} hint="Completed tickets" icon={Check} tone="emerald" pill="done" />
+              </div>
+              <AlertsPanel onOpenTicket={() => setTab('My tickets')} />
+              <div className="mt-5">
+                <TicketsWorkspace capabilities={capabilities} userId={Number(user.id)} />
+              </div>
+            </>
+          )}
+
+          {/* New admin workspaces (capability-gated by navigation and server APIs). */}
+          {tab === 'Tickets' && !isSpecialist && <TicketsWorkspace capabilities={capabilities} userId={Number(user.id)} />}
+          {tab === 'My tickets' && isSpecialist && <TicketsWorkspace capabilities={capabilities} userId={Number(user.id)} />}
+          {tab === 'Clients' && hasCap('view_clients') && <ClientsPanel canReveal={hasCap('reveal_contacts')} canDelete={hasCap('manage_tickets')} />}
+          {tab === 'Specialists' && hasCap('view_specialists') && <SpecialistsPanel />}
+          {tab === 'Reports' && hasCap('view_reports') && <><ReportsPanel /><InsightsPanels /><SpecialistPayoutsPanel /><RatingsPanel /><PaymentsPanel /></>}
+          {tab === 'Exports' && hasCap('view_exports') && <ExportsPanel />}
+          {tab === 'Inboxes' && hasCap('view_clients') && <InboxesPanel onNavigate={(next) => nav.includes(next) && setTab(next)} />}
+          {tab === 'Audit log' && hasCap('view_audit') && <AuditPanel />}
+          {tab === 'Pricing & alerts' && hasCap('manage_settings') && <><SettingsPanel />{permissions.principal === 'owner' && <RolesPanel />}</>}
+          {tab === 'Agents' && hasCap('manage_settings') && <AgentsPanel canEdit={permissions.principal === 'owner'} />}
+          {tab === 'People' && hasCap('manage_users') && <><PeoplePanel /><PromotionsPanel canEditRules={permissions.principal === 'owner'} /></>}
 
           {/* User Management Tab (Super Admin only) */}
           {tab === 'User Management' && isSuperAdmin && (
@@ -553,12 +705,12 @@ export function DashboardClient({ user }: { user: User }) {
           )}
 
           {/* Submissions Tab */}
-          {tab === 'Submissions' && (
+          {tab === 'Submissions' && !isSpecialist && (
             <div className="mt-8 flex flex-col gap-4">
               <div className={`${glass} rounded-3xl p-5 sm:p-6`}>
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
-                    <h2 className="font-bold">Clients &amp; assignments</h2>
+                    <AnimatedHeading as="h2" className="font-bold">Clients &amp; assignments</AnimatedHeading>
                     <p className="mt-1 text-xs text-slate-500">
                       One folder per client with all their briefs and files. Files are deleted automatically after 7 days, so download them before then.
                     </p>
@@ -597,8 +749,17 @@ export function DashboardClient({ user }: { user: User }) {
                         </button>
                       ))}
                     </div>
+                    <button
+                      onClick={() => setDeadlineSort((v) => !v)}
+                      aria-pressed={deadlineSort}
+                      title="Sort open folders and briefs by remaining hours"
+                      className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${deadlineSort ? 'bg-cyan-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white'}`}
+                    >
+                      {deadlineSort && <Check className="size-3" />} Deadline sort
+                    </button>
                   </div>
                 </div>
+                {isSuperAdmin && <FlaggedContacts flags={flagged} onUpdate={setFlagged} />}
               </div>
 
               {visibleFolders.length === 0 ? (
@@ -618,8 +779,9 @@ export function DashboardClient({ user }: { user: User }) {
                           {title.replace(/^[^a-z0-9]+/i, '').charAt(0).toUpperCase() || '?'}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-semibold text-white">{title}</p>
+                          <p className="truncate font-semibold text-white" title={title}>{title}</p>
                           <p className="truncate text-xs text-slate-400">{g.contact && g.contact !== title ? g.contact : g.name ? '' : 'No contact given'}</p>
+                          {flaggedKeys.has(g.key) && <span title="This contact is flagged as high risk" className="mt-1 inline-flex w-fit items-center gap-1 rounded-full border border-rose-300/30 bg-rose-400/10 px-2 py-0.5 text-[10px] font-bold text-rose-200"><AlertTriangle className="size-3" /> High-risk flag</span>}
                         </div>
                         <div className="flex flex-wrap gap-1.5 text-[11px]">
                           <span className="rounded-full bg-cyan-300/10 px-2 py-0.5 text-cyan-200">{g.briefs.length} brief{g.briefs.length === 1 ? '' : 's'}</span>
@@ -659,7 +821,7 @@ export function DashboardClient({ user }: { user: User }) {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="flex items-center gap-1.5 text-sm font-semibold text-white">
-                            <span className="truncate">{briefTitle(s)}</span>
+                            <span className="truncate" title={briefTitle(s)}>{briefTitle(s)}</span>
                             <button
                               onClick={() => {
                                 const t = window.prompt('Brief title', s.title || briefTitle(s))
@@ -672,10 +834,31 @@ export function DashboardClient({ user }: { user: User }) {
                               <Pencil className="size-3" />
                             </button>
                           </p>
-                          <p className="mt-0.5 text-[11px] text-slate-500"><span className="font-mono text-cyan-300/80">{s.ticketId}</span> · {s.serviceType}</p>
+                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                            <span className="font-mono text-cyan-300/80">{s.ticketId}</span> · {s.serviceType}
+                            <AgingBadge brief={s} />
+                            <FollowUpNoteButton ticketId={s.ticketId} staleFlag={s.staleFlag} title={briefTitle(s)} />
+                            {deadlineSort && !s.paidAt && (() => {
+                              const ts = extractDeadline(s)
+                              if (ts === null) return null
+                              const hours = Math.ceil((ts - Date.now()) / 3_600_000)
+                              const tone = hours < 3 ? 'bg-rose-400/15 text-rose-200' : hours < 12 ? 'bg-amber-300/15 text-amber-200' : 'bg-emerald-300/15 text-emerald-200'
+                              const amount = Math.max(1, Math.abs(hours))
+                              const phrase = hours < 0
+                                ? `Overdue by ${amount} ${amount === 1 ? 'hour' : 'hours'}`
+                                : `${amount} ${amount === 1 ? 'hour' : 'hours'} left`
+                              return <span title={formatDeadline(ts)} className={`rounded-full px-2 py-0.5 text-[10px] ${tone}`}>{phrase}</span>
+                            })()}
+                          </p>
                         </div>
                         <span className="flex items-center gap-2">
                           <span className={`rounded-full px-2 py-0.5 text-[11px] ${s.paidAt ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>{s.status || 'Pending Quote'}</span>
+                          {(!!s.paidAt || /delivered|complete|paid/i.test(s.status || '')) && s.qaSignedOffAt && (
+                            <span title={fmtTime(s.qaSignedOffAt)} className="rounded-full bg-emerald-300/10 px-2 py-0.5 text-[10px] text-emerald-200">
+                              Quality assurance signed off {fmtTime(s.qaSignedOffAt)}
+                            </span>
+                          )}
+                          <button onClick={() => downloadBriefPacket(s)} title="Download sanitized specialist packet" aria-label={`Packet for ${s.ticketId}`} className="rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-200 hover:border-cyan-300/60 hover:text-cyan-100">Packet</button>
                           {isSuperAdmin && (
                             <>
                               <button onClick={() => setEditing(editing === s.id ? null : s.id)} title="Edit everything" aria-label={`Edit ${s.ticketId}`} className="rounded-lg border border-white/10 px-2 py-0.5 text-[11px] text-slate-300 hover:border-cyan-300/50 hover:text-cyan-200">Edit</button>
@@ -688,24 +871,55 @@ export function DashboardClient({ user }: { user: User }) {
                         </span>
                       </div>
                       <p className="mt-1 text-[11px] text-slate-500">
-                        {[s.scope, s.urgency, s.createdAt ? fmtTime(s.createdAt) : null].filter(Boolean).join(' · ')}
+                        {[s.scope, s.urgency ? urgencyLabel(s.urgency) : null, s.createdAt ? fmtTime(s.createdAt) : null].filter(Boolean).join(' · ')}
                       </p>
                       {editing === s.id && (
                         <BriefEditor brief={s} onClose={() => setEditing(null)} onSaved={(d) => setIntake((rows) => rows.map((r) => (r.id === s.id ? { ...r, ...(d as Partial<IntakeRow>) } : r)))} />
                       )}
                       {s.briefDetails && <details className="mt-2 text-sm text-slate-300"><summary className="cursor-pointer select-none text-xs text-cyan-300 hover:text-cyan-200">Read brief</summary><p className="mt-2 whitespace-pre-wrap leading-6">{s.briefDetails}</p></details>}
-                      {s.fileUrls && /^https?:\/\//.test(s.fileUrls) && (
+                      {s.fileUrls && isFileLink(s.fileUrls) && (
                         <a href={s.fileUrls} target="_blank" rel="noopener noreferrer" download className="mt-3 inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-2 text-xs font-bold text-white hover:from-cyan-400 hover:to-blue-500">
                           <Download className="size-4" /> Download attachment
                         </a>
+                      )}
+                      <details className="mt-3">
+                        <summary className="cursor-pointer select-none text-xs text-cyan-300 hover:text-cyan-200">Handoff summary</summary>
+                        <div className="mt-2"><DeliverySummary brief={s} /></div>
+                      </details>
+                      {!!s.assignedTo && !s.paidAt && (
+                        <QaChecklist
+                          briefId={s.id}
+                          checklist={s.qaChecklist}
+                          signedOffAt={s.qaSignedOffAt}
+                          handoffNote={s.handoffNote}
+                          onSaved={(data) => setIntake((rows) => rows.map((r) => (r.id === s.id ? { ...r, ...(data as Partial<IntakeRow>) } : r)))}
+                        />
                       )}
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 text-xs">
                         <span className="text-slate-400">
                           {s.referrerName ? <>Referred by <strong className="text-cyan-200">{s.referrerName}</strong></> : 'No referral'}
                         </span>
                         {s.paidAt ? (
-                          <span className="ml-auto text-emerald-300">
-                            Paid · {s.assigneeName || 'Agent'} · GHS {Number(s.priceGhs).toFixed(2)} · commission GHS {Number(s.commissionGhs || 0).toFixed(2)}
+                          <span className="ml-auto flex flex-wrap items-center gap-2">
+                            <span className="text-emerald-300">
+                              Paid · {s.assigneeName || 'Agent'} · GHS {Number(s.priceGhs).toFixed(2)} · commission GHS {Number(s.commissionGhs || 0).toFixed(2)}
+                              {Number(s.overrideGhs || 0) > 0 && <> · override GHS {Number(s.overrideGhs).toFixed(2)}</>}
+                            </span>
+                            {s.commissionStatus === 'AVAILABLE' ? (
+                              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">Available for MoMo</span>
+                            ) : (
+                              <button
+                                onClick={() => window.confirm(`Confirm the client signed off on ${s.ticketId}? This releases commission for payout.`) && updateBrief(s.id, { action: 'clientSignoff' })}
+                                disabled={payingId === s.id}
+                                className="h-8 rounded-lg border border-emerald-300/30 px-2 text-[11px] font-bold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-50"
+                              >Client signed off</button>
+                            )}
+                            <button
+                              onClick={() => updateBrief(s.id, { action: 'revision' })}
+                              disabled={payingId === s.id || (s.revisionCount ?? 0) >= 2 || !!s.clientSignoffAt}
+                              title="Increment the client revision count; the limit is two rounds"
+                              className="h-8 rounded-lg border border-white/10 px-2 text-[11px] text-slate-300 hover:border-cyan-300/40 disabled:opacity-50"
+                            >Revision {s.revisionCount ?? 0} of 2</button>
                           </span>
                         ) : (
                           <span className="ml-auto flex flex-wrap items-center gap-2">
@@ -734,18 +948,52 @@ export function DashboardClient({ user }: { user: User }) {
                               aria-label={`Job price for ${s.ticketId}`}
                               className="h-9 w-28 rounded-lg border border-white/10 bg-white/10 px-2 text-white outline-none focus:border-cyan-500/50"
                             />
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              inputMode="decimal"
+                              placeholder="Specialist fee GHS"
+                              value={specialistDraft[s.id] ?? (s.specialistFeeGhs ? String(Number(s.specialistFeeGhs)) : '')}
+                              onChange={(e) => setSpecialistDraft((d) => ({ ...d, [s.id]: e.target.value }))}
+                              aria-label={`Specialist fee for ${s.ticketId}`}
+                              className="h-9 w-32 rounded-lg border border-white/10 bg-white/10 px-2 text-white outline-none focus:border-cyan-500/50"
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              inputMode="decimal"
+                              placeholder="Net margin GHS"
+                              value={marginDraft[s.id] ?? (s.quoteNetMarginGhs ? String(Number(s.quoteNetMarginGhs)) : '')}
+                              onChange={(e) => setMarginDraft((d) => ({ ...d, [s.id]: e.target.value }))}
+                              aria-label={`Quote net margin for ${s.ticketId}`}
+                              className="h-9 w-32 rounded-lg border border-white/10 bg-white/10 px-2 text-white outline-none focus:border-cyan-500/50"
+                            />
                             <button
                               onClick={() => updateBrief(s.id, {
                                 action: 'assign',
                                 assignedTo: Number(agentDraft[s.id] ?? s.assignedTo),
                                 priceGhs: Number(priceDraft[s.id] ?? s.priceGhs),
+                                ...(specialistDraft[s.id] ? { specialistFeeGhs: Number(specialistDraft[s.id]) } : {}),
+                                ...(marginDraft[s.id] ? { quoteNetMarginGhs: Number(marginDraft[s.id]) } : {}),
                               })}
                               disabled={payingId === s.id || !(agentDraft[s.id] ?? s.assignedTo) || !(priceDraft[s.id] ?? s.priceGhs)}
                               className="h-9 rounded-lg bg-cyan-500/20 px-3 font-bold text-cyan-200 hover:bg-cyan-500/30 disabled:opacity-50"
                             >
                               {s.assignedTo ? 'Update' : 'Assign'}
                             </button>
-                            {s.assignedTo && (isSuperAdmin || isLeadUser) && (
+                            {!!s.assignedTo && !/delivered|complete/i.test(s.status || '') && (
+                              <button
+                                onClick={() => updateBrief(s.id, { action: 'deliver' })}
+                                disabled={payingId === s.id}
+                                title="Requires all four quality-assurance checks and sign-off"
+                                className="h-9 rounded-lg border border-[#00F0FF]/30 px-3 font-bold text-[#00F0FF] hover:bg-[#00F0FF]/10 disabled:opacity-50"
+                              >
+                                Mark delivered
+                              </button>
+                            )}
+                            {s.assignedTo && (isSuperAdmin || isSubAdmin) && (
                               <button
                                 onClick={() => window.confirm(`Mark ${s.ticketId} as paid? Commission becomes earned and the job is locked.`) && updateBrief(s.id, { action: 'paid' })}
                                 disabled={payingId === s.id}
@@ -773,7 +1021,7 @@ export function DashboardClient({ user }: { user: User }) {
                         <FileText className="size-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-white">{f.file_name}</p>
+                        <p className="truncate text-sm font-medium text-white" title={f.file_name}>{f.file_name}</p>
                         <p className="text-[11px] text-slate-500">
                           {f.uploaded_by === 'client' ? 'From client' : 'From staff'} · {fmtSize(f.file_size)} · {fmtTime(f.created_at)}
                         </p>
@@ -807,11 +1055,11 @@ export function DashboardClient({ user }: { user: User }) {
           )}
 
           {/* Chats Tab */}
-          {tab === 'Chats' && (
+          {tab === 'Chats' && !isSpecialist && (
             <div className={`${glass} mt-8 rounded-3xl p-5 sm:p-6`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="font-bold">Live Chats</h2>
+                  <AnimatedHeading as="h2" className="font-bold">Live Chats</AnimatedHeading>
                   <p className="mt-1 text-xs text-slate-500">{conversations.length} conversation{conversations.length === 1 ? '' : 's'} · {unread} unread</p>
                 </div>
                 <a
@@ -840,7 +1088,7 @@ export function DashboardClient({ user }: { user: User }) {
                           <span className="font-medium text-white">{c.clientName}</span>
                           <span className="text-[10px] text-slate-500">{c.time}</span>
                         </div>
-                        <p className="truncate text-xs text-slate-400">{c.lastMessage}</p>
+                        <p className="truncate text-xs text-slate-400" title={c.lastMessage}>{c.lastMessage}</p>
                       </div>
                       {c.unread > 0 && (
                         <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-cyan-500 text-[10px] font-bold text-white">
@@ -870,13 +1118,13 @@ export function DashboardClient({ user }: { user: User }) {
             </div>
           )}
 
-          {tab === 'Leaderboard' && <div className="mt-8"><Leaderboard /></div>}
+          {tab === 'Leaderboard' && !isSpecialist && <div className="mt-8"><Leaderboard /></div>}
 
           {tab === 'Feedback' && (isSuperAdmin || isSubAdmin) && (
             <div className="mt-8"><FeedbackManager /></div>
           )}
 
-          {tab === 'Complaints' && (
+          {tab === 'Complaints' && !isSpecialist && (
             <div className="mt-8 flex flex-col gap-5">
               {!isSuperAdmin && <ContactSuperAdmin />}
               <ComplaintsInbox isSuperAdmin={isSuperAdmin} />
@@ -885,7 +1133,7 @@ export function DashboardClient({ user }: { user: User }) {
           )}
 
           {/* Announcements Tab */}
-          {tab === 'Announcements' && (
+          {tab === 'Announcements' && !isSpecialist && (
             <div className="mt-8"><Announcements role={user.role} field={user.field} /></div>
           )}
 
@@ -896,7 +1144,7 @@ export function DashboardClient({ user }: { user: User }) {
               <div className={`${glass} rounded-3xl p-5 sm:p-6`}>
                 <div className="flex items-center justify-between mb-6">
                   <div>
-                    <h2 className="font-bold">Commission</h2>
+                    <AnimatedHeading as="h2" className="font-bold">Commission</AnimatedHeading>
                     <p className="mt-1 text-xs text-slate-500">Applies to every job price set when assigning.</p>
                   </div>
                   {settingsError && <span role="alert" className="text-xs text-rose-300">{settingsError}</span>}
@@ -924,30 +1172,6 @@ export function DashboardClient({ user }: { user: User }) {
                   <p className="mt-2 text-[11px] text-slate-500">Agents earn this % of the job price when a brief from their link is marked paid.</p>
                 </div>
 
-                <div className="mt-8 border-t border-white/10 pt-6">
-                  <h3 className="font-semibold">Your contact handles</h3>
-                  <p className="mt-1 text-xs text-slate-500">Shown to admins (never to clients or agents) so they can reach you directly.</p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {([
-                      ['whatsapp', 'WhatsApp number', '233206478727'],
-                      ['telegram', 'Telegram username', 'GeminiNexusAdmin'],
-                      ['instagram', 'Instagram username', 'yourhandle'],
-                      ['snapchat', 'Snapchat username', 'yourhandle'],
-                      ['email', 'Email', 'you@gmail.com'],
-                    ] as const).map(([k, label, ph]) => (
-                      <label key={k} className="text-xs text-slate-400">
-                        {label}
-                        <input
-                          value={handles[k]}
-                          onChange={(e) => setHandles((h) => ({ ...h, [k]: e.target.value }))}
-                          placeholder={ph}
-                          className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-500/50"
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
                 <AssetManager />
 
                 <button
@@ -969,7 +1193,7 @@ export function DashboardClient({ user }: { user: User }) {
               {/* Info Card */}
               <div className={`${glass} rounded-3xl p-5 h-fit xl:row-span-2`}>
                 <ShieldCheck className="size-6 text-emerald-400" />
-                <h3 className="mt-4 font-bold">Security</h3>
+                <AnimatedHeading as="h3" className="mt-4 font-bold">Security</AnimatedHeading>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
                   Only the super admin can change commission and chatbot settings. Clients reach you through Live Chat and the homepage assistant.
                 </p>
@@ -980,8 +1204,6 @@ export function DashboardClient({ user }: { user: User }) {
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </main>
+    </DashboardShell>
   )
 }

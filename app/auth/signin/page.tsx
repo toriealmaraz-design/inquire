@@ -1,10 +1,14 @@
 'use client'
+import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
+import { normalizeEmail } from '@/lib/email-normalize'
+import { safePath } from '@/lib/safe-path'
+import { SessionLanding } from '@/components/session-landing'
 
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -15,48 +19,110 @@ const ERROR_MESSAGES: Record<string, string> = {
   access_denied: 'Google sign-in was cancelled.',
 }
 
-function friendlyError(code: string | null) {
+function friendlyError(code: string | null, detail: string | null) {
   if (!code) return ''
+  if (code === 'account_lookup_failed') {
+    if (detail === 'db_project_mismatch') {
+      return 'Database configuration mismatch: DATABASE_URL points to a different Supabase project than NEXT_PUBLIC_SUPABASE_URL. Update DATABASE_URL in Vercel and in .env.local, then try again.'
+    }
+    if (detail === 'db_missing') return 'Database connection is not configured. Set DATABASE_URL in Vercel and in .env.local, then try again.'
+    if (detail === 'db_invalid') return 'DATABASE_URL is not a valid connection string. Check the value in Vercel and .env.local.'
+  }
   return ERROR_MESSAGES[code] || code
 }
 
 // Only allow redirects within this site
-function safePath(value: string | null) {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/dashboard'
-}
-
 function AuthContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const redirectTo = safePath(searchParams.get('redirectTo'))
   const initialError = searchParams.get('error')
+  const initialDetail = searchParams.get('detail')
   
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(friendlyError(initialError))
-  const [success, setSuccess] = useState('')
+  const [staySignedIn, setStaySignedIn] = useState(false)
+  const [stayAvailable, setStayAvailable] = useState(false)
+  const resetParam = searchParams.get('reset')
+  const [error, setError] = useState(
+    resetParam === 'expired'
+      ? 'That reset link has expired or was already used. Enter your email above and choose “Forgot your password?” to get a fresh link — it opens on any device.'
+      : searchParams.get('expired')
+        ? 'Your session ended after a period of inactivity. Sign in to continue.'
+        : friendlyError(initialError, initialDetail),
+  )
+  const [success, setSuccess] = useState(
+    resetParam === 'done' ? 'Your password has been changed, and all other sessions were signed out. Sign in with your new password.' : '',
+  )
   const [showPassword, setShowPassword] = useState(false)
+  const [honeypot, setHoneypot] = useState('')
+  const signupOpenedAt = useRef(Date.now())
+
+  // Give signup bots (and humans) the same minimum review window as intake dispatch.
+  useEffect(() => {
+    if (mode === 'signup') {
+      signupOpenedAt.current = Date.now()
+      setHoneypot('')
+    }
+  }, [mode])
+
+  // Offer "Stay signed in" only when the Owner has enabled a longer specialist/agent limit.
+  useEffect(() => {
+    fetch('/api/auth/landing?meta=1')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (data?.extendedEnabled) setStayAvailable(true) })
+      .catch(() => {})
+  }, [])
   
   // Form fields
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
 
+  // Application-level throttle: five attempts per IP/email in 15 minutes.
+  const allowAttempt = async () => {
+    try {
+      const response = await fetch('/api/auth/rate-limit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizeEmail(email) }),
+      })
+      if (response.ok) return true
+      const data = await response.json().catch(() => ({}))
+      setError(data.error || 'Too many sign-in attempts. Try again later.')
+      return false
+    } catch {
+      return true
+    }
+  }
+
+  const markSignedIn = () => {
+    fetch('/api/auth/rate-limit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: normalizeEmail(email), action: 'success' }),
+    }).catch(() => {})
+  }
+
   const signInWithGoogle = async () => {
     setLoading(true)
     setError('')
+    if (!(await allowAttempt())) {
+      setLoading(false)
+      return
+    }
 
     try {
       const supabase = createClient()
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin + '/auth/callback'}?redirectTo=${encodeURIComponent(redirectTo)}`,
+          redirectTo: `${process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin + '/auth/callback'}?redirectTo=${encodeURIComponent(redirectTo)}&stay=${staySignedIn ? '1' : '0'}`,
         },
       })
 
       if (error) {
-        setError(`Google sign-in is not available yet: ${error.message}`)
+        setError('Google sign-in is not available right now. Please use email sign-in instead.')
       }
     } catch {
       setError('Google sign-in could not start. Please try again or use email sign-in.')
@@ -74,10 +140,14 @@ function AuthContent() {
     
     setLoading(true)
     setError('')
+    if (!(await allowAttempt())) {
+      setLoading(false)
+      return
+    }
     const supabase = createClient()
     
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: normalizeEmail(email),
       password,
     })
 
@@ -90,14 +160,29 @@ function AuthContent() {
     setError(message)
     setLoading(false)
   } else {
-    // Full reload so the server sees the new session cookie
+      markSignedIn()
+      // Resolve the role-aware landing page and write the idle-policy cookie
+      // before navigating. router.replace keeps no sign-in history entry.
+      let target = redirectTo
+      try {
+        const response = await fetch(`/api/auth/landing?stay=${staySignedIn ? '1' : '0'}&redirectTo=${encodeURIComponent(redirectTo)}`)
+        const data = response.ok ? (await response.json()) as { path?: string } : null
+        if (data?.path) target = data.path
+      } catch {
+        // Fall back to the validated redirect; middleware applies the 30-minute default.
+      }
       router.refresh()
-      window.location.assign(redirectTo)
+      router.replace(target)
     }
   }
 
   const signUpWithEmail = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Bot checks stay client-side; no honeypot or timing data is sent to Supabase.
+    if (honeypot.trim() || Date.now() - signupOpenedAt.current < 3000) {
+      setError('That was a little too quick. Take a moment and try again.')
+      return
+    }
     if (!email || !password || !fullName) {
       setError('Please fill in all fields')
       return
@@ -109,10 +194,14 @@ function AuthContent() {
     
     setLoading(true)
     setError('')
+    if (!(await allowAttempt())) {
+      setLoading(false)
+      return
+    }
     const supabase = createClient()
-    
+
     const { error } = await supabase.auth.signUp({
-      email,
+      email: normalizeEmail(email),
       password,
       options: {
         data: {
@@ -123,7 +212,7 @@ function AuthContent() {
     })
 
     if (error) {
-      setError(error.message)
+      setError(/already/i.test(error.message) ? 'An account may already exist for that email. Try signing in instead.' : 'We could not create the account just now. Please try again in a moment.')
       setLoading(false)
     } else {
       setSuccess('Check your email and click the link to confirm your account.')
@@ -131,29 +220,33 @@ function AuthContent() {
     }
   }
 
-  const sendSignInLink = async () => {
-    if (!email) {
-      setError('Enter your email address first, then click "Email me a sign-in link".')
+  const sendResetLink = async () => {
+    const cleanEmail = normalizeEmail(email)
+    if (!cleanEmail) {
+      setError('Enter your email address first, then choose “Forgot your password?”.')
       return
     }
     setLoading(true)
     setError('')
     setSuccess('')
-    const supabase = createClient()
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        shouldCreateUser: false,
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin + '/auth/callback'}?redirectTo=${encodeURIComponent(redirectTo)}`,
-      },
-    })
+    try {
+      const res = await fetch('/api/auth/reset-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      })
+      if (!res.ok) throw new Error('request_failed')
+      // Same answer whether or not an account exists for this email.
+      setSuccess('If an account exists for that email, a password reset link is on its way. Open it on any device — it expires after one use.')
+    } catch {
+      setError('We could not send the reset email just now. Please try again in a few minutes.')
+    }
     setLoading(false)
-    if (error) setError(error.message)
-    else setSuccess(`We sent a sign-in link to ${email}. Open it on this device.`)
   }
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-[#06121d] px-5 py-10">
+      <SessionLanding redirectTo={redirectTo} />
       {/* Background effects */}
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
         <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
@@ -165,9 +258,9 @@ function AuthContent() {
         {/* Logo & Header */}
         <div className="text-center">
           <BrandLogo alt="Gemini Nexus" className="mx-auto size-16 rounded-2xl object-cover shadow-lg" />
-          <h1 className="mt-5 text-2xl font-bold text-white">
+          <AnimatedHeading as="h1" className="mt-5 text-2xl font-bold text-white">
             {mode === 'signin' ? 'Welcome back' : 'Create account'}
-          </h1>
+          </AnimatedHeading>
           <p className="mt-2 text-sm text-slate-400">
             {mode === 'signin' 
               ? 'Sign in to access your workspace' 
@@ -236,6 +329,12 @@ function AuthContent() {
         {/* Email Form */}
         <form onSubmit={mode === 'signin' ? signInWithEmail : signUpWithEmail} className="mt-6 space-y-4">
           {mode === 'signup' && (
+            <div aria-hidden="true" className="pointer-events-none absolute left-[-9999px] top-0 h-0 w-0 overflow-hidden opacity-0">
+              <label htmlFor="signup-website">Website</label>
+              <input id="signup-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+            </div>
+          )}
+          {mode === 'signup' && (
             <div className="relative">
               <User className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-slate-500" />
               <input
@@ -280,10 +379,25 @@ function AuthContent() {
             </button>
           </div>
 
+          {mode === 'signin' && stayAvailable && (
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={staySignedIn}
+                onChange={(event) => setStaySignedIn(event.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-cyan-400"
+              />
+              <span>
+                <span className="font-semibold text-white">Stay signed in on this device</span>
+                <span className="mt-0.5 block text-slate-400">Specialists and referral agents can stay signed in longer. Only use this on a device you trust.</span>
+              </span>
+            </label>
+          )}
+
           {mode === 'signin' && (
             <div className="flex justify-end">
-              <button type="button" onClick={sendSignInLink} disabled={loading} className="text-xs text-cyan-400 hover:underline disabled:opacity-50">
-                Forgot password? Email me a sign-in link
+              <button type="button" onClick={sendResetLink} disabled={loading} className="text-xs text-cyan-400 hover:underline disabled:opacity-50">
+                Forgot your password? Send a reset link
               </button>
             </div>
           )}
