@@ -14,6 +14,8 @@ import {
   X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { GROWTH_ATTRIBUTION_KEY, parseAttribution, sanitizeAttribution, type GrowthAttribution } from '@/lib/growth-core'
+import { idempotencyHeaders, newIdempotencyKey } from '@/lib/idempotency-key'
 import { ModalShell } from './modal-shell'
 import {
   DEADLINES,
@@ -93,6 +95,9 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
   const [sent, setSent] = useState(false)
   const [ticketId, setTicketId] = useState('')
   const [referral] = useState(() => readReferralCode())
+  const [consent, setConsent] = useState(false)
+  const [consentError, setConsentError] = useState('')
+  const submitKeyRef = useRef(newIdempotencyKey())
   const headingRef = useRef<HTMLHeadingElement>(null)
   const mountedRef = useRef(false)
 
@@ -158,10 +163,25 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
     setFile(next)
   }
 
+  const readAttribution = (): GrowthAttribution => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(GROWTH_ATTRIBUTION_KEY) || 'null')
+      if (saved && typeof saved.at === 'number' && Date.now() - saved.at < 30 * 86_400_000) {
+        return sanitizeAttribution(saved)
+      }
+    } catch {}
+    const fromUrl = parseAttribution(new URLSearchParams(window.location.search))
+    return sanitizeAttribution(fromUrl)
+  }
+
   const submit = async () => {
     if (submitting) return
     if (!draft.name.trim() || !draft.contact.trim()) {
       setError('Add your name and contact details before sending your brief.')
+      return
+    }
+    if (!consent) {
+      setConsentError('Accept the Terms and Privacy Policy to send your brief.')
       return
     }
 
@@ -200,9 +220,10 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
         }). Final quote confirmed after review.`,
       ].join('\n\n')
 
+      const attribution = readAttribution()
       const response = await fetch('/api/submissions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...idempotencyHeaders(submitKeyRef.current) },
         body: JSON.stringify({
           category: lane.track,
           serviceType: lane.label,
@@ -213,6 +234,12 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
           briefDetails,
           fileUrls,
           ref: referral || readReferralCode(),
+          consent,
+          source: attribution.source,
+          medium: attribution.medium,
+          campaign: attribution.campaign,
+          content: attribution.content,
+          botToken: '',
         }),
       })
       const data = await response.json().catch(() => ({}))
@@ -222,6 +249,7 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
         )
       }
       clearBriefDraft()
+      submitKeyRef.current = newIdempotencyKey()
       setTicketId(typeof data.ticketId === 'string' ? data.ticketId : '')
       setSent(true)
     } catch (caught) {
@@ -241,6 +269,9 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
     setSubmitting(false)
     setTicketId('')
     setSent(false)
+    setConsent(false)
+    setConsentError('')
+    submitKeyRef.current = newIdempotencyKey()
     setStep(1)
   }
 
@@ -669,6 +700,53 @@ export function BriefModal({ initialStep, seed, onClose, onToast }: BriefModalPr
                   className="mt-3 rounded-lg border border-landing-danger/30 bg-landing-danger/10 px-3 py-2 text-sm text-landing-danger"
                 >
                   {error}
+                </p>
+              )}
+
+              <label
+                htmlFor="brief-consent"
+                className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-landing-line bg-landing-bg/60 p-3.5 text-sm leading-relaxed text-landing-muted"
+              >
+                <input
+                  id="brief-consent"
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(event) => {
+                    setConsent(event.target.checked)
+                    if (event.target.checked) setConsentError('')
+                  }}
+                  aria-invalid={consentError ? true : undefined}
+                  aria-describedby={consentError ? 'brief-consent-error' : undefined}
+                  className="mt-1 size-4 shrink-0"
+                />
+                <span>
+                  I accept the{' '}
+                  <Link
+                    href="/terms"
+                    target="_blank"
+                    className="text-landing-ink underline decoration-landing-cyan/60 underline-offset-4 hover:text-landing-cyan"
+                  >
+                    Terms
+                  </Link>{' '}
+                  and{' '}
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    className="text-landing-ink underline decoration-landing-cyan/60 underline-offset-4 hover:text-landing-cyan"
+                  >
+                    Privacy Policy
+                  </Link>
+                  , and consent to Gemini Nexus storing this brief and my contact details so the team can
+                  quote and deliver it.
+                </span>
+              </label>
+              {consentError && (
+                <p
+                  id="brief-consent-error"
+                  role="alert"
+                  className="mt-3 rounded-lg border border-landing-danger/30 bg-landing-danger/10 px-3 py-2 text-sm text-landing-danger"
+                >
+                  {consentError}
                 </p>
               )}
 
