@@ -78,7 +78,7 @@ export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
           <button
             type="button"
             onClick={onStartBrief}
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-landing-cyan px-3.5 text-sm font-semibold text-landing-bg shadow-[0_8px_28px_-12px_rgba(34,211,238,0.85)] transition hover:bg-landing-cyan/90 active:scale-[0.98] sm:px-4"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-gradient-to-r from-landing-cyan to-landing-blue px-3.5 text-sm font-semibold text-landing-bg shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_30px_-12px_rgba(34,211,238,0.85)] transition duration-200 hover:brightness-110 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_14px_36px_-10px_rgba(34,211,238,0.95)] active:scale-[0.98] sm:px-4"
           >
             Start a brief
           </button>

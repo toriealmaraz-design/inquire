@@ -387,9 +387,9 @@ export function ChatbotWidget() {
         aria-label={open ? 'Close Nexa' : 'Open Nexa AI'}
         aria-expanded={open}
         style={pathname === '/' ? { marginBottom: 'env(safe-area-inset-bottom)' } : undefined}
-        className={`fixed right-4 z-50 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-xl shadow-cyan-500/30 transition hover:scale-105 ${
+        className={`fixed right-4 z-50 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-xl shadow-cyan-500/30 transition duration-200 hover:scale-105 ${
           pathname === '/'
-            ? 'bottom-24 sm:bottom-24 sm:right-6'
+            ? 'bottom-24 ring-1 ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_16px_44px_-12px_rgba(59,130,246,0.8)] sm:bottom-24 sm:right-6'
             : 'bottom-5'
         }`}
       >
