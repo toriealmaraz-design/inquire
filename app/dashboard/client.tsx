@@ -930,11 +930,11 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
                               value={agentDraft[s.id] ?? (s.assignedTo ? String(s.assignedTo) : '')}
                               onChange={(e) => setAgentDraft((d) => ({ ...d, [s.id]: e.target.value }))}
                               aria-label={`Assign ${s.ticketId} to`}
-                              className="h-9 rounded-lg border border-white/10 bg-white/10 px-2 text-white"
+                              className="h-9 rounded-lg border border-white/20 bg-black px-2 text-white"
                             >
-                              <option value="" className="bg-slate-900">Assign to…</option>
+                              <option value="" className="bg-black text-white">Assign to…</option>
                               {staff.map((a) => (
-                                <option key={a.id} value={a.id} className="bg-slate-900">{a.name}{a.field ? ` · ${a.field}` : ''}</option>
+                                <option key={a.id} value={a.id} className="bg-black text-white">{a.name}{a.field ? ` · ${a.field}` : ''}</option>
                               ))}
                             </select>
                             <input
