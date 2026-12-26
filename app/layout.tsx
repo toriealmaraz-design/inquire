@@ -62,7 +62,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   colorScheme: 'dark',
-  themeColor: '#060B14',
+  themeColor: '#0C475A',
 }
 
 export default async function RootLayout({

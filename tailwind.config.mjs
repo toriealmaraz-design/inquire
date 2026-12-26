@@ -4,11 +4,21 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Space Grotesk"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        // Brand palette (integrated system palette)
+        // Canonical tokens (Stage 1)
+        c1: '#0C475A',
+        c2: '#157C9E',
+        c3: '#34B8E5',
+        c4: '#78D0ED',
+        c5: '#BBE7F6',
+        ink: '#06222B',
+        ice: '#F2FAFD',
+
+        // Brand palette (integrated system palette / aliases)
         color1: '#0C475A',
         color2: '#157C9E',
         color3: '#34B8E5',
@@ -28,10 +38,10 @@ export default {
           pale: '#BBE7F6',
         },
 
-        // Our original Gemini Nexus colors
-        obsidian: '#09090B',
-        surface: '#111115',
-        borderSubtle: 'rgba(255,255,255,0.08)',
+        // Legacy aliases mapped to new palette (do not use for new work)
+        obsidian: '#0C475A',
+        surface: '#0A3D4E',
+        borderSubtle: 'rgba(187,231,246,0.16)',
         cyanAccent: '#34B8E5',
         violetAccent: '#7B2CBF',
         
@@ -68,6 +78,18 @@ export default {
         sidebarAccentForeground: 'oklch(0.205 0 0)',
         sidebarBorder: 'oklch(1 0 0 / 10%)',
         sidebarRing: 'oklch(0.556 0 0)',
+      },
+      backgroundImage: {
+        'mist': 'linear-gradient(135deg,#0C475A,#BBE7F6)',
+        'spectrum': 'linear-gradient(90deg,#0C475A,#157C9E,#34B8E5,#78D0ED,#BBE7F6)',
+        'glow': 'radial-gradient(ellipse at 50% 50%,#34B8E5,#157C9E 45%,#0C475A 100%)',
+        'sweep': 'linear-gradient(135deg,#0C475A 0%,#34B8E5 55%,#BBE7F6 100%)',
+      },
+      borderRadius: {
+        card: '20px',
+        btn: '14px',
+        input: '12px',
+        chip: '999px',
       },
     },
   },
