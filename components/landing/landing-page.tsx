@@ -77,6 +77,8 @@ export function LandingPage() {
     captureReferralFromLocation()
   }, [])
 
+
+
   useEffect(() => {
     const items = Array.from(document.querySelectorAll<HTMLElement>('.landing-reveal'))
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -103,26 +105,49 @@ export function LandingPage() {
     setProofOpen(null)
     overlayId.current += 1
     setBriefOpen({ id: overlayId.current, step, seed })
+    const url = new URL(window.location.href)
+    url.searchParams.set('modal', 'brief')
+    url.searchParams.set('step', String(step))
+    window.history.pushState({ modal: 'brief', step }, '', url.pathname + '?' + url.searchParams.toString() + url.hash)
   }, [])
 
-  const closeBrief = useCallback(() => setBriefOpen(null), [])
+  const closeBrief = useCallback(() => {
+    setBriefOpen(null)
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('modal') === 'brief') { url.searchParams.delete('modal'); url.searchParams.delete('step'); window.history.pushState({}, '', url.pathname + (url.search ? url.search : '') + url.hash) }
+  }, [])
 
   const openProof = useCallback((tab: ProofTab = 'research') => {
     setPaletteOpen(false)
     setBriefOpen(null)
     overlayId.current += 1
     setProofOpen({ id: overlayId.current, tab })
+    const url = new URL(window.location.href)
+    url.searchParams.set('modal', 'proof')
+    url.searchParams.set('tab', tab)
+    window.history.pushState({ modal: 'proof', tab }, '', url.pathname + '?' + url.searchParams.toString() + url.hash)
   }, [])
 
-  const closeProof = useCallback(() => setProofOpen(null), [])
+  const closeProof = useCallback(() => {
+    setProofOpen(null)
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('modal') === 'proof') { url.searchParams.delete('modal'); url.searchParams.delete('tab'); window.history.pushState({}, '', url.pathname + (url.search ? url.search : '') + url.hash) }
+  }, [])
 
   const openPalette = useCallback(() => {
     setBriefOpen(null)
     setProofOpen(null)
     setPaletteOpen(true)
+    const url = new URL(window.location.href)
+    url.searchParams.set('modal', 'palette')
+    window.history.pushState({ modal: 'palette' }, '', url.pathname + '?' + url.searchParams.toString() + url.hash)
   }, [])
 
-  const closePalette = useCallback(() => setPaletteOpen(false), [])
+  const closePalette = useCallback(() => {
+    setPaletteOpen(false)
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('modal') === 'palette') { url.searchParams.delete('modal'); window.history.pushState({}, '', url.pathname + (url.search ? url.search : '') + url.hash) }
+  }, [])
 
   const scrollToId = useCallback((id: string) => {
     const target = document.getElementById(id)
