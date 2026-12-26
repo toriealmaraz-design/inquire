@@ -211,7 +211,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
       onSignOut={handleSignOut}
       actions={
         <>
-          <a href="/onboarding" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] bg-white/[.03] px-4 text-xs font-semibold text-[var(--ice)] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+          <a href="/onboarding" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] bg-white/[.03] px-4 text-xs font-semibold text-[var(--ice)] transition hover:border-[#34B8E5]/40 hover:text-[#34B8E5]">
             Edit skills profile <ArrowUpRight className="size-3.5" />
           </a>
           <a href="/complaints" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[.07] px-4 text-xs font-semibold text-amber-200 transition hover:bg-amber-300/15">
@@ -249,7 +249,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
       <section id="agent-referrals" className={`scroll-mt-24 ${canRefer ? '' : 'hidden'}`}>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Growth</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#34B8E5]">Growth</p>
             <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Referral hub</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">Share your link, track referred briefs, and see the commission each job carries.</p>
           </div>
@@ -309,7 +309,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
       <section id="agent-network" className={`scroll-mt-24 ${canRefer ? '' : 'hidden'}`}>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Team</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#34B8E5]">Team</p>
             <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Your network</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">Invite sub-agents and watch overrides accrue from platform margin only.</p>
           </div>
@@ -343,7 +343,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
       <section id="agent-assignments" className="scroll-mt-24">
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Delivery</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#34B8E5]">Delivery</p>
             <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Assignments</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">Work routed to you by admins, with the job price and your commission.</p>
           </div>
@@ -396,7 +396,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
       <section id="agent-payouts" className={`scroll-mt-24 ${canRefer ? '' : 'hidden'}`}>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Money</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#34B8E5]">Money</p>
             <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Payouts and standing</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">Withdrawal history, the monthly referral contest, and announcements.</p>
           </div>
@@ -417,7 +417,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
         <section id="agent-sharekit" className="scroll-mt-24">
           <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Share kit</p>
+              <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#34B8E5]">Share kit</p>
               <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Ready-to-share messages</h2>
               <p className="mt-1 text-xs text-[#94A3B8]">Guidance, structuring, debugging and formatting support — your link is already included.</p>
             </div>
@@ -488,7 +488,7 @@ function WorkerSection() {
     <section id="agent-work" className="scroll-mt-24">
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Delivery</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#34B8E5]">Delivery</p>
           <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">My work</h2>
           <p className="mt-1 text-xs text-[#94A3B8]">Tickets assigned to you, your specialist fees, and your rating.</p>
         </div>
@@ -648,7 +648,7 @@ function ProfileSection({ user }: { user: User }) {
     <section id="agent-profile" className="scroll-mt-24">
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Account</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#34B8E5]">Account</p>
           <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Profile &amp; modes</h2>
           <p className="mt-1 text-xs text-[#94A3B8]">How you take part, what is still missing, and what you get notified about.</p>
         </div>

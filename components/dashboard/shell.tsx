@@ -123,7 +123,7 @@ export function DashboardShell({
                     onClick={() => select(item.label)}
                     aria-current={current ? 'page' : undefined}
                     title={item.hint || item.label}
-                    className={`portal-focus group relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
+                    className={`portal-focus group relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34B8E5] ${
                       current
                         ? 'bg-[var(--c3)]/10 font-semibold text-[var(--ice)]'
                         : 'text-[#94A3B8] hover:bg-white/[.04] hover:text-[var(--ice)]'
@@ -162,7 +162,7 @@ export function DashboardShell({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={user.image} alt="" className="size-9 shrink-0 rounded-full object-cover" loading="lazy" />
             ) : (
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#00F0FF] to-[#0EA5E9] text-xs font-bold text-[var(--ink)]">{initials(user.name, user.email)}</span>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#34B8E5] to-[#0EA5E9] text-xs font-bold text-[var(--ink)]">{initials(user.name, user.email)}</span>
             )}
             <span className="min-w-0 flex-1">
               <strong className="block truncate text-xs font-semibold text-[var(--ice)]" title={user.name || ''}>{user.name || 'Signed in'}</strong>
@@ -209,7 +209,7 @@ export function DashboardShell({
               </button>
               <div className="flex min-w-0 items-center gap-2 text-xs">
                 <span className="hidden text-[#64748B] sm:inline">{product}</span>
-                <span className="hidden text-[#1B2A40] sm:inline">/</span>
+                <span className="hidden text-[#1A6078] sm:inline">/</span>
                 <span className="truncate font-semibold text-[var(--ice)]">{active}</span>
               </div>
             </div>
@@ -221,7 +221,7 @@ export function DashboardShell({
                 type="button"
                 onClick={() => { setManualSlug(TAB_HELP[active] || 'quick-start'); setManualOpen(true) }}
                 aria-label={`Help for ${active}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.075] px-3 text-xs font-semibold text-slate-300 backdrop-blur-2xl transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.075] px-3 text-xs font-semibold text-slate-300 backdrop-blur-2xl transition hover:border-cyan-300/40 hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#34B8E5]"
               >
                 <BookOpen className="size-4" /> <span className="hidden sm:inline">Help</span>
               </button>
@@ -229,9 +229,9 @@ export function DashboardShell({
               {topbarExtra}
               {user.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={user.image} alt="" className="size-9 rounded-full object-cover ring-1 ring-[#1B2A40]" />
+                <img src={user.image} alt="" className="size-9 rounded-full object-cover ring-1 ring-[#1A6078]" />
               ) : (
-                <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-[#00F0FF] to-[#0EA5E9] text-xs font-bold text-[var(--ink)]">{initials(user.name, user.email)}</span>
+                <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-[#34B8E5] to-[#0EA5E9] text-xs font-bold text-[var(--ink)]">{initials(user.name, user.email)}</span>
               )}
             </div>
           </div>
@@ -276,7 +276,7 @@ export function DashboardShell({
                   type="button"
                   onClick={() => select(item.label)}
                   aria-current={current ? 'page' : undefined}
-                  className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00F0FF] ${current ? 'text-[var(--c4)]' : 'text-[#94A3B8]'}`}
+                  className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#34B8E5] ${current ? 'text-[var(--c4)]' : 'text-[#94A3B8]'}`}
                 >
                   {current && <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[var(--c3)]" aria-hidden="true" />}
                   <Icon className="size-5" />
@@ -292,7 +292,7 @@ export function DashboardShell({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold text-[#94A3B8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00F0FF]"
+              className="flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold text-[#94A3B8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#34B8E5]"
             >
               <Menu className="size-5" />
               More

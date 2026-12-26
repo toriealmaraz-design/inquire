@@ -76,38 +76,38 @@ export function DeliveryManifest({
     <section aria-labelledby="delivery-manifest-title" className="portal-glass mt-6 rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p id="delivery-manifest-title" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-[#00F0FF]"><ClipboardList className="size-3.5" /> Delivery manifest and change log</p>
+          <p id="delivery-manifest-title" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-[#34B8E5]"><ClipboardList className="size-3.5" /> Delivery manifest and change log</p>
           <p className="mt-2 text-sm text-[#94A3B8]">A plain record of the scope, files and recorded handoff details for this ticket.</p>
         </div>
-        <span className="rounded-full border border-[rgba(0,240,255,0.14)] bg-[#060B14]/70 px-3 py-1.5 text-[11px] font-bold text-[#F8FAFC]">{delivered ? 'Delivered' : 'Not delivered yet'}</span>
+        <span className="rounded-full border border-[rgba(0,240,255,0.14)] bg-[#0C475A]/70 px-3 py-1.5 text-[11px] font-bold text-[#F2FAFD]">{delivered ? 'Delivered' : 'Not delivered yet'}</span>
       </div>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/60 p-4">
+        <div className="rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#0C475A]/60 p-4">
           <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#94A3B8]">Scope completed</p>
-          <ul className="mt-3 grid gap-2 text-sm text-[#F8FAFC]">
+          <ul className="mt-3 grid gap-2 text-sm text-[#F2FAFD]">
             {(scopeSummary.length ? scopeSummary : ['The specialist has not recorded a scope summary for this ticket yet.']).map((item) => (
-              <li key={item} className="flex items-start gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#00F0FF]" /><span className="break-words">{item}</span></li>
+              <li key={item} className="flex items-start gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#34B8E5]" /><span className="break-words">{item}</span></li>
             ))}
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/60 p-4">
+        <div className="rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#0C475A]/60 p-4">
           <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#94A3B8]">Files included</p>
           {deliverables.length > 0 && (
             <div className="mt-3">
               <ul className="grid gap-2">
                 {deliverables.map((f) => (
-                  <li key={f.id} className="flex items-center justify-between gap-2 text-sm text-[#F8FAFC]">
+                  <li key={f.id} className="flex items-center justify-between gap-2 text-sm text-[#F2FAFD]">
                     <span className="flex min-w-0 items-start gap-2">
-                      <FileText className="mt-0.5 size-4 shrink-0 text-[#00F0FF]" />
+                      <FileText className="mt-0.5 size-4 shrink-0 text-[#34B8E5]" />
                       <span className="break-all">{f.name} <span className="text-[#94A3B8]">v{f.versionRound}{f.sizeBytes ? ` · ${formatBytes(f.sizeBytes)}` : ''}</span></span>
                     </span>
                     <button
                       type="button"
                       disabled={dlBusyId === f.id || !contact.trim()}
                       onClick={() => void downloadDeliverable(f.id)}
-                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#00F0FF] px-3 text-xs font-bold text-[#060B14] disabled:opacity-50"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#34B8E5] px-3 text-xs font-bold text-[#0C475A] disabled:opacity-50"
                     >
                       {dlBusyId === f.id ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />} Download
                     </button>
@@ -116,7 +116,7 @@ export function DeliveryManifest({
               </ul>
               <label className="mt-3 block text-[11px] text-[#94A3B8]">
                 Phone or email used for this brief (needed to download)
-                <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="e.g. 0244… or you@example.com" className="mt-1 h-11 w-full rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 px-3 text-sm text-[#F8FAFC] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#00F0FF]/60" />
+                <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="e.g. 0244… or you@example.com" className="mt-1 h-11 w-full rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#0C475A]/50 px-3 text-sm text-[#F2FAFD] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#34B8E5]/60" />
               </label>
               <p className="mt-1 text-[11px] text-[#94A3B8]">Download links expire in 15 minutes.</p>
               {dlError && <p role="alert" className="mt-2 text-xs text-rose-300">{dlError}</p>}
@@ -126,8 +126,8 @@ export function DeliveryManifest({
             <ul className="mt-3 grid gap-2">
               {files.map((url) => (
                 <li key={url}>
-                  <a href={url} rel="noopener noreferrer" className="flex items-start gap-2 text-sm text-[#F8FAFC] underline decoration-[#00F0FF]/60 underline-offset-4 transition hover:text-[#00F0FF]">
-                    <FileText className="mt-0.5 size-4 shrink-0 text-[#00F0FF]" />
+                  <a href={url} rel="noopener noreferrer" className="flex items-start gap-2 text-sm text-[#F2FAFD] underline decoration-[#34B8E5]/60 underline-offset-4 transition hover:text-[#34B8E5]">
+                    <FileText className="mt-0.5 size-4 shrink-0 text-[#34B8E5]" />
                     <span className="break-all">{fileNameFromLink(url)}</span>
                     <Download className="mt-0.5 size-3.5 shrink-0 text-[#94A3B8]" />
                   </a>
@@ -145,19 +145,19 @@ export function DeliveryManifest({
         <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
           <div className="rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#0A0F1C]/70 px-3 py-2.5">
             <dt className="text-[11px] text-[#94A3B8]">Revision rounds used</dt>
-            <dd className="mt-1 font-bold text-[#F8FAFC]">{used} of {maxRevisions} permitted</dd>
+            <dd className="mt-1 font-bold text-[#F2FAFD]">{used} of {maxRevisions} permitted</dd>
           </div>
           <div className="rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#0A0F1C]/70 px-3 py-2.5">
             <dt className="text-[11px] text-[#94A3B8]">Quality assurance sign-off</dt>
-            <dd className="mt-1 font-bold text-[#F8FAFC]">{qaTime ? `Signed off ${qaTime}` : 'Not recorded yet'}</dd>
+            <dd className="mt-1 font-bold text-[#F2FAFD]">{qaTime ? `Signed off ${qaTime}` : 'Not recorded yet'}</dd>
           </div>
         </dl>
 
         {handoffNote ? (
           <blockquote className="mt-4 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#0A0F1C]/70 p-4">
-            <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#F8FAFC]">{handoffNote}</p>
+            <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#F2FAFD]">{handoffNote}</p>
             <footer className="mt-3 flex items-center gap-2 text-[11px] text-[#94A3B8]">
-              <ShieldCheck className="size-3.5 shrink-0 text-[#00F0FF]" />
+              <ShieldCheck className="size-3.5 shrink-0 text-[#34B8E5]" />
               Handoff note recorded {handoffTime || 'at a time that has not been recorded'}
             </footer>
           </blockquote>

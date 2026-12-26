@@ -21,10 +21,10 @@ export function FileManifest() {
   const missingRubric = wantsRubric && !files.some((item) => /rubric|mark|criteria|scheme/i.test(item.name))
 
   return (
-    <section aria-labelledby="file-manifest-title" className="mt-6 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#060B14]/50 p-5">
-      <p id="file-manifest-title" className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-[#00F0FF]"><Paperclip className="size-3.5" /> Files and attachments</p>
-      <label htmlFor="intake-attachment" className="mt-3 flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(0,240,255,0.14)] bg-white/[.03] p-6 text-center text-sm text-[#94A3B8] transition hover:border-[#00F0FF]/50">
-        <Paperclip className="size-5 text-[#00F0FF]" />
+    <section aria-labelledby="file-manifest-title" className="mt-6 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#0C475A]/50 p-5">
+      <p id="file-manifest-title" className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-[#34B8E5]"><Paperclip className="size-3.5" /> Files and attachments</p>
+      <label htmlFor="intake-attachment" className="mt-3 flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(0,240,255,0.14)] bg-white/[.03] p-6 text-center text-sm text-[#94A3B8] transition hover:border-[#34B8E5]/50">
+        <Paperclip className="size-5 text-[#34B8E5]" />
         <span>{files.length ? 'Add more source material, dataset, or code files' : 'Attach source material, dataset, or code files'}</span>
         <span className="text-xs text-[#94A3B8]">Up to 25 megabytes per file · PDF, Word, spreadsheet, ZIP, images including iPhone HEIC photos · uploaded securely when you submit</span>
         <input id="intake-attachment" type="file" multiple accept={fileTypes} className="sr-only" onChange={(event) => {
@@ -37,13 +37,13 @@ export function FileManifest() {
         <ul className="mt-4 divide-y divide-white/5 rounded-xl border border-[rgba(0,240,255,0.14)]">
           {files.map((item, index) => (
             <li key={`${item.name}-${item.lastModified}`} className="flex items-center gap-3 px-3 py-2.5 text-xs">
-              <FileText className="size-3.5 shrink-0 text-[#00F0FF]" />
-              <span className="min-w-0 flex-1 break-all text-[#F8FAFC]">{item.name}</span>
+              <FileText className="size-3.5 shrink-0 text-[#34B8E5]" />
+              <span className="min-w-0 flex-1 break-all text-[#F2FAFD]">{item.name}</span>
               <span className="shrink-0 font-mono text-[11px] text-[#94A3B8]">{formatFileSize(item.size)}</span>
               <button type="button" onClick={() => removeFile(index)} aria-label={`Remove ${item.name}`} className="portal-focus shrink-0 rounded p-1 text-[#94A3B8] transition hover:text-rose-300"><X className="size-3.5" /></button>
             </li>
           ))}
-          <li className="flex items-center justify-between px-3 py-2 text-[11px] font-semibold text-[#94A3B8]"><span>{files.length} file{files.length === 1 ? '' : 's'} queued</span><span className="font-mono text-[#00F0FF]">Total {formatFileSize(total)}</span></li>
+          <li className="flex items-center justify-between px-3 py-2 text-[11px] font-semibold text-[#94A3B8]"><span>{files.length} file{files.length === 1 ? '' : 's'} queued</span><span className="font-mono text-[#34B8E5]">Total {formatFileSize(total)}</span></li>
         </ul>
       )}
 

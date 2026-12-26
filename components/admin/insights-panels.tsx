@@ -93,7 +93,7 @@ function SourcesPanel({ range }: { range: Range }) {
                   <span className="shrink-0 text-xs tabular-nums text-slate-400">{row.briefs} briefs · {money(row.revenue_ghs)}</span>
                 </div>
                 <div className="mt-1 h-3 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-[#00F0FF]" style={{ width: `${Math.round((row.briefs / maxBriefs) * 100)}%` }} />
+                  <div className="h-full rounded-full bg-[#34B8E5]" style={{ width: `${Math.round((row.briefs / maxBriefs) * 100)}%` }} />
                 </div>
               </div>
             ))}
@@ -264,7 +264,7 @@ function RepeatClientsPanel({ range }: { range: Range }) {
                     <td className={tdNum}>
                       <span className="tabular-nums">{row.new_clients}</span>
                       <span className="mt-1 block h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-                        <span className="block h-full bg-[#00F0FF]" style={{ width: `${Math.round((row.new_clients / maxMonth) * 100)}%` }} />
+                        <span className="block h-full bg-[#34B8E5]" style={{ width: `${Math.round((row.new_clients / maxMonth) * 100)}%` }} />
                       </span>
                     </td>
                     <td className={tdNum}>

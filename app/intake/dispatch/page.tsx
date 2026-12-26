@@ -60,7 +60,7 @@ export default function IntakeDispatchPage() {
       {deliverables.length > 0 && <p className="mt-1 text-xs text-[#C9DFE8]">{deliverables.length} deliverable{deliverables.length === 1 ? '' : 's'} selected</p>}
 
       <label className="mt-3 flex min-h-9 cursor-pointer items-start gap-2 text-sm leading-6 text-[#C6D2E4]">
-        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 size-5 shrink-0 accent-[#00F0FF]" />
+        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 size-5 shrink-0 accent-[#34B8E5]" />
         <span>
           I agree to the <a href="/terms" target="_blank" rel="noreferrer" className="underline text-[var(--c4)]">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noreferrer" className="underline text-[var(--c4)]">Privacy Policy</a> (version {TERMS_VERSION}).
         </span>

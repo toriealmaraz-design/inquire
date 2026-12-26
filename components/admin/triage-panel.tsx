@@ -204,7 +204,7 @@ export function TriagePanel({ ticketId, assignable, onUseDraft, onChanged }: {
           )}
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => decide('accept')} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-4 text-sm font-bold text-[#060B14] transition hover:bg-[#F8FAFC] disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => decide('accept')} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#34B8E5] px-4 text-sm font-bold text-[#0C475A] transition hover:bg-[#F2FAFD] disabled:opacity-50">
               <Check className="size-4" /> Accept suggestion
             </button>
             <button type="button" disabled={busy} onClick={() => decide('dismiss')} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-50">

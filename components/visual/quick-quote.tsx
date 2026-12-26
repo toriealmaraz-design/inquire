@@ -25,11 +25,11 @@ export function QuickQuote() {
   return (
     <section id="quick-estimate" aria-labelledby="quick-quote-title" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-14 lg:px-8 lg:py-20">
       <div className="portal-glass portal-sheen relative overflow-hidden rounded-[2rem] p-5 lg:p-6">
-        <div className="pointer-events-none absolute -right-16 top-0 h-48 w-48 rounded-full bg-[#00F0FF]/10 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-16 top-0 h-48 w-48 rounded-full bg-[#34B8E5]/10 blur-3xl" aria-hidden="true" />
         <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
           <div>
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-[#00F0FF]"><Sparkles className="size-3.5" /> Know the range before you begin</p>
-            <AnimatedHeading as="h2" id="quick-quote-title" style={{ justifyContent: 'flex-start' }} className="mt-3 text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">Get a quick GHS estimate.</AnimatedHeading>
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-[#34B8E5]"><Sparkles className="size-3.5" /> Know the range before you begin</p>
+            <AnimatedHeading as="h2" id="quick-quote-title" style={{ justifyContent: 'flex-start' }} className="mt-3 text-2xl font-bold tracking-tight text-[#F2FAFD] sm:text-3xl">Get a quick GHS estimate.</AnimatedHeading>
             <p className="mt-3 max-w-[60ch] text-base leading-[1.65] text-[#94A3B8]">Shape a rough scope here in seconds. The full intake saves it and a specialist confirms the final quote — there is no charge to ask.</p>
             <div className="mt-6 flex flex-wrap gap-2 text-[11px] font-semibold text-[#94A3B8]">
               <span className="rounded-full border border-[rgba(0,240,255,0.14)] px-4 py-2">No deposit</span>
@@ -63,28 +63,28 @@ export function QuickQuote() {
               <div>
                 <div className="flex items-center justify-between gap-4">
                   <label htmlFor="quick-volume" className="text-xs font-semibold text-[#94A3B8]">Volume</label>
-                  <span className="text-xs font-bold text-[#00F0FF]">{volume} {estimate.unit}</span>
+                  <span className="text-xs font-bold text-[#34B8E5]">{volume} {estimate.unit}</span>
                 </div>
-                <input id="quick-volume" type="range" min={1} max={20} value={volume} onChange={(event) => setVolume(Number(event.target.value))} aria-label={`Volume in ${estimate.unit}`} className="mt-2 h-11 w-full cursor-pointer accent-[#00F0FF]" />
+                <input id="quick-volume" type="range" min={1} max={20} value={volume} onChange={(event) => setVolume(Number(event.target.value))} aria-label={`Volume in ${estimate.unit}`} className="mt-2 h-11 w-full cursor-pointer accent-[#34B8E5]" />
               </div>
 
               <fieldset>
                 <legend className="flex items-center gap-2 text-xs font-semibold text-[#94A3B8]"><Clock3 className="size-3.5" /> Deadline and turnaround</legend>
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {deadlineOptions.map((item) => (
-                    <button key={item.value} type="button" aria-pressed={urgency === item.value} onClick={() => setUrgency(item.value)} className={`min-h-11 rounded-xl border px-2 py-2 text-center transition ${urgency === item.value ? 'border-[#00F0FF]/60 bg-[#00F0FF]/10 text-[#F8FAFC]' : 'border-[rgba(0,240,255,0.14)] bg-white/[.03] text-[#94A3B8] hover:border-[#00F0FF]/40'}`}>
+                    <button key={item.value} type="button" aria-pressed={urgency === item.value} onClick={() => setUrgency(item.value)} className={`min-h-11 rounded-xl border px-2 py-2 text-center transition ${urgency === item.value ? 'border-[#34B8E5]/60 bg-[#34B8E5]/10 text-[#F2FAFD]' : 'border-[rgba(0,240,255,0.14)] bg-white/[.03] text-[#94A3B8] hover:border-[#34B8E5]/40'}`}>
                       <span className="block text-[11px] font-bold leading-4">{item.short}</span>
                       <span className="mt-2 block text-[10px] leading-4">{item.detail}</span>
                     </button>
                   ))}
                 </div>
-                {deadline.badge && <p className="mt-2 text-[11px] text-[#00F0FF]"><span className="rounded-full border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 px-3 py-1 font-bold">{deadline.badge}</span> · included in the range</p>}
+                {deadline.badge && <p className="mt-2 text-[11px] text-[#34B8E5]"><span className="rounded-full border border-[rgba(0,240,255,0.14)] bg-[#34B8E5]/10 px-3 py-1 font-bold">{deadline.badge}</span> · included in the range</p>}
               </fieldset>
             </div>
 
             <div aria-live="polite" className="mt-8 border-t border-[rgba(0,240,255,0.14)] pt-4">
               <p className="text-[11px] text-[#94A3B8]">Indicative range · {deadline.short}</p>
-              <p className="my-4 text-3xl font-bold tracking-tight text-[#F8FAFC]">GHS {estimate.low}–{estimate.high}</p>
+              <p className="my-4 text-3xl font-bold tracking-tight text-[#F2FAFD]">GHS {estimate.low}–{estimate.high}</p>
               <p className="text-[11px] text-[#94A3B8]">{service.name} · {volume} {estimate.unit}</p>
 
               <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -92,7 +92,7 @@ export function QuickQuote() {
                   <p>Deadline: {deadline.short}</p>
                   <p className="mt-2">Estimated turnaround: {turnaround}</p>
                 </div>
-                <a href={`/intake?track=${estimate.track}&cat=${preset.cat}`} className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-5 py-3 text-sm font-bold text-[#060B14] transition hover:bg-[#F8FAFC]">
+                <a href={`/intake?track=${estimate.track}&cat=${preset.cat}`} className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#34B8E5] px-5 py-3 text-sm font-bold text-[#0C475A] transition hover:bg-[#F2FAFD]">
                   Start this brief <ArrowRight className="size-4" />
                 </a>
               </div>

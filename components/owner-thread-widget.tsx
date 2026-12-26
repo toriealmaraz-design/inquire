@@ -115,7 +115,7 @@ export function OwnerThreadWidget({ principal }: { principal: string }) {
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" aria-label="Owner inbox">
         <h3 className="flex items-center gap-2 text-sm font-bold text-white">
           <MessageCircle className="size-4 text-cyan-300" /> Owner inbox
-          {totalUnread > 0 && <span className="rounded-full bg-cyan-400 px-1.5 text-[10px] font-bold text-[#060B14]">{totalUnread}</span>}
+          {totalUnread > 0 && <span className="rounded-full bg-cyan-400 px-1.5 text-[10px] font-bold text-[#0C475A]">{totalUnread}</span>}
         </h3>
         {error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
         {activeThread ? (
@@ -135,7 +135,7 @@ export function OwnerThreadWidget({ principal }: { principal: string }) {
                     <span className="block truncate text-sm font-semibold text-white">{t.userName}</span>
                     <span className="block text-[11px] text-slate-500">{formatDate(t.updatedAt)}</span>
                   </span>
-                  {t.unread > 0 && <span className="rounded-full bg-cyan-400 px-1.5 text-[10px] font-bold text-[#060B14]">{t.unread}</span>}
+                  {t.unread > 0 && <span className="rounded-full bg-cyan-400 px-1.5 text-[10px] font-bold text-[#0C475A]">{t.unread}</span>}
                 </button>
               </li>
             ))}

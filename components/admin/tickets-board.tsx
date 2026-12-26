@@ -89,7 +89,7 @@ export function TicketsBoard({ tickets, loading, error, onRetry, onOpen, onMove,
                       onDragStart={(e) => { justDragged.current = true; setDragId(ticket.id); e.dataTransfer.setData('text/plain', String(ticket.id)); e.dataTransfer.effectAllowed = 'move' }}
                       onDragEnd={() => { setDragId(null); setHoverCol(null); window.setTimeout(() => { justDragged.current = false }, 50) }}
                       onClick={() => { if (!justDragged.current) onOpen(ticket.id) }}
-                      className={`cursor-pointer rounded-2xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-cyan-300/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF] ${dragId === ticket.id ? 'opacity-50' : ''}`}
+                      className={`cursor-pointer rounded-2xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-cyan-300/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#34B8E5] ${dragId === ticket.id ? 'opacity-50' : ''}`}
                       tabIndex={0}
                       role="button"
                       aria-label={`Open ticket ${ticket.ticketId}`}

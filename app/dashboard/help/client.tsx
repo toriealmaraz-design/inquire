@@ -111,7 +111,7 @@ export function HelpCenterClient({ audience, canSetup, initialSlug }: { audience
   }
 
   return (
-    <main className="min-h-screen bg-[#060B14] px-4 py-8 text-white sm:px-6">
+    <main className="min-h-screen bg-[#0C475A] px-4 py-8 text-white sm:px-6">
       <div className="mx-auto max-w-6xl print:max-w-none">
         <header className="flex flex-wrap items-start justify-between gap-3 print:hidden">
           <div>
@@ -125,7 +125,7 @@ export function HelpCenterClient({ audience, canSetup, initialSlug }: { audience
                 <ClipboardCheck className="size-4" /> {view === 'setup' ? 'Back to manual' : 'Setup checklist'}
               </button>
             )}
-            <a href="/api/manual/pdf" download className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-4 text-xs font-bold text-[#060B14] hover:bg-[#F8FAFC]">
+            <a href="/api/manual/pdf" download className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#34B8E5] px-4 text-xs font-bold text-[#0C475A] hover:bg-[#F2FAFD]">
               <Download className="size-4" /> Download manual (PDF)
             </a>
           </div>

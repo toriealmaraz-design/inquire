@@ -33,13 +33,13 @@ export function MarginSimulator({ commissionPercent }: { commissionPercent?: str
   const healthy = platformMargin > 0 && platformMargin >= required
   const over = clamp(specialist) + clamp(referral) > 100
 
-  const field = 'h-10 w-full rounded-xl border border-white/10 bg-[#0A0F1C]/80 px-3 text-sm text-[#F8FAFC] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#00F0FF]/60'
+  const field = 'h-10 w-full rounded-xl border border-white/10 bg-[#0A0F1C]/80 px-3 text-sm text-[#F2FAFD] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#34B8E5]/60'
 
   return (
     <section className={`${glass} rounded-3xl p-5 sm:p-6`} aria-labelledby="margin-simulator-title">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-[#00F0FF]"><Calculator className="size-3.5" /> Margin simulator</p>
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-[#34B8E5]"><Calculator className="size-3.5" /> Margin simulator</p>
           <AnimatedHeading as="h2" id="margin-simulator-title" className="mt-1 text-base font-bold">Quote to platform net margin</AnimatedHeading>
         </div>
         <span className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-[#94A3B8]">Client-side only</span>
@@ -65,11 +65,11 @@ export function MarginSimulator({ commissionPercent }: { commissionPercent?: str
       </div>
 
       <dl className="mt-5 space-y-2 border-t border-white/10 pt-4 text-xs">
-        <div className="flex justify-between"><dt className="text-[#94A3B8]">Quote received</dt><dd className="font-semibold text-[#F8FAFC]">{ghs(price)}</dd></div>
+        <div className="flex justify-between"><dt className="text-[#94A3B8]">Quote received</dt><dd className="font-semibold text-[#F2FAFD]">{ghs(price)}</dd></div>
         <div className="flex justify-between"><dt className="text-[#94A3B8]">Specialist fee ({clamp(specialist)} percent)</dt><dd className="text-rose-200">− {ghs(specialistFee)}</dd></div>
         <div className="flex justify-between"><dt className="text-[#94A3B8]">Direct agent cut ({clamp(referral)} percent)</dt><dd className="text-amber-200">− {ghs(directAgentCut)}</dd></div>
         <div className="flex justify-between"><dt className="text-[#94A3B8]">Sub-agent override ({clamp(override)} percent of net margin)</dt><dd className="text-violet-200">− {ghs(overrideFee)}</dd></div>
-        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-sm"><dt className="font-bold text-[#F8FAFC]">Platform net margin</dt><dd className={`font-bold ${healthy ? 'text-emerald-300' : 'text-rose-300'}`}>{ghs(platformMargin)}</dd></div>
+        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-sm"><dt className="font-bold text-[#F2FAFD]">Platform net margin</dt><dd className={`font-bold ${healthy ? 'text-emerald-300' : 'text-rose-300'}`}>{ghs(platformMargin)}</dd></div>
         <div className="flex justify-between text-[11px]"><dt className="text-[#94A3B8]">Required minimum ({Math.round(OVERRIDE_RATE * 100)} percent of the quote)</dt><dd className="text-[#94A3B8]">{ghs(required)}</dd></div>
       </dl>
 

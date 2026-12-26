@@ -97,11 +97,11 @@ export function InboxesPanel({ onNavigate }: { onNavigate?: (tab: string) => voi
               <ul className="divide-y divide-white/[.06]">
                 {data.conversations.map((conversation) => (
                   <li key={conversation.id}>
-                    <button type="button" onClick={() => onNavigate?.('Chats')} className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00F0FF]">
+                    <button type="button" onClick={() => onNavigate?.('Chats')} className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#34B8E5]">
                       <span className="min-w-0">
                         <span className="flex items-center gap-2">
                           <span className="truncate text-sm font-semibold text-white">{conversation.client_name || 'Client'}</span>
-                          {conversation.unread > 0 && <span className="rounded-full bg-cyan-400 px-1.5 text-[10px] font-bold text-[#060B14]">{conversation.unread}</span>}
+                          {conversation.unread > 0 && <span className="rounded-full bg-cyan-400 px-1.5 text-[10px] font-bold text-[#0C475A]">{conversation.unread}</span>}
                         </span>
                         <span className="mt-0.5 block truncate text-xs text-slate-400">{conversation.last_message || 'No messages yet'}</span>
                       </span>

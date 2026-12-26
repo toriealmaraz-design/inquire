@@ -52,11 +52,11 @@ export function QaChecklist({ briefId, checklist, signedOffAt, handoffNote, disa
   }
 
   return (
-    <section className="mt-3 rounded-2xl border border-[#00F0FF]/20 bg-[#0A0F1C]/70 p-3.5" aria-label={`Quality assurance checklist for ticket ${briefId}`}>
+    <section className="mt-3 rounded-2xl border border-[#34B8E5]/20 bg-[#0A0F1C]/70 p-3.5" aria-label={`Quality assurance checklist for ticket ${briefId}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-[#00F0FF]"><ClipboardCheck className="size-3.5" /> Before delivery</p>
-          <AnimatedHeading as="h4" className="mt-1 text-xs font-bold text-[#F8FAFC]">Quality assurance checklist</AnimatedHeading>
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-[#34B8E5]"><ClipboardCheck className="size-3.5" /> Before delivery</p>
+          <AnimatedHeading as="h4" className="mt-1 text-xs font-bold text-[#F2FAFD]">Quality assurance checklist</AnimatedHeading>
         </div>
         {signed && <span className="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] text-emerald-200">Signed off {new Date(signed).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}</span>}
       </div>
@@ -69,7 +69,7 @@ export function QaChecklist({ briefId, checklist, signedOffAt, handoffNote, disa
               checked={checks[key] === true}
               disabled={disabled}
               onChange={(e) => setChecks((prev) => ({ ...prev, [key]: e.target.checked }))}
-              className="size-3.5 accent-[#00F0FF]"
+              className="size-3.5 accent-[#34B8E5]"
             />
             {QA_CHECK_LABELS[key]}
           </label>
@@ -85,15 +85,15 @@ export function QaChecklist({ briefId, checklist, signedOffAt, handoffNote, disa
           rows={2}
           maxLength={2000}
           placeholder="Structuring, debugging or formatting guidance"
-          className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#0A0F1C]/80 px-2.5 py-2 text-xs text-[#F8FAFC] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#00F0FF]/60"
+          className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#0A0F1C]/80 px-2.5 py-2 text-xs text-[#F2FAFD] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#34B8E5]/60"
         />
       </label>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => save(false)} disabled={busy || disabled} className="flex h-8 items-center gap-1.5 rounded-lg border border-[#00F0FF]/30 px-2.5 text-[11px] font-semibold text-[#00F0FF] hover:bg-[#00F0FF]/10 disabled:opacity-50">
+        <button type="button" onClick={() => save(false)} disabled={busy || disabled} className="flex h-8 items-center gap-1.5 rounded-lg border border-[#34B8E5]/30 px-2.5 text-[11px] font-semibold text-[#34B8E5] hover:bg-[#34B8E5]/10 disabled:opacity-50">
           <Save className="size-3" /> {busy ? 'Saving…' : 'Save checklist progress'}
         </button>
-        <button type="button" onClick={() => save(true)} disabled={busy || disabled || !complete} className="flex h-8 items-center gap-1.5 rounded-lg bg-emerald-300 px-2.5 text-[11px] font-bold text-[#060B14] hover:bg-emerald-200 disabled:opacity-50">
+        <button type="button" onClick={() => save(true)} disabled={busy || disabled || !complete} className="flex h-8 items-center gap-1.5 rounded-lg bg-emerald-300 px-2.5 text-[11px] font-bold text-[#0C475A] hover:bg-emerald-200 disabled:opacity-50">
           <ClipboardCheck className="size-3" /> Sign off quality assurance
         </button>
         {!complete && <span className="text-[10px] text-[#94A3B8]">All four checks are required before delivery.</span>}

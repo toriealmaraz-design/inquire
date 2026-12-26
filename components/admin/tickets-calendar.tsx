@@ -19,7 +19,7 @@ function chipClass(ticket: BoardTicket, now: Date) {
   if (/paid/i.test(status)) return 'border-white/15 bg-slate-500/20 text-slate-300'
   if (/delivered/i.test(status)) return 'border-emerald-300/30 bg-emerald-300/10 text-emerald-200'
   const due = ticket.dueAt ? new Date(ticket.dueAt).getTime() : NaN
-  if (Number.isFinite(due) && due < now.getTime()) return 'border-transparent bg-[#00F0FF] font-bold text-[#060B14]'
+  if (Number.isFinite(due) && due < now.getTime()) return 'border-transparent bg-[#34B8E5] font-bold text-[#0C475A]'
   if (Number.isFinite(due) && due - now.getTime() <= 48 * 3_600_000) return 'border-cyan-300/50 bg-cyan-300/15 text-cyan-100'
   if (/pending quote|quoted/i.test(status)) return 'border-amber-300/30 bg-amber-300/10 text-amber-200'
   return 'border-violet-300/25 bg-violet-300/10 text-violet-200'
@@ -78,7 +78,7 @@ export function TicketsCalendar({ tickets, loading, error, onRetry, onOpen }: {
                 type="button"
                 aria-pressed={mode === option}
                 onClick={() => setMode(option)}
-                className={`min-h-11 rounded-lg px-4 text-xs font-semibold capitalize ${mode === option ? 'bg-[#00F0FF] text-[#060B14]' : 'text-slate-300 hover:bg-white/5'}`}
+                className={`min-h-11 rounded-lg px-4 text-xs font-semibold capitalize ${mode === option ? 'bg-[#34B8E5] text-[#0C475A]' : 'text-slate-300 hover:bg-white/5'}`}
               >
                 {option}
               </button>
@@ -91,7 +91,7 @@ export function TicketsCalendar({ tickets, loading, error, onRetry, onOpen }: {
       </div>
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400" aria-hidden="true">
-        <span><span className="mr-1 inline-block size-2.5 rounded-sm bg-[#00F0FF]" />Overdue</span>
+        <span><span className="mr-1 inline-block size-2.5 rounded-sm bg-[#34B8E5]" />Overdue</span>
         <span><span className="mr-1 inline-block size-2.5 rounded-sm border border-cyan-300/50 bg-cyan-300/15" />Due within 48 hours</span>
         <span><span className="mr-1 inline-block size-2.5 rounded-sm bg-amber-300/40" />Awaiting quote</span>
         <span><span className="mr-1 inline-block size-2.5 rounded-sm bg-violet-300/40" />In progress</span>

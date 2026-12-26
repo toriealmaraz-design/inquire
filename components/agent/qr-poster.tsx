@@ -8,7 +8,7 @@ const W = 1080
 const H = 1620
 const INK = '#09090B'
 const MINT = '#00F5D4'
-const CYAN = '#00F0FF'
+const CYAN = '#34B8E5'
 
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()

@@ -132,7 +132,7 @@ export default function TrackPage() {
             <BrandLogo width={40} height={40} className="size-10 rounded-xl object-cover" />
             <span><strong className="block text-sm tracking-tight text-[var(--ice)]">Gemini Nexus</strong><small className="block text-[10px] uppercase tracking-[.2em] text-[#C9DFE8]">Track your order</small></span>
           </a>
-          <a href="/" className="flex items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] px-3 py-2 text-xs text-[#C9DFE8] transition hover:border-[#00F0FF]/40 hover:text-[var(--c4)]"><ArrowLeft className="size-4" /> Home</a>
+          <a href="/" className="flex items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] px-3 py-2 text-xs text-[#C9DFE8] transition hover:border-[#34B8E5]/40 hover:text-[var(--c4)]"><ArrowLeft className="size-4" /> Home</a>
         </div>
       </header>
 

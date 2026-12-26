@@ -437,7 +437,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
               .sort((a, b) => new Date(a.submittedAt || a.createdAt || 0).getTime() - new Date(b.submittedAt || b.createdAt || 0).getTime())
               .map((row) => (
                 <li key={row.id} className="flex flex-wrap items-center gap-2 py-2.5">
-                  <button type="button" onClick={() => setOpenId(row.id)} className="min-h-11 rounded-lg px-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]">
+                  <button type="button" onClick={() => setOpenId(row.id)} className="min-h-11 rounded-lg px-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#34B8E5]">
                     <span className="font-mono text-xs font-bold text-cyan-200">{row.ticketId}</span>
                     <span className="ml-2 text-xs text-slate-300">{row.title || row.serviceType}</span>
                   </button>
@@ -459,7 +459,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
             type="button"
             aria-pressed={viewMode === mode}
             onClick={() => setViewMode(mode)}
-            className={`min-h-11 rounded-xl px-4 text-xs font-bold capitalize transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF] ${viewMode === mode ? 'bg-[#00F0FF] text-[#060B14]' : 'border border-white/15 bg-white/[0.04] text-slate-200 hover:border-cyan-300/40 hover:text-cyan-200'}`}
+            className={`min-h-11 rounded-xl px-4 text-xs font-bold capitalize transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#34B8E5] ${viewMode === mode ? 'bg-[#34B8E5] text-[#0C475A]' : 'border border-white/15 bg-white/[0.04] text-slate-200 hover:border-cyan-300/40 hover:text-cyan-200'}`}
           >
             {mode === 'table' ? 'Table' : mode === 'board' ? 'Board' : 'Calendar'}
           </button>
@@ -500,7 +500,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
                       {canManage && <input type="checkbox" aria-label={`Select ${row.ticketId}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} className="size-4 accent-cyan-400" />}
                     </td>
                     <td className="px-3 py-3 align-top">
-                      <button type="button" onClick={() => setOpenId(row.id)} className="text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]">
+                      <button type="button" onClick={() => setOpenId(row.id)} className="text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34B8E5]">
                         <span className="block font-mono text-[11px] font-bold text-cyan-200">{row.ticketId}</span>
                         <span className="mt-0.5 block max-w-[30ch] truncate font-semibold text-white">{row.title || row.serviceType}</span>
                         {(row.integrityFlag || hasExtraRevisions(row.revisionCount, includedRounds, row.status)) && (
@@ -1120,7 +1120,7 @@ function QuoteBuilder({ ticket, busy, onSave }: { ticket: TicketRow; busy: boole
       </div>
 
       {error ? <p role="alert" className="mt-3 text-xs text-rose-300">{error}</p> : result ? (
-        <div className="mt-3 rounded-xl border border-white/10 bg-[#060B14] p-3">
+        <div className="mt-3 rounded-xl border border-white/10 bg-[#0C475A] p-3">
           <p className="text-[10px] uppercase tracking-[.14em] text-slate-500">Estimator range (same formula as the public page)</p>
           <p className="mt-1 text-lg font-bold text-white">{formatGhs(result.low)} – {formatGhs(result.high)}</p>
           <p className="mt-1 text-xs text-slate-400">Agreed total stored on the ticket: <strong className="text-cyan-200">{formatGhs(result.total)}</strong> for {result.volume} {result.unit}.</p>
@@ -1135,7 +1135,7 @@ function QuoteBuilder({ ticket, busy, onSave }: { ticket: TicketRow; busy: boole
         <button type="button" disabled={!result} onClick={copy} className={secondaryButton}><Copy className="size-4" /> {copying ? 'Copied' : 'Copy message'}</button>
         {email && <a href={email} className={secondaryButton}><Send className="size-4" /> Email</a>}
       </div>
-      {result && <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-[#060B14] p-3 text-[11px] leading-5 text-slate-300">{result.message}</pre>}
+      {result && <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-[#0C475A] p-3 text-[11px] leading-5 text-slate-300">{result.message}</pre>}
     </section>
   )
 }

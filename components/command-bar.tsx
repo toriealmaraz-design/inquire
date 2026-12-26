@@ -177,7 +177,7 @@ export function CommandBar() {
 
   return (
     <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[12vh]" role="presentation">
-      <button aria-label="Close command menu" onClick={close} className="absolute inset-0 cursor-default bg-[#060b14]/80 backdrop-blur-md" />
+      <button aria-label="Close command menu" onClick={close} className="absolute inset-0 cursor-default bg-[#0C475A]/80 backdrop-blur-md" />
       <div
         role="dialog"
         aria-modal="true"

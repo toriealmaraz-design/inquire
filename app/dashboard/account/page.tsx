@@ -5,7 +5,7 @@ export const metadata = { title: 'Account | Gemini Nexus' }
 /** Self-service account page (Group 2): download your data or delete your account, inside the app. */
 export default function AccountPage() {
   return (
-    <main className="min-h-screen bg-[#060B14] px-5 py-10 text-[#F8FAFC]">
+    <main className="min-h-screen bg-[#0C475A] px-5 py-10 text-[#F2FAFD]">
       <div className="mx-auto w-full max-w-3xl">
         <a href="/dashboard" className="text-sm font-semibold text-cyan-300 hover:underline">← Back to dashboard</a>
         <h1 className="mt-4 text-2xl font-bold tracking-tight">Your account</h1>

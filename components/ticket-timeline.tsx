@@ -90,11 +90,11 @@ export function TicketTimeline({
   return (
     <div className="mt-8">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => copy('ticket')} className="portal-focus flex items-center gap-1.5 rounded-full border border-[rgba(0,240,255,0.14)] bg-white/[.03] px-3 py-1.5 text-[11px] font-bold text-[#94A3B8] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+        <button type="button" onClick={() => copy('ticket')} className="portal-focus flex items-center gap-1.5 rounded-full border border-[rgba(0,240,255,0.14)] bg-white/[.03] px-3 py-1.5 text-[11px] font-bold text-[#94A3B8] transition hover:border-[#34B8E5]/40 hover:text-[#34B8E5]">
           {copied === 'ticket' ? <Check className="size-3.5 text-emerald-300" /> : <Copy className="size-3.5" />}
           {copied === 'ticket' ? 'Ticket copied' : 'Copy ticket'}
         </button>
-        <button type="button" onClick={() => copy('link')} className="portal-focus flex items-center gap-1.5 rounded-full border border-[rgba(0,240,255,0.14)] bg-white/[.03] px-3 py-1.5 text-[11px] font-bold text-[#94A3B8] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+        <button type="button" onClick={() => copy('link')} className="portal-focus flex items-center gap-1.5 rounded-full border border-[rgba(0,240,255,0.14)] bg-white/[.03] px-3 py-1.5 text-[11px] font-bold text-[#94A3B8] transition hover:border-[#34B8E5]/40 hover:text-[#34B8E5]">
           {copied === 'link' ? <Check className="size-3.5 text-emerald-300" /> : <Link2 className="size-3.5" />}
           {copied === 'link' ? 'Link copied' : 'Copy tracking link'}
         </button>
@@ -110,13 +110,13 @@ export function TicketTimeline({
           const current = index === stage
           return (
             <li key={label} className="relative flex items-start gap-4">
-              <span className={`relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${done ? 'border-emerald-300/50 bg-emerald-300/15 text-emerald-200' : current ? 'border-[#00F0FF]/70 bg-[#00F0FF]/15 text-[#F8FAFC] shadow-[0_0_18px_rgba(0,240,255,0.35)]' : 'border-white/10 bg-[#0A0F1C] text-[#94A3B8]'}`}>
+              <span className={`relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${done ? 'border-emerald-300/50 bg-emerald-300/15 text-emerald-200' : current ? 'border-[#34B8E5]/70 bg-[#34B8E5]/15 text-[#F2FAFD] shadow-[0_0_18px_rgba(0,240,255,0.35)]' : 'border-white/10 bg-[#0A0F1C] text-[#94A3B8]'}`}>
                 {done ? <Check className="size-3" /> : index + 1}
               </span>
               <div className="min-w-0 pt-0.5">
-                <p className={`text-sm ${done ? 'text-emerald-200' : current ? 'font-bold text-[#F8FAFC]' : 'text-[#94A3B8]'}`}>
+                <p className={`text-sm ${done ? 'text-emerald-200' : current ? 'font-bold text-[#F2FAFD]' : 'text-[#94A3B8]'}`}>
                   {label}
-                  {current && <span className="ml-2 rounded-full border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#00F0FF]">Current</span>}
+                  {current && <span className="ml-2 rounded-full border border-[rgba(0,240,255,0.14)] bg-[#34B8E5]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#34B8E5]">Current</span>}
                 </p>
                 {index === 0 && <p className="mt-0.5 text-[11px] text-[#94A3B8]">Submitted {submitted}</p>}
               </div>
@@ -128,10 +128,10 @@ export function TicketTimeline({
       <div className="mt-7 grid gap-2 sm:grid-cols-2">
         <div className="rounded-2xl border border-[rgba(0,240,255,0.14)] bg-white/[.03] p-3.5">
           <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#94A3B8]">Revision rounds used</p>
-          <p className="mt-1 text-sm font-bold text-[#F8FAFC]">{revisions} of {MAX_REVISIONS} permitted</p>
+          <p className="mt-1 text-sm font-bold text-[#F2FAFD]">{revisions} of {MAX_REVISIONS} permitted</p>
           <p className="mt-1 text-[10px] leading-4 text-[#94A3B8]">Hard limit of {MAX_REVISIONS} revision rounds. Further changes need a new scope and quote.</p>
           <div className="mt-2 flex gap-1" aria-hidden="true">
-            {Array.from({ length: MAX_REVISIONS }, (_, index) => <span key={index} className={`h-1 w-6 rounded-full ${index < revisions ? 'bg-[#00F0FF] shadow-[0_0_8px_rgba(0,240,255,0.4)]' : 'bg-white/10'}`} />)}
+            {Array.from({ length: MAX_REVISIONS }, (_, index) => <span key={index} className={`h-1 w-6 rounded-full ${index < revisions ? 'bg-[#34B8E5] shadow-[0_0_8px_rgba(0,240,255,0.4)]' : 'bg-white/10'}`} />)}
           </div>
         </div>
         <div className="rounded-2xl border border-[rgba(0,240,255,0.14)] bg-white/[.03] p-3.5">
@@ -142,23 +142,23 @@ export function TicketTimeline({
       </div>
 
       {delivered && (
-        <section className="mt-4 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/[.04] p-4">
+        <section className="mt-4 rounded-2xl border border-[rgba(0,240,255,0.14)] bg-[#34B8E5]/[.04] p-4">
           {signedOff ? (
             <p role="status" className="flex items-start gap-2 text-xs leading-5 text-emerald-100">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" />
-              Delivery confirmed{confirmed ? ` on ${confirmed}` : ''}. The commission is now AVAILABLE. Need anything else? <a href={chatHref} className="font-bold text-[#00F0FF] underline">Chat with us</a>.
+              Delivery confirmed{confirmed ? ` on ${confirmed}` : ''}. The commission is now AVAILABLE. Need anything else? <a href={chatHref} className="font-bold text-[#34B8E5] underline">Chat with us</a>.
             </p>
           ) : (
             <>
-              <p className="text-xs font-bold uppercase tracking-[.16em] text-[#00F0FF]">Confirm delivery and release commission</p>
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-[#34B8E5]">Confirm delivery and release commission</p>
               <p className="mt-1 text-[11px] leading-5 text-[#94A3B8]">Use the phone number or email from your brief. You can request up to {MAX_REVISIONS} scoped revisions before signing off.</p>
-              <label htmlFor="signoff-contact" className="mt-3 block text-[11px] font-semibold text-[#F8FAFC]">Your contact from the brief</label>
+              <label htmlFor="signoff-contact" className="mt-3 block text-[11px] font-semibold text-[#F2FAFD]">Your contact from the brief</label>
               <input id="signoff-contact" value={contact} onChange={(event) => setContact(event.target.value)} placeholder="For example, 024 000 0000 or you@email.com" className="portal-input mt-1.5 h-11 w-full px-3 text-sm" />
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" disabled={busy || !contact.trim()} onClick={() => post('signoff')} className="portal-focus flex items-center gap-1.5 rounded-xl bg-[#00F0FF] px-4 py-2.5 text-xs font-bold text-[#060B14] transition hover:bg-[#F8FAFC] disabled:opacity-50">
+                <button type="button" disabled={busy || !contact.trim()} onClick={() => post('signoff')} className="portal-focus flex items-center gap-1.5 rounded-xl bg-[#34B8E5] px-4 py-2.5 text-xs font-bold text-[#0C475A] transition hover:bg-[#F2FAFD] disabled:opacity-50">
                   <Check className="size-3.5" /> {busy ? 'Updating now' : 'Confirm delivery and release commission'}
                 </button>
-                <button type="button" disabled={busy || !contact.trim() || revisions >= MAX_REVISIONS} onClick={() => post('revision')} className="portal-focus flex items-center gap-1.5 rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#00F0FF]/10 px-4 py-2.5 text-xs font-bold text-[#F8FAFC] transition hover:border-[#00F0FF]/60 disabled:opacity-40">
+                <button type="button" disabled={busy || !contact.trim() || revisions >= MAX_REVISIONS} onClick={() => post('revision')} className="portal-focus flex items-center gap-1.5 rounded-xl border border-[rgba(0,240,255,0.14)] bg-[#34B8E5]/10 px-4 py-2.5 text-xs font-bold text-[#F2FAFD] transition hover:border-[#34B8E5]/60 disabled:opacity-40">
                   <RotateCcw className="size-3.5" /> Request a revision ({revisions} of {MAX_REVISIONS})
                 </button>
               </div>

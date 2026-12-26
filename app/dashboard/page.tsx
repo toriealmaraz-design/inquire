@@ -33,7 +33,7 @@ export default async function DashboardPage() {
           <AnimatedHeading as="h1" className="mt-6 text-xl font-bold text-white">Awaiting Approval</AnimatedHeading>
           <p className="mt-2 text-sm text-slate-400">Your account is pending admin approval. You'll be notified once approved.</p>
           {(user.referrerStatus || 'none') === 'none' && (user.workerStatus || 'none') === 'none' && (
-            <a href="/onboarding" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#00F0FF] px-4 text-sm font-bold text-[#060B14]">Complete your profile</a>
+            <a href="/onboarding" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#34B8E5] px-4 text-sm font-bold text-[#0C475A]">Complete your profile</a>
           )}
           <p className="mt-4 text-xs text-slate-500">Signed in as: {email}</p>
           <SignOutButton />

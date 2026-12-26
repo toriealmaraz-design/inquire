@@ -32,13 +32,13 @@ export function SiteFooter() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[.18em] text-[#94A3B8]">Explore</p>
           <ul className="mt-4 space-y-2 text-sm text-[#94A3B8]">
-            {nav.map((l) => <li key={l.href}><a href={l.href} className="inline-flex min-h-11 min-w-11 items-center transition hover:text-[#F8FAFC]">{l.label}</a></li>)}
+            {nav.map((l) => <li key={l.href}><a href={l.href} className="inline-flex min-h-11 min-w-11 items-center transition hover:text-[#F2FAFD]">{l.label}</a></li>)}
           </ul>
         </div>
         <div>
           <p className="text-xs font-bold uppercase tracking-[.18em] text-[#94A3B8]">Legal</p>
           <ul className="mt-4 space-y-2 text-sm text-[#94A3B8]">
-            {legal.map((l) => <li key={l.href}><a href={l.href} className="inline-flex min-h-11 min-w-11 items-center transition hover:text-[#F8FAFC]">{l.label}</a></li>)}
+            {legal.map((l) => <li key={l.href}><a href={l.href} className="inline-flex min-h-11 min-w-11 items-center transition hover:text-[#F2FAFD]">{l.label}</a></li>)}
           </ul>
         </div>
         <div>
@@ -52,7 +52,7 @@ export function SiteFooter() {
         <div className="mx-auto flex max-w-[1120px] flex-col gap-2 px-5 py-5 text-xs text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <p>© {new Date().getFullYear()} Gemini Nexus. All rights reserved.</p>
           <p className="flex gap-4">
-            {legal.map((l) => <a key={l.href} href={l.href} className="inline-flex min-h-11 min-w-11 items-center transition hover:text-[#F8FAFC]">{l.label}</a>)}
+            {legal.map((l) => <a key={l.href} href={l.href} className="inline-flex min-h-11 min-w-11 items-center transition hover:text-[#F2FAFD]">{l.label}</a>)}
           </p>
         </div>
       </div>

@@ -277,7 +277,7 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
   }
 
   return (
-    <main className="min-h-screen bg-[#06121d] px-5 py-10 text-white">
+    <main className="min-h-screen bg-[var(--c1)] px-5 py-10 text-white">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
         <div className="absolute right-0 top-0 size-[34rem] rounded-full bg-indigo-500/15 blur-[140px]" />
@@ -296,7 +296,7 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
             <span>{pct}%</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-[#00F0FF] transition-all" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-[var(--c3)] transition-all" style={{ width: `${pct}%` }} />
           </div>
           {draftSaved && <p className="mt-1.5 text-[11px] text-slate-500">Progress saved on this account.</p>}
         </div>
@@ -549,7 +549,7 @@ export function OnboardingClient({ name, initial, editing, referrerStatus = 'non
                 Continue <ArrowRight className="size-4" />
               </button>
             ) : (
-              <button type="button" onClick={submit} disabled={saving} className="flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-6 text-sm font-bold text-[#060B14] hover:bg-[#F8FAFC] disabled:opacity-60">
+              <button type="button" onClick={submit} disabled={saving} className="flex min-h-11 items-center gap-2 rounded-xl bg-[var(--c3)] px-6 text-sm font-bold text-[var(--ink)] hover:bg-[color-mix(in_srgb,var(--c3)_80%,white)] disabled:opacity-60">
                 {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} {editing ? 'Save profile' : 'Submit application'}
               </button>
             )}

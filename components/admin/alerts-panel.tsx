@@ -65,7 +65,7 @@ export function AlertsPanel({ onOpenTicket }: { onOpenTicket?: (id: number) => v
                   {group.rows.length === 0 && <li className="text-[11px] text-slate-500">None.</li>}
                   {group.rows.slice(0, 6).map((row) => (
                     <li key={row.id}>
-                      <button type="button" onClick={() => onOpenTicket?.(row.id)} className="w-full rounded-lg px-2 py-1 text-left text-[11px] transition hover:bg-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#00F0FF]">
+                      <button type="button" onClick={() => onOpenTicket?.(row.id)} className="w-full rounded-lg px-2 py-1 text-left text-[11px] transition hover:bg-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#34B8E5]">
                         <span className="block truncate font-mono font-semibold">{row.ticket_id}</span>
                         <span className="block truncate opacity-80">{row.title || row.service_type} · {relativeHours(row.hours_left)}{row.assignee_name ? ` · ${row.assignee_name}` : ''}</span>
                       </button>

@@ -183,14 +183,14 @@ export function WeeklySnapshot({ briefs, commissionPercent, loading = false, err
                 className={`min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] p-4 ${index === cells.length - 1 ? 'col-span-2 @min-[900px]:col-span-1' : ''}`}
               >
                 <div className="flex items-start justify-between gap-1">
-                  <p className="min-w-0 text-[13px] leading-snug text-[#93A4BC]">{cell.label}</p>
+                  <p className="min-w-0 text-[13px] leading-snug text-[#C9DFE8]">{cell.label}</p>
                   {cell.tip && (
                     <button
                       type="button"
                       tabIndex={0}
                       title={cell.tip}
                       aria-label={`How net margin is calculated: ${cell.tip}`}
-                      className="-my-3 -mr-3 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-[#93A4BC] transition hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                      className="-my-3 -mr-3 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-[#C9DFE8] transition hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-cyan-300"
                     >
                       <Info className="size-4" />
                     </button>

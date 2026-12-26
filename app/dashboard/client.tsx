@@ -591,7 +591,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
       user={user}
       onSignOut={handleSignOut}
       topbarExtra={(
-        <button type="button" onClick={() => setCopilotOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] bg-white/[.03] px-3 text-xs font-semibold text-[var(--ice)] transition hover:border-[var(--c3)]/40 hover:text-[var(--c4)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]">
+        <button type="button" onClick={() => setCopilotOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] bg-white/[.03] px-3 text-xs font-semibold text-[var(--ice)] transition hover:border-[var(--c3)]/40 hover:text-[var(--c4)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#34B8E5]">
           <Bot className="size-4" /> Copilot
         </button>
       )}

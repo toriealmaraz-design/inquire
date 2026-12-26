@@ -100,19 +100,19 @@ export function MomoBatch() {
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <label className="text-[11px] font-semibold text-slate-400">
             Job ticket identifier
-            <input value={receiptTicket} onChange={(e) => setReceiptTicket(e.target.value)} maxLength={20} placeholder="AC-2610-001" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
+            <input value={receiptTicket} onChange={(e) => setReceiptTicket(e.target.value)} maxLength={20} placeholder="AC-2610-001" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#0C475A]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
           </label>
           <label className="text-[11px] font-semibold text-slate-400">
             MoMo transaction reference
-            <input value={receiptReference} onChange={(e) => setReceiptReference(e.target.value)} maxLength={120} placeholder="Transaction reference" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
+            <input value={receiptReference} onChange={(e) => setReceiptReference(e.target.value)} maxLength={120} placeholder="Transaction reference" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#0C475A]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
           </label>
           <label className="text-[11px] font-semibold text-slate-400">
             Settlement date
-            <input type="date" value={receiptDate} onChange={(e) => setReceiptDate(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#060B14]/80 px-2.5 text-xs text-white outline-none focus:border-cyan-300/60" />
+            <input type="date" value={receiptDate} onChange={(e) => setReceiptDate(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#0C475A]/80 px-2.5 text-xs text-white outline-none focus:border-cyan-300/60" />
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={saveReceipt} disabled={receiptBusy || !receiptTicket.trim() || (!receiptReference.trim() && !receiptDate)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-cyan-300 px-3 text-[11px] font-bold text-[#060B14] transition hover:bg-cyan-200 disabled:opacity-50">
+          <button type="button" onClick={saveReceipt} disabled={receiptBusy || !receiptTicket.trim() || (!receiptReference.trim() && !receiptDate)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-cyan-300 px-3 text-[11px] font-bold text-[#0C475A] transition hover:bg-cyan-200 disabled:opacity-50">
             {receiptBusy ? 'Recording receipt' : 'Record payout receipt'}
           </button>
           {receiptSaved && <span role="status" className="text-[11px] text-emerald-300">{receiptSaved}</span>}

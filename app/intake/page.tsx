@@ -29,7 +29,7 @@ export default function IntakeScopePage() {
           const Icon = item.icon
           const selected = item.id === track
           return (
-            <button key={item.id} type="button" onClick={() => setTrack(item.id)} aria-pressed={selected} className={`portal-glass portal-glass-hover rounded-2xl p-4 text-left ${selected ? 'border-[#00F0FF]/70 ring-1 ring-[#00F0FF]/40' : ''}`}>
+            <button key={item.id} type="button" onClick={() => setTrack(item.id)} aria-pressed={selected} className={`portal-glass portal-glass-hover rounded-2xl p-4 text-left ${selected ? 'border-[#34B8E5]/70 ring-1 ring-[#34B8E5]/40' : ''}`}>
               <span className="flex size-10 items-center justify-center rounded-xl border border-[rgba(120,208,237,0.22)] bg-[var(--c3)]/10 text-[var(--c4)]"><Icon className="size-5" /></span>
               <strong className="mt-4 block text-sm text-[var(--ice)]">{item.title}</strong>
               <span className="mt-1 block text-xs leading-5 text-[#C9DFE8]">{item.subtitle}</span>

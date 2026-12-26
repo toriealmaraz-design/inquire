@@ -259,7 +259,7 @@ export function CopilotPanel({ open, onClose, page, ticketId }: { open: boolean;
                     <p className="mt-2 text-xs text-slate-400">Dismissed — nothing was changed.</p>
                   ) : (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" disabled={proposalState[m.proposal.proposalId] === 'working'} onClick={() => decideProposal(m.proposal!, 'confirm')} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#00F0FF] px-3 text-xs font-bold text-[#060B14] hover:bg-[#F8FAFC] disabled:opacity-50">
+                      <button type="button" disabled={proposalState[m.proposal.proposalId] === 'working'} onClick={() => decideProposal(m.proposal!, 'confirm')} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#34B8E5] px-3 text-xs font-bold text-[#0C475A] hover:bg-[#F2FAFD] disabled:opacity-50">
                         <Check className="size-4" /> Confirm
                       </button>
                       <button type="button" disabled={proposalState[m.proposal.proposalId] === 'working'} onClick={() => decideProposal(m.proposal!, 'dismiss')} className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:bg-white/5 disabled:opacity-50">
@@ -325,8 +325,8 @@ export function CopilotPanel({ open, onClose, page, ticketId }: { open: boolean;
               rows={2}
               className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-white/10 bg-[#0F2847] px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400/60"
             />
-            <button type="submit" disabled={busy || !input.trim()} aria-label="Send to copilot" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#00F0FF] text-[#060B14] transition hover:bg-[#F8FAFC] disabled:opacity-50">
-              {busy ? <span className="size-4 animate-spin rounded-full border-2 border-[#060B14]/30 border-t-[#060B14]" /> : <Send className="size-5" />}
+            <button type="submit" disabled={busy || !input.trim()} aria-label="Send to copilot" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#34B8E5] text-[#0C475A] transition hover:bg-[#F2FAFD] disabled:opacity-50">
+              {busy ? <span className="size-4 animate-spin rounded-full border-2 border-[#0C475A]/30 border-t-[#0C475A]" /> : <Send className="size-5" />}
             </button>
           </div>
           <p className="mt-1.5 text-[10px] leading-4 text-slate-500">AI-generated — check important details. Actions need your confirmation; nothing is sent to clients.</p>
