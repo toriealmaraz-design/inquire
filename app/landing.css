@@ -3,9 +3,9 @@
   isolation: isolate;
   background:
     radial-gradient(1100px 620px at 10% -8%, rgba(52, 184, 229, 0.16), transparent 58%),
-    radial-gradient(900px 560px at 96% 4%, rgba(21, 124, 158, 0.18), transparent 60%),
-    radial-gradient(680px 480px at 52% 42%, rgba(12, 71, 90, 0.10), transparent 68%),
-    linear-gradient(180deg, #07131e 0%, var(--landing-bg) 38%, #050d18 100%);
+    radial-gradient(900px 560px at 96% 4%, rgba(21, 124, 158, 0.20), transparent 60%),
+    radial-gradient(760px 520px at 52% 44%, rgba(12, 71, 90, 0.22), transparent 68%),
+    linear-gradient(180deg, #071925 0%, var(--landing-bg) 40%, #041018 100%);
   color: var(--landing-ink);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
   -webkit-font-smoothing: antialiased;

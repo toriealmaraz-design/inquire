@@ -188,6 +188,8 @@
   --brand-3: #34B8E5;
   --brand-4: #78D0ED;
   --brand-5: #BBE7F6;
+  --brand-gradient: linear-gradient(100deg, #0C475A 0%, #157C9E 25%, #34B8E5 50%, #78D0ED 75%, #BBE7F6 100%);
+  --brand-gradient-cta: linear-gradient(135deg, #157C9E 0%, #34B8E5 52%, #78D0ED 100%);
 
   --gn-bg: #060b14;
   --gn-bg-elevated: #0a0f1c;
