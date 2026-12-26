@@ -101,11 +101,11 @@ export function DashboardShell({
     <>
       <div className="flex h-full flex-col">
         <a href="/" className="flex items-center gap-3 px-5 py-6">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[rgba(0,240,255,0.22)] bg-[#00F0FF]/10 shadow-[0_0_24px_rgba(0,240,255,0.22)]">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[rgba(0,240,255,0.22)] bg-[var(--c3)]/10 shadow-[0_0_24px_rgba(0,240,255,0.22)]">
             <BrandLogo width={28} height={28} className="size-7 rounded-lg object-cover" />
           </span>
           <span className="min-w-0">
-            <strong className="block truncate text-sm font-bold tracking-tight text-[#F8FAFC]">Gemini Nexus</strong>
+            <strong className="block truncate text-sm font-bold tracking-tight text-[var(--ice)]">Gemini Nexus</strong>
             <small className="block truncate text-[10px] font-semibold uppercase tracking-[.18em] text-[#94A3B8]">{product}</small>
           </span>
         </a>
@@ -125,12 +125,12 @@ export function DashboardShell({
                     title={item.hint || item.label}
                     className={`portal-focus group relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
                       current
-                        ? 'bg-[#00F0FF]/10 font-semibold text-[#F8FAFC]'
-                        : 'text-[#94A3B8] hover:bg-white/[.04] hover:text-[#F8FAFC]'
+                        ? 'bg-[var(--c3)]/10 font-semibold text-[var(--ice)]'
+                        : 'text-[#94A3B8] hover:bg-white/[.04] hover:text-[var(--ice)]'
                     }`}
                   >
-                    {current && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-[#00F0FF] shadow-[0_0_12px_rgba(0,240,255,0.8)]" aria-hidden="true" />}
-                    <Icon className={`size-[18px] shrink-0 ${current ? 'text-[#00F0FF]' : 'text-[#64748B] group-hover:text-[#00F0FF]'}`} />
+                    {current && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-[var(--c3)] shadow-[0_0_12px_rgba(0,240,255,0.8)]" aria-hidden="true" />}
+                    <Icon className={`size-[18px] shrink-0 ${current ? 'text-[var(--c4)]' : 'text-[#64748B] group-hover:text-[var(--c4)]'}`} />
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {typeof item.badge === 'number' && item.badge > 0 && (
                       <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">{item.badge}</span>
@@ -144,31 +144,31 @@ export function DashboardShell({
           <p className="px-3 pb-2 pt-6 text-[10px] font-bold uppercase tracking-[.2em] text-[#64748B]">Shortcuts</p>
           <ul className="flex flex-col gap-1">
             <li>
-              <a href="/" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-[#94A3B8] transition hover:bg-white/[.04] hover:text-[#F8FAFC]">
+              <a href="/" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-[#94A3B8] transition hover:bg-white/[.04] hover:text-[var(--ice)]">
                 <Home className="size-[18px] text-[#64748B]" /> View site
               </a>
             </li>
             <li>
-              <a href="/dashboard/help" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-[#94A3B8] transition hover:bg-white/[.04] hover:text-[#F8FAFC]">
+              <a href="/dashboard/help" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-[#94A3B8] transition hover:bg-white/[.04] hover:text-[var(--ice)]">
                 <HelpCircle className="size-[18px] text-[#64748B]" /> Help centre
               </a>
             </li>
           </ul>
         </nav>
 
-        <div className="border-t border-[#1B2A40] p-3">
+        <div className="border-t border-[rgba(120,208,237,0.22)] p-3">
           <div className="flex items-center gap-3 rounded-xl bg-white/[.03] p-3">
             {user.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={user.image} alt="" className="size-9 shrink-0 rounded-full object-cover" loading="lazy" />
             ) : (
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#00F0FF] to-[#0EA5E9] text-xs font-bold text-[#060B14]">{initials(user.name, user.email)}</span>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#00F0FF] to-[#0EA5E9] text-xs font-bold text-[var(--ink)]">{initials(user.name, user.email)}</span>
             )}
             <span className="min-w-0 flex-1">
-              <strong className="block truncate text-xs font-semibold text-[#F8FAFC]" title={user.name || ''}>{user.name || 'Signed in'}</strong>
+              <strong className="block truncate text-xs font-semibold text-[var(--ice)]" title={user.name || ''}>{user.name || 'Signed in'}</strong>
               <small className="block truncate text-[10px] uppercase tracking-[.12em] text-[#94A3B8]">{user.role?.replace(/_/g, ' ') || product}</small>
             </span>
-            <button type="button" onClick={onSignOut} aria-label="Sign out" title="Sign out" className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#94A3B8] transition hover:bg-white/5 hover:text-[#F8FAFC]">
+            <button type="button" onClick={onSignOut} aria-label="Sign out" title="Sign out" className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#94A3B8] transition hover:bg-white/5 hover:text-[var(--ice)]">
               <LogOut className="size-4" />
             </button>
           </div>
@@ -178,22 +178,22 @@ export function DashboardShell({
   )
 
   return (
-    <div className="portal-page relative min-h-screen overflow-x-hidden bg-[#060B14] text-[#F8FAFC]">
+    <div className="portal-page relative min-h-screen overflow-x-hidden bg-[var(--c1)] text-[var(--ice)]">
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -left-40 top-0 h-96 w-96 rounded-full bg-[#00F0FF]/[.06] blur-[120px]" />
+        <div className="absolute -left-40 top-0 h-96 w-96 rounded-full bg-[var(--c3)]/[.06] blur-[120px]" />
         <div className="absolute right-0 top-40 h-[34rem] w-[34rem] rounded-full bg-[#0EA5E9]/[.07] blur-[150px]" />
       </div>
 
       {/* Desktop rail */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] border-r border-[#1B2A40] bg-[#0A0F1C]/95 backdrop-blur-xl lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] border-r border-[rgba(120,208,237,0.22)] bg-[#0A0F1C]/95 backdrop-blur-xl lg:block">
         {rail}
       </aside>
 
       {/* Mobile drawer */}
       <div className={`fixed inset-0 z-50 lg:hidden ${drawerOpen ? '' : 'pointer-events-none'}`} aria-hidden={!drawerOpen}>
         <div className={`absolute inset-0 bg-[#02060D]/70 backdrop-blur-sm transition-opacity ${drawerOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setDrawerOpen(false)} />
-        <aside className={`absolute inset-y-0 left-0 w-[280px] border-r border-[#1B2A40] bg-[#0A0F1C] shadow-2xl shadow-black/50 transition-transform duration-300 ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-          <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation" className="absolute right-3 top-5 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-white/5 hover:text-[#F8FAFC]">
+        <aside className={`absolute inset-y-0 left-0 w-[280px] border-r border-[rgba(120,208,237,0.22)] bg-[#0A0F1C] shadow-2xl shadow-black/50 transition-transform duration-300 ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+          <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation" className="absolute right-3 top-5 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-white/5 hover:text-[var(--ice)]">
             <X className="size-5" />
           </button>
           {rail}
@@ -201,16 +201,16 @@ export function DashboardShell({
       </div>
 
       <div className="relative lg:pl-[264px]">
-        <header className="sticky top-0 z-30 border-b border-[#1B2A40] bg-[#060B14]/85 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-[rgba(120,208,237,0.22)] bg-[var(--c1)]/85 backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
-              <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open navigation" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#1B2A40] text-[#94A3B8] transition hover:text-[#F8FAFC] lg:hidden">
+              <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open navigation" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[rgba(120,208,237,0.22)] text-[#94A3B8] transition hover:text-[var(--ice)] lg:hidden">
                 <Menu className="size-5" />
               </button>
               <div className="flex min-w-0 items-center gap-2 text-xs">
                 <span className="hidden text-[#64748B] sm:inline">{product}</span>
                 <span className="hidden text-[#1B2A40] sm:inline">/</span>
-                <span className="truncate font-semibold text-[#F8FAFC]">{active}</span>
+                <span className="truncate font-semibold text-[var(--ice)]">{active}</span>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -231,7 +231,7 @@ export function DashboardShell({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={user.image} alt="" className="size-9 rounded-full object-cover ring-1 ring-[#1B2A40]" />
               ) : (
-                <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-[#00F0FF] to-[#0EA5E9] text-xs font-bold text-[#060B14]">{initials(user.name, user.email)}</span>
+                <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-[#00F0FF] to-[#0EA5E9] text-xs font-bold text-[var(--ink)]">{initials(user.name, user.email)}</span>
               )}
             </div>
           </div>
@@ -239,16 +239,16 @@ export function DashboardShell({
         <ManualDrawer open={manualOpen} initialSlug={manualSlug} onClose={() => setManualOpen(false)} />
 
         <main className="mx-auto w-full max-w-[1400px] px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
-          <section className="relative overflow-hidden rounded-3xl border border-[#1B2A40] bg-[#0A0F1C]/80 p-5 shadow-[0_24px_80px_-48px_rgba(0,240,255,0.5)] sm:p-6 lg:p-7">
-            <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#00F0FF]/10 blur-3xl" aria-hidden="true" />
+          <section className="relative overflow-hidden rounded-3xl border border-[rgba(120,208,237,0.22)] bg-[#0A0F1C]/80 p-5 shadow-[0_24px_80px_-48px_rgba(0,240,255,0.5)] sm:p-6 lg:p-7">
+            <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--c3)]/10 blur-3xl" aria-hidden="true" />
             <div className="pointer-events-none absolute inset-0 opacity-[.18]" style={{ backgroundImage: 'linear-gradient(rgba(0,240,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(0,240,255,.12) 1px, transparent 1px)', backgroundSize: '48px 48px' }} aria-hidden="true" />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.22em] text-[#00F0FF]">
-                  <span className="size-1.5 rounded-full bg-[#00F0FF] shadow-[0_0_10px_rgba(0,240,255,0.9)]" />
+                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.22em] text-[var(--c4)]">
+                  <span className="size-1.5 rounded-full bg-[var(--c3)] shadow-[0_0_10px_rgba(0,240,255,0.9)]" />
                   {roleLabel}
                 </p>
-                <h1 className="mt-3 text-2xl font-bold tracking-[-.03em] text-[#F8FAFC] sm:text-3xl">{title}</h1>
+                <h1 className="mt-3 text-2xl font-bold tracking-[-.03em] text-[var(--ice)] sm:text-3xl">{title}</h1>
                 <p className="mt-2 max-w-[68ch] text-sm leading-[1.65] text-[#94A3B8]">{subtitle}</p>
               </div>
               {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -257,15 +257,15 @@ export function DashboardShell({
 
           {children}
 
-          <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#1B2A40] pt-5 text-[11px] text-[#64748B]">
+          <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(120,208,237,0.22)] pt-5 text-[11px] text-[#64748B]">
             <span>Gemini Nexus · {product}</span>
-            <a href="/" className="inline-flex min-h-11 items-center gap-1 text-[#94A3B8] transition hover:text-[#00F0FF]">Back to site <ArrowUpRight className="size-3.5" /></a>
+            <a href="/" className="inline-flex min-h-11 items-center gap-1 text-[#94A3B8] transition hover:text-[var(--c4)]">Back to site <ArrowUpRight className="size-3.5" /></a>
           </footer>
         </main>
       </div>
 
       {/* Mobile bottom tab bar replaces the rail on small screens. */}
-      <nav aria-label={`${product} quick navigation`} className="fixed inset-x-0 bottom-0 z-40 border-t border-[#1B2A40] bg-[#0A0F1C]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav aria-label={`${product} quick navigation`} className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(120,208,237,0.22)] bg-[#0A0F1C]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${Math.min(4, nav.length) + 1}, minmax(0, 1fr))` }}>
           {nav.slice(0, 4).map((item) => {
             const Icon = item.icon
@@ -276,13 +276,13 @@ export function DashboardShell({
                   type="button"
                   onClick={() => select(item.label)}
                   aria-current={current ? 'page' : undefined}
-                  className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00F0FF] ${current ? 'text-[#00F0FF]' : 'text-[#94A3B8]'}`}
+                  className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00F0FF] ${current ? 'text-[var(--c4)]' : 'text-[#94A3B8]'}`}
                 >
-                  {current && <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[#00F0FF]" aria-hidden="true" />}
+                  {current && <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[var(--c3)]" aria-hidden="true" />}
                   <Icon className="size-5" />
                   <span className="max-w-full truncate">{item.label}</span>
                   {typeof item.badge === 'number' && item.badge > 0 && (
-                    <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-amber-300 text-[9px] font-bold text-[#060B14]">{item.badge > 9 ? '9+' : item.badge}</span>
+                    <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-amber-300 text-[9px] font-bold text-[var(--ink)]">{item.badge > 9 ? '9+' : item.badge}</span>
                   )}
                 </button>
               </li>

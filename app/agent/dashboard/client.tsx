@@ -211,7 +211,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
       onSignOut={handleSignOut}
       actions={
         <>
-          <a href="/onboarding" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+          <a href="/onboarding" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] bg-white/[.03] px-4 text-xs font-semibold text-[var(--ice)] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
             Edit skills profile <ArrowUpRight className="size-3.5" />
           </a>
           <a href="/complaints" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[.07] px-4 text-xs font-semibold text-amber-200 transition hover:bg-amber-300/15">
@@ -250,10 +250,10 @@ export function AgentDashboardClient({ user }: { user: User }) {
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Growth</p>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Referral hub</h2>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Referral hub</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">Share your link, track referred briefs, and see the commission each job carries.</p>
           </div>
-          <span className="rounded-full border border-[#1B2A40] bg-white/[.03] px-3 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#94A3B8]">{earnings ? `${earnings.commissionPercent}% commission` : 'Commission loading'}</span>
+          <span className="rounded-full border border-[rgba(120,208,237,0.22)] bg-white/[.03] px-3 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#94A3B8]">{earnings ? `${earnings.commissionPercent}% commission` : 'Commission loading'}</span>
         </div>
 
         <div className={`${glass} mt-4 rounded-3xl p-5 sm:p-6`}>
@@ -310,7 +310,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Team</p>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Your network</h2>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Your network</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">Invite sub-agents and watch overrides accrue from platform margin only.</p>
           </div>
         </div>
@@ -344,7 +344,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Delivery</p>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Assignments</h2>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Assignments</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">Work routed to you by admins, with the job price and your commission.</p>
           </div>
         </div>
@@ -397,7 +397,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Money</p>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Payouts and standing</h2>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Payouts and standing</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">Withdrawal history, the monthly referral contest, and announcements.</p>
           </div>
         </div>
@@ -418,7 +418,7 @@ export function AgentDashboardClient({ user }: { user: User }) {
           <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Share kit</p>
-              <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Ready-to-share messages</h2>
+              <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Ready-to-share messages</h2>
               <p className="mt-1 text-xs text-[#94A3B8]">Guidance, structuring, debugging and formatting support — your link is already included.</p>
             </div>
           </div>
@@ -489,7 +489,7 @@ function WorkerSection() {
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Delivery</p>
-          <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">My work</h2>
+          <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">My work</h2>
           <p className="mt-1 text-xs text-[#94A3B8]">Tickets assigned to you, your specialist fees, and your rating.</p>
         </div>
       </div>
@@ -649,7 +649,7 @@ function ProfileSection({ user }: { user: User }) {
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#00F0FF]">Account</p>
-          <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F8FAFC]">Profile &amp; modes</h2>
+          <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--ice)]">Profile &amp; modes</h2>
           <p className="mt-1 text-xs text-[#94A3B8]">How you take part, what is still missing, and what you get notified about.</p>
         </div>
       </div>
@@ -660,7 +660,7 @@ function ProfileSection({ user }: { user: User }) {
           <p className="text-xs tabular-nums text-slate-400">{pct}%</p>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completeness">
-          <div className="h-full rounded-full bg-[#00F0FF]" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-[var(--c3)]" style={{ width: `${pct}%` }} />
         </div>
         {items.some((i) => !i.done) ? (
           <ul className="mt-3 space-y-1 text-xs leading-5 text-slate-400">

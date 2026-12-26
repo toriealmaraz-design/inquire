@@ -591,16 +591,16 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
       user={user}
       onSignOut={handleSignOut}
       topbarExtra={(
-        <button type="button" onClick={() => setCopilotOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-3 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]">
+        <button type="button" onClick={() => setCopilotOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] bg-white/[.03] px-3 text-xs font-semibold text-[var(--ice)] transition hover:border-[var(--c3)]/40 hover:text-[var(--c4)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00F0FF]">
           <Bot className="size-4" /> Copilot
         </button>
       )}
       actions={
         <>
-          <a href="/intake" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#00F0FF] px-4 text-xs font-bold text-[#060B14] transition hover:bg-[#F8FAFC]">
+          <a href="/intake" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--c3)] px-4 text-xs font-bold text-[var(--ink)] transition hover:bg-[color-mix(in_srgb,var(--c3)_80%,white)]">
             New brief
           </a>
-          <a href="/dashboard/help" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1B2A40] bg-white/[.03] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]">
+          <a href="/dashboard/help" className="portal-focus inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] bg-white/[.03] px-4 text-xs font-semibold text-[var(--ice)] transition hover:border-[var(--c3)]/40 hover:text-[var(--c4)]">
             <BookOpen className="size-3.5" /> Help
           </a>
         </>
@@ -643,15 +643,15 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
               {(isSuperAdmin || isSubAdmin) && <div className="mt-5"><MomoBatch /></div>}
               {(isSuperAdmin || isSubAdmin) && (
                 <section className={`${glass} mt-5 rounded-3xl p-5 sm:p-6`} aria-label="Operations standards">
-                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#00F0FF]">Standards</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[var(--c4)]">Standards</p>
                   <AnimatedHeading as="h2" className="mt-1 text-base font-bold">Operations standards</AnimatedHeading>
                   <div className="mt-4 grid gap-3 lg:grid-cols-2">
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                      <p className="text-xs font-bold text-[#F8FAFC]">Revision limit</p>
+                      <p className="text-xs font-bold text-[var(--ice)]">Revision limit</p>
                       <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two revision rounds are included per ticket. Further changes are handled in Live Chat after the client signs off.</p>
                     </div>
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                      <p className="text-xs font-bold text-[#F8FAFC]">Internal quality assurance buffer</p>
+                      <p className="text-xs font-bold text-[var(--ice)]">Internal quality assurance buffer</p>
                       <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two hours are reserved before delivery for checks, formatting and a final link review. Delivery is blocked until the checklist is signed off.</p>
                     </div>
                   </div>
@@ -988,7 +988,7 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
                                 onClick={() => updateBrief(s.id, { action: 'deliver' })}
                                 disabled={payingId === s.id}
                                 title="Requires all four quality-assurance checks and sign-off"
-                                className="h-9 rounded-lg border border-[#00F0FF]/30 px-3 font-bold text-[#00F0FF] hover:bg-[#00F0FF]/10 disabled:opacity-50"
+                                className="h-9 rounded-lg border border-[var(--c3)]/30 px-3 font-bold text-[var(--c4)] hover:bg-[var(--c3)]/10 disabled:opacity-50"
                               >
                                 Mark delivered
                               </button>
