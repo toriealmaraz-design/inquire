@@ -62,18 +62,32 @@ export function ServicesSection({ onLaneSelect, onProof, onPreset }: ServicesSec
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-landing-line pt-3.5">
-                {lane.presets.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => onPreset(lane.id, preset.volume, preset.note, preset.label)}
-                    aria-label={`Load ${preset.label} preset: ${preset.volume} ${lane.unit}. ${preset.note}`}
-                    className="inline-flex min-h-9 items-center rounded-full border border-landing-line bg-landing-bg/80 px-3 py-1.5 text-xs text-landing-muted transition hover:border-landing-cyan hover:text-landing-cyan"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
+              <div className="mt-4 border-t border-landing-line pt-3.5">
+                <div className="flex flex-wrap gap-2">
+                  {lane.presets.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => onPreset(lane.id, preset.volume, preset.note, preset.label)}
+                      aria-label={`Load ${preset.label} preset: ${preset.volume} ${lane.unit}. ${preset.note}`}
+                      className="inline-flex min-h-9 items-center rounded-full border border-landing-line bg-landing-bg/80 px-3 py-1.5 text-xs text-landing-muted transition hover:border-landing-cyan hover:text-landing-cyan"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {['Sample A', 'Sample B', 'Sample C'].map((label, i) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => onProof(lane.proofTab)}
+                      className="inline-flex min-h-9 items-center rounded-full border border-[rgba(52,184,229,0.28)] bg-[rgba(52,184,229,0.08)] px-3 py-1.5 text-xs text-landing-cyan transition hover:border-landing-cyan hover:bg-[rgba(52,184,229,0.14)]"
+                    >
+                      Proof chip {i + 1}
+                    </button>
+                  ))}
+                </div>
               </div>
             </article>
           ))}
