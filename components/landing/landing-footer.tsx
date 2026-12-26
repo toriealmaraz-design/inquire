@@ -7,13 +7,12 @@ type LandingFooterProps = {
   onStartBrief: () => void
   onOpenProof: () => void
   onOpenPalette: () => void
-  onReplayLoader: () => void
 }
 
 const linkClass = 'inline-flex min-h-9 items-center text-sm text-landing-muted transition hover:text-landing-cyan'
 const headingClass = 'font-mono text-xs uppercase tracking-[0.2em] text-landing-subtle'
 
-export function LandingFooter({ onStartBrief, onOpenProof, onOpenPalette, onReplayLoader }: LandingFooterProps) {
+export function LandingFooter({ onStartBrief, onOpenProof, onOpenPalette }: LandingFooterProps) {
   return (
     <footer className="landing-footer relative overflow-hidden bg-landing-surface/40 pt-10">
       <div className="landing-footer-glow pointer-events-none absolute inset-x-0 bottom-0 h-56" aria-hidden="true" />
@@ -72,11 +71,6 @@ export function LandingFooter({ onStartBrief, onOpenProof, onOpenPalette, onRepl
                 <li>
                   <button type="button" onClick={onOpenPalette} className={linkClass}>
                     Command Palette
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={onReplayLoader} className={linkClass}>
-                    Replay Loader
                   </button>
                 </li>
               </ul>

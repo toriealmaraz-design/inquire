@@ -52,7 +52,7 @@ export function EstimatorSection({
             Know the price before you begin
           </h2>
           <p className="mt-3 text-[15px] leading-7 text-landing-muted">
-            Instant GHS estimate. No booking call required—a specialist confirms before payment.
+            Instant GHS estimate. No booking call required—a specialist confirms before payment. Paystack (card or Mobile Money) is used after confirmation.
           </p>
         </div>
 
@@ -137,17 +137,24 @@ export function EstimatorSection({
                 </div>
               </fieldset>
 
-              <label className="inline-flex cursor-pointer select-none items-center gap-2.5 text-sm text-landing-ink">
+              <div>
+                <label htmlFor="est-discount-code" className="mb-1.5 block text-xs font-medium text-landing-muted">
+                  Discount code <span className="text-landing-subtle">(optional)</span>
+                </label>
                 <input
-                  type="checkbox"
-                  checked={discount}
-                  onChange={(event) => onDiscountChange(event.target.checked)}
-                  className="size-4 rounded border-landing-line"
+                  id="est-discount-code"
+                  type="text"
+                  inputMode="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Enter code"
+                  className={control}
+                  aria-describedby="est-discount-note"
                 />
-                <span>
-                  Apply First-Time Discount <span className="font-mono text-landing-cyan">(−10%)</span>
-                </span>
-              </label>
+                <p id="est-discount-note" className="mt-1.5 text-xs text-landing-subtle">
+                  Codes are checked by our team before payment. No self-applied discounts.
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-col gap-4 border-t border-landing-line pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
@@ -157,7 +164,7 @@ export function EstimatorSection({
                   GHS {total}
                 </p>
                 <p className="mt-2 text-xs leading-relaxed text-landing-muted">
-                  Paystack checkout link issued only after quote confirmation.
+                  Paystack (card or Mobile Money) checkout link issued only after quote confirmation.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">

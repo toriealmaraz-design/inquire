@@ -52,7 +52,7 @@ export function LandingPage() {
   const [proofOpen, setProofOpen] = useState<ProofOpen | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [toast, setToast] = useState('')
-  const [loaderKey, setLoaderKey] = useState(0)
+  const [loaderKey] = useState(0)
   const [estimator, setEstimator] = useState<EstimatorState>({
     service: 'research',
     volume: laneById('research').defaultVolume,
@@ -132,11 +132,6 @@ export function LandingPage() {
   }, [])
 
   const scrollToEstimator = useCallback(() => scrollToId('estimator'), [scrollToId])
-
-  const replayLoader = useCallback(() => {
-    setLoaderKey((key) => key + 1)
-    window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [])
 
   const startFresh = useCallback(() => openBrief(1), [openBrief])
   const openLaneStep = useCallback(() => openBrief(2), [openBrief])
@@ -257,15 +252,8 @@ export function LandingPage() {
         keywords: 'price quote cost',
         run: scrollToEstimator,
       },
-      {
-        id: 'loader',
-        label: 'Replay loader',
-        hint: 'Intro animation',
-        keywords: 'preloader replay',
-        run: replayLoader,
-      },
     ],
-    [openBrief, openProof, replayLoader, router, scrollToEstimator]
+    [openBrief, openProof, router, scrollToEstimator]
   )
 
   return (
@@ -304,7 +292,6 @@ export function LandingPage() {
         onStartBrief={startFresh}
         onOpenProof={openProofSamples}
         onOpenPalette={openPalette}
-        onReplayLoader={replayLoader}
       />
 
       <LiveChatLauncher />

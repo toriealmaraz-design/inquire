@@ -31,7 +31,7 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
       number: '03',
       hint: 'Quote confirmation',
       title: 'Quote confirmation',
-      description: 'Confirm your GHS quote first, then pay via Paystack / MoMo only when ready.',
+      description: 'Confirm your GHS quote first, then pay via Paystack (card or Mobile Money) only when ready.',
       action: onQuoteStep,
       ariaLabel: 'Quote confirmation: jump to the GHS estimator',
     },

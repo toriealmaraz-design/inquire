@@ -73,7 +73,7 @@ function OperationsConsole() {
               <span className="size-1.5 rounded-full bg-landing-line-strong/30" />
             </span>
             <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-landing-subtle">
-              Operations Console <span className="mx-1 text-landing-subtle/40">/</span> Live Demo
+              Operations Console <span className="mx-1 text-landing-subtle/40">/</span> Example ticket (demo data)
             </p>
           </div>
           <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-landing-ink sm:text-[1.85rem]">
