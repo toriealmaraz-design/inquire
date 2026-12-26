@@ -81,7 +81,7 @@ function OperationsConsole() {
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-landing-cyan/25 bg-landing-cyan/[0.07] px-2.5 py-1 text-[11px] font-medium text-landing-cyan shadow-[inset_0_1px_0_rgba(232,238,245,0.06)]">
-          <span className="size-1.5 rounded-full bg-landing-cyan shadow-[0_0_10px_2px_rgba(34,211,238,0.55)] motion-safe:animate-pulse" aria-hidden="true" />
+          <span className="size-1.5 rounded-full bg-landing-cyan shadow-[0_0_10px_2px_rgba(52,184,229,0.55)] motion-safe:animate-pulse" aria-hidden="true" />
           {current.badge}
         </span>
       </div>
@@ -179,7 +179,7 @@ export function Hero({ onStartBrief }: { onStartBrief: () => void }) {
           <div className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-landing-line bg-landing-surface/45 px-3.5 py-1.5 shadow-[inset_0_1px_0_rgba(232,238,245,0.08)] backdrop-blur-md">
             <span className="relative flex size-2" aria-hidden="true">
               <span className="absolute inline-flex size-full rounded-full bg-landing-cyan/70 motion-safe:animate-ping" />
-              <span className="relative inline-flex size-2 rounded-full bg-landing-cyan shadow-[0_0_10px_2px_rgba(34,211,238,0.45)]" />
+              <span className="relative inline-flex size-2 rounded-full bg-landing-cyan shadow-[0_0_10px_2px_rgba(52,184,229,0.45)]" />
             </span>
             <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-landing-muted">
               Ghana <span className="mx-1.5 text-landing-subtle/70">·</span> Assignment Assistance

@@ -2,10 +2,10 @@
   color-scheme: dark;
   isolation: isolate;
   background:
-    radial-gradient(1100px 620px at 10% -8%, rgba(34, 211, 238, 0.15), transparent 58%),
-    radial-gradient(900px 560px at 96% 4%, rgba(59, 130, 246, 0.17), transparent 60%),
-    radial-gradient(680px 480px at 52% 42%, rgba(123, 44, 191, 0.07), transparent 68%),
-    linear-gradient(180deg, #081424 0%, var(--landing-bg) 38%, #050b16 100%);
+    radial-gradient(1100px 620px at 10% -8%, rgba(52, 184, 229, 0.16), transparent 58%),
+    radial-gradient(900px 560px at 96% 4%, rgba(21, 124, 158, 0.18), transparent 60%),
+    radial-gradient(680px 480px at 52% 42%, rgba(12, 71, 90, 0.10), transparent 68%),
+    linear-gradient(180deg, #07131e 0%, var(--landing-bg) 38%, #050d18 100%);
   color: var(--landing-ink);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
   -webkit-font-smoothing: antialiased;
@@ -43,7 +43,7 @@
   background-color: color-mix(in srgb, var(--landing-bg) 72%, transparent);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
-  box-shadow: inset 0 -1px 0 rgba(232, 238, 245, 0.04);
+  box-shadow: inset 0 -1px 0 rgba(187, 231, 246, 0.04);
 }
 
 .landing-root section[id] {
@@ -124,8 +124,8 @@
 
 .landing-footer-glow {
   background:
-    radial-gradient(560px ellipse at 50% 100%, rgba(34, 211, 238, 0.15), transparent 70%),
-    radial-gradient(460px ellipse at 88% 100%, rgba(59, 130, 246, 0.14), transparent 70%);
+    radial-gradient(560px ellipse at 50% 100%, rgba(52, 184, 229, 0.16), transparent 70%),
+    radial-gradient(460px ellipse at 88% 100%, rgba(21, 124, 158, 0.16), transparent 70%);
 }
 
 .landing-header::after {
@@ -147,10 +147,10 @@
 
 .landing-hero-glow {
   background:
-    radial-gradient(780px circle at 12% 14%, rgba(34, 211, 238, 0.18), transparent 56%),
-    radial-gradient(700px circle at 86% 22%, rgba(59, 130, 246, 0.22), transparent 56%),
-    radial-gradient(520px circle at 50% 0%, rgba(232, 238, 245, 0.04), transparent 60%),
-    linear-gradient(180deg, #07121f 0%, var(--landing-bg) 100%);
+    radial-gradient(780px circle at 12% 14%, rgba(52, 184, 229, 0.18), transparent 56%),
+    radial-gradient(700px circle at 86% 22%, rgba(21, 124, 158, 0.22), transparent 56%),
+    radial-gradient(520px circle at 50% 0%, rgba(187, 231, 246, 0.04), transparent 60%),
+    linear-gradient(180deg, #07131e 0%, var(--landing-bg) 100%);
 }
 
 .landing-hero-veil {
@@ -178,8 +178,8 @@
 
 .landing-hero-grid {
   background-image:
-    linear-gradient(to right, rgba(163, 195, 230, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(163, 195, 230, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, rgba(120, 208, 237, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(120, 208, 237, 0.055) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
@@ -196,8 +196,8 @@
   -webkit-backdrop-filter: blur(20px) saturate(140%);
   border: 1px solid var(--landing-line);
   box-shadow:
-    inset 0 1px 0 rgba(232, 238, 245, 0.08),
-    0 28px 70px -36px rgba(2, 12, 27, 0.95);
+    inset 0 1px 0 rgba(187, 231, 246, 0.08),
+    0 28px 70px -36px rgba(3, 14, 24, 0.95);
 }
 
 .landing-frame {
@@ -249,7 +249,7 @@
 }
 
 .landing-text-gradient {
-  background-image: linear-gradient(100deg, #a5f3fc 0%, var(--landing-cyan) 40%, #60a5fa 100%);
+  background-image: linear-gradient(100deg, #BBE7F6 0%, var(--landing-cyan) 40%, #78D0ED 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -269,7 +269,7 @@
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--landing-cyan) 14%, transparent),
     0 28px 64px -28px color-mix(in srgb, var(--landing-blue) 55%, transparent),
-    0 1px 0 0 rgba(232, 238, 245, 0.06) inset;
+    0 1px 0 0 rgba(187, 231, 246, 0.06) inset;
   transform: translateY(-2px);
 }
 
@@ -309,8 +309,8 @@
 
 .landing-preloader {
   background:
-    radial-gradient(560px circle at 50% 32%, rgba(34, 211, 238, 0.16), transparent 62%),
-    radial-gradient(520px circle at 50% 82%, rgba(59, 130, 246, 0.14), transparent 62%),
+    radial-gradient(560px circle at 50% 32%, rgba(52, 184, 229, 0.16), transparent 62%),
+    radial-gradient(520px circle at 50% 82%, rgba(21, 124, 158, 0.16), transparent 62%),
     var(--landing-bg);
   transition: transform 0.78s cubic-bezier(0.76, 0, 0.24, 1);
   will-change: transform;
@@ -333,7 +333,7 @@
 .landing-root .modal-scroll {
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(163, 195, 230, 0.22) transparent;
+  scrollbar-color: rgba(120, 208, 237, 0.22) transparent;
 }
 
 .landing-root .modal-scroll::-webkit-scrollbar {
@@ -345,7 +345,7 @@
 }
 
 .landing-root .modal-scroll::-webkit-scrollbar-thumb {
-  background: rgba(163, 195, 230, 0.2);
+  background: rgba(120, 208, 237, 0.2);
   border-radius: 9999px;
 }
 

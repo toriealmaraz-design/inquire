@@ -22,12 +22,12 @@ const fragmentShader = `
     vec2 b = vec2(cos(t * 0.5 + 1.8) * 0.38, sin(t * 0.7 + 2.0) * 0.3);
     float glowA = 0.2 / (0.18 + length(p - a) * 1.15);
     float glowB = 0.14 / (0.16 + length(p - b) * 1.2);
-    vec3 base = vec3(0.018, 0.065, 0.1);
-    vec3 cyan = vec3(0.0, 0.52, 0.62);
-    vec3 blue = vec3(0.08, 0.25, 0.46);
+    vec3 base = vec3(0.016, 0.055, 0.078);
+    vec3 cyan = vec3(0.12, 0.52, 0.66);
+    vec3 blue = vec3(0.05, 0.30, 0.42);
     vec3 color = base + cyan * glowA + blue * glowB;
     float vignette = smoothstep(1.25, 0.15, length(p * vec2(0.7, 1.0)));
-    gl_FragColor = vec4(color * (0.72 + 0.28 * vignette), 1.0);
+    gl_FragColor = vec4(color * (0.74 + 0.26 * vignette), 1.0);
   }
 `
 
@@ -115,7 +115,7 @@ export function ShaderGradient() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0"
       style={{
-        background: 'radial-gradient(ellipse at 28% 18%, rgba(0, 190, 215, .3), transparent 48%), radial-gradient(ellipse at 82% 34%, rgba(26, 94, 160, .28), transparent 50%)',
+        background: 'radial-gradient(ellipse at 28% 18%, rgba(52, 184, 229, .28), transparent 48%), radial-gradient(ellipse at 82% 34%, rgba(21, 124, 158, .26), transparent 50%)',
       }}
     />
   )

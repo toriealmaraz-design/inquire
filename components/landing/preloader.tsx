@@ -57,7 +57,7 @@ export function Preloader({ replayKey }: { replayKey: number }) {
       aria-label="Loading Gemini Nexus"
     >
       <div className="flex flex-col items-center">
-        <div className="mb-6 flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-landing-cyan/25 bg-landing-surface shadow-[0_0_44px_-6px_rgba(34,211,238,0.55)]">
+        <div className="mb-6 flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-landing-cyan/25 bg-landing-surface shadow-[0_0_44px_-6px_rgba(52,184,229,0.55)]">
           <BrandLogo width={56} height={56} className="size-14 object-cover" alt="" />
         </div>
         <div className="flex items-baseline gap-1 font-mono text-landing-ink">
