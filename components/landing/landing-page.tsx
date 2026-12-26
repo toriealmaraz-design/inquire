@@ -178,7 +178,7 @@ export function LandingPage() {
       } else if (m === 'proof') {
         const tab = (p.get('tab') as ProofTab) || 'research'
         overlayId.current += 1
-        setProofOpen({ id: overlayId.current, tab: (tab === 'slides' || tab === 'technical') ? tab : 'research' })
+        setProofOpen({ id: overlayId.current, tab: (tab === 'slides' || tab === 'code') ? tab : 'research' })
         setBriefOpen(null)
         setPaletteOpen(false)
       } else if (m === 'palette') {

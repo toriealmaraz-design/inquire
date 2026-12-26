@@ -10,7 +10,7 @@ import { TERMS_VERSION } from '@/lib/consent'
 
 const MIN_SUBMIT_MS = 3000
 
-function getFileInfo(files) {
+function getFileInfo(files: ArrayLike<unknown>) {
   if (files.length === 0) return 'No files attached. Final quote confirmed after review.'
   if (files.length === 1) return '1 file will be uploaded securely. Final quote confirmed after review.'
   return `${files.length} files will be uploaded securely. Final quote confirmed after review.`
