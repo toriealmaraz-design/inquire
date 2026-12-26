@@ -25,7 +25,7 @@ export default function IntakeBriefPage() {
   return (
     <IntakeShell current={2} title="Brief and files" subtitle="Tell us what good looks like">
       {/* Single natural language input - title derived from brief */}
-      <label htmlFor="intake-brief" className="text-sm font-semibold text-[#F8FAFC]">Describe your project</label>
+      <label htmlFor="intake-brief" className="text-sm font-semibold text-[var(--ice)]">Describe your project</label>
       <textarea
         id="intake-brief"
         value={brief}
@@ -33,15 +33,15 @@ export default function IntakeBriefPage() {
         maxLength={800}
         placeholder="For example: I need help reviewing my market research methodology and identifying gaps in my analysis. The goal is to understand what customers really want..."
         aria-invalid={Boolean(error) && !brief.trim()}
-        className="portal-input mt-3 h-40 w-full text-sm resize-y leading-relaxed border-yellow-500/20 focus:border-[#00F0FF]"
+        className="portal-input mt-3 h-40 w-full text-sm resize-y leading-relaxed border-yellow-500/20 focus:border-[var(--c3)]"
       />
 
-      <p className="mt-2 text-xs text-[#94A3B8]">{derivedTitle ? `Title derived: "${derivedTitle}…"` : ''}</p>
+      <p className="mt-2 text-xs text-[#C9DFE8]">{derivedTitle ? `Title derived: "${derivedTitle}…"` : ''}</p>
 
       <BriefCopilot minimal />
       {error && <p role="alert" className="mt-4 rounded-xl border border-rose-300/30 bg-rose-300/10 px-4 py-3 text-sm text-rose-200">{error}</p>}
 
-      <button onClick={next} className="portal-focus mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#00F0FF] font-bold text-[#060B14] transition hover:bg-[#F8FAFC]">
+      <button onClick={next} className="portal-focus mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--c3)] font-bold text-[var(--ink)] transition hover:bg-[color-mix(in_srgb,var(--c3)_80%,white)]">
         Continue to dispatch <ArrowRight className="size-4" />
       </button>
     </IntakeShell>

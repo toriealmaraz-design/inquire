@@ -581,7 +581,7 @@ export default function ChatPage() {
     : online === null ? 'Connecting…' : online ? 'Online now · usually replies in minutes' : "Away · leave a message, we'll reply here"
 
   return (
-    <main className="flex h-[100dvh] flex-col bg-[#06121d] text-white">
+    <main className="flex h-[100dvh] flex-col bg-[var(--c1)] text-white">
       {/* Header */}
       <header className="shrink-0 border-b border-white/10 bg-[#0a1929]/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">

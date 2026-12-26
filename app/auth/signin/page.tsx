@@ -245,7 +245,7 @@ function AuthContent() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#06121d] px-5 py-10">
+    <main className="min-h-screen flex items-center justify-center bg-[var(--c1)] px-5 py-10">
       <SessionLanding redirectTo={redirectTo} />
       {/* Background effects */}
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
@@ -438,7 +438,7 @@ function AuthContent() {
 export default function AuthPage() {
   return (
     <Suspense fallback={
-      <main className="min-h-screen flex items-center justify-center bg-[#06121d]">
+      <main className="min-h-screen flex items-center justify-center bg-[var(--c1)]">
         <div className="size-8 border-2 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin" />
       </main>
     }>

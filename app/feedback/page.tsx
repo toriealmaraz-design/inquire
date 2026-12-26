@@ -64,12 +64,12 @@ export default function FeedbackPage() {
   const field = 'w-full rounded-2xl border border-white/10 bg-black/15 px-4 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60'
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#06121d] text-slate-100">
+    <main className="min-h-screen overflow-x-hidden bg-[var(--c1)] text-slate-100">
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
         <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
         <div className="absolute right-0 top-0 size-[34rem] rounded-full bg-indigo-500/15 blur-[140px]" />
       </div>
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#06121d]/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[var(--c1)]/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
           <a href="/" className="flex items-center gap-3">
             <BrandLogo width={40} height={40} className="size-10 rounded-xl object-cover" />
