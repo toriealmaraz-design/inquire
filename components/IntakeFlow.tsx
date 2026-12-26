@@ -21,7 +21,7 @@ const COLORS = {
   accent: '#00F5D4',
   purple: '#7B2CBF',
   card: '#0E0E10',
-  text: '#F2FAFD',
+  text: '#F8FAFC',
   muted: '#94A3B8',
 }
 
