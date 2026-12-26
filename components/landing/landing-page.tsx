@@ -90,11 +90,15 @@ export function LandingPage() {
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return
-          entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
+          const el = entry.target as HTMLElement
+          const siblings = Array.from(el.parentElement?.querySelectorAll<HTMLElement>('.landing-reveal') ?? [])
+          const idx = Math.max(0, siblings.indexOf(el))
+          el.style.setProperty('--reveal-delay', `${Math.min(idx * 90, 360)}ms`)
+          el.classList.add('is-visible')
+          observer.unobserve(el)
         })
       },
-      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
     )
     items.forEach((item) => observer.observe(item))
     return () => observer.disconnect()
