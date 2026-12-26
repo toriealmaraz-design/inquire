@@ -12,11 +12,10 @@ export function Preloader({ replayKey }: { replayKey: number }) {
   const [progress, setProgress] = useState(0)
 
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const seen = window.sessionStorage.getItem(SEEN_KEY) === '1'
-    // Once per browser session, off for reduced motion and repeat visits.
+    // Once per browser session and repeat visits.
     // Replay is only allowed when explicitly requested (replayKey > 0).
-    if (reduced || (seen && replayKey === 0)) {
+    if (seen && replayKey === 0) {
       setPhase('done')
       return
     }

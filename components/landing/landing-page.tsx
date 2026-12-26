@@ -81,8 +81,7 @@ export function LandingPage() {
 
   useEffect(() => {
     const items = Array.from(document.querySelectorAll<HTMLElement>('.landing-reveal'))
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduce || !('IntersectionObserver' in window)) {
+    if (!('IntersectionObserver' in window)) {
       items.forEach((item) => item.classList.add('is-visible'))
       return
     }
@@ -156,8 +155,7 @@ export function LandingPage() {
   const scrollToId = useCallback((id: string) => {
     const target = document.getElementById(id)
     if (!target) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
   const scrollToEstimator = useCallback(() => scrollToId('estimator'), [scrollToId])
