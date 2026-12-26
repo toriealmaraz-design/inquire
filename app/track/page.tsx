@@ -2,7 +2,7 @@
 import { AnimatedHeading } from '@/components/visual/animated-heading'
 
 import { useRef, useState, useEffect } from 'react'
-import { ArrowLeft, Search, Loader2, AlertCircle, ShieldCheck, CreditCard, CheckCircle2, Clock3 } from 'lucide-react'
+import { ArrowLeft, Search, Loader2, AlertCircle, ShieldCheck, CreditCard, CheckCircle2, Clock3, Receipt, ExternalLink } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
 import { SiteFooter } from '@/components/site-footer'
 import { TicketTimeline } from '@/components/ticket-timeline'
@@ -61,6 +61,7 @@ export default function TrackPage() {
   const [payReturn, setPayReturn] = useState<{ status: string; amountGhs?: number; timedOut?: boolean } | null>(null)
   const payKeyRef = useRef(newIdempotencyKey())
   const [error, setError] = useState('')
+  const resultRef = useRef<HTMLDivElement | null>(null)
 
   const run = async (id: string) => {
     setBusy(true)
@@ -70,11 +71,13 @@ export default function TrackPage() {
       const res = await fetch(`/api/ticket?id=${encodeURIComponent(id)}`)
       const d = await res.json().catch(() => null)
       if (!res.ok) {
-        setError(d?.error || 'Please enter a valid ticket number.')
-        toast.showError(d?.error || 'Please enter a valid ticket number.', { retryLabel: 'Try again', onRetry: () => { void run(id) } })
+        const msg = d?.error || 'Please enter a valid ticket number.'
+        setError(msg)
+        toast.showError(msg, { retryLabel: 'Try again', onRetry: () => { void run(id) } })
         return
       }
       setResult(d)
+      setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
     } catch {
       const fallback = 'Could not load that ticket just now.'
       setError(fallback)
@@ -123,8 +126,6 @@ export default function TrackPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const field = 'h-12 w-full rounded-2xl border border-[rgba(120,208,237,0.22)] bg-[var(--c1)]/50 px-4 text-sm text-[var(--ice)] outline-none placeholder:text-[#C9DFE8] focus:border-[var(--c3)]/60'
-
   const found = result && result.found ? result : null
   const remaining = found ? (found.remainingGhs ?? (found.priceGhs != null ? Math.max(0, found.priceGhs - (found.paidGhs ?? 0)) : null)) : null
   const canPay = !!found && found.priceGhs != null && (remaining ?? 0) > 0
@@ -143,7 +144,7 @@ export default function TrackPage() {
             <BrandLogo width={40} height={40} className="size-10 rounded-xl object-cover" />
             <span>
               <strong className="block text-sm tracking-tight text-[var(--ice)]">Gemini Nexus</strong>
-              <small className="block text-[10px] uppercase tracking-[.2em] text-[#C9DFE8]">Track your order</small>
+              <small className="block text-[10px] uppercase tracking-[.2em] text-[#C9DFE8]">Track & pay</small>
             </span>
           </a>
           <a href="/" className="flex items-center gap-2 rounded-xl border border-[rgba(120,208,237,0.22)] px-3 py-2 text-xs text-[#C9DFE8] transition hover:border-[var(--c3)]/40 hover:text-[var(--c4)]">
@@ -154,22 +155,32 @@ export default function TrackPage() {
 
       <section className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-5 py-10 sm:py-14 lg:px-8">
         <div className="rounded-[2rem] border border-[rgba(120,208,237,0.18)] bg-[rgba(10,61,78,0.55)] p-5 shadow-2xl shadow-black/10 backdrop-blur-2xl sm:p-7">
-          <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[var(--c4)]">Order tracking</p>
+          <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[var(--c4)]">Track & pay</p>
           <AnimatedHeading as="h1" className="mt-2 text-4xl font-bold tracking-[-.04em] text-[var(--ice)] sm:text-5xl">Track your order</AnimatedHeading>
           <p className="mt-4 max-w-xl text-base leading-7 text-[#C9DFE8]">
-            Enter the ticket number from your brief confirmation (for example <span className="font-mono text-[var(--c4)]">AC-2610-001</span>) to see status, delivery, and payment.
+            Enter your ticket number to view progress, delivery, and pay securely when your quote is ready.
           </p>
 
           <form onSubmit={lookup} className="mt-7 flex flex-col gap-3 sm:flex-row">
             <label className="sr-only" htmlFor="track-ticket">Ticket number</label>
-            <input id="track-ticket" value={ticket} onChange={(e) => setTicket(e.target.value.toUpperCase())} placeholder="Enter your ticket number" aria-label="Ticket number" className={`${field} font-mono sm:flex-1`} />
+            <input
+              id="track-ticket"
+              value={ticket}
+              onChange={(e) => setTicket(e.target.value.toUpperCase())}
+              placeholder="Ticket number (e.g. AC-2610-001)"
+              aria-label="Ticket number"
+              autoCapitalize="characters"
+              className="h-12 w-full rounded-2xl border border-[rgba(120,208,237,0.22)] bg-[var(--c1)]/50 px-4 font-mono text-sm text-[var(--ice)] outline-none placeholder:font-sans placeholder:text-[#C9DFE8] focus:border-[var(--c3)]/60 sm:flex-1"
+            />
             <button type="submit" disabled={busy || !ticket.trim()} className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--c3)] px-6 text-sm font-bold text-[var(--ink)] transition hover:bg-[color-mix(in_srgb,var(--c3)_80%,white)] disabled:opacity-50">
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />} Track order
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />} {busy ? 'Checking…' : 'Track order'}
             </button>
           </form>
 
           {error && <p role="alert" className="mt-4 flex items-center gap-2 rounded-2xl border border-rose-300/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-200"><AlertCircle className="size-4 shrink-0" /> {error}</p>}
         </div>
+
+        <div ref={resultRef} />
 
         {result && !result.found && (
           <div className="mt-6 rounded-3xl border border-[rgba(120,208,237,0.22)] bg-[rgba(15,23,42,0.72)] p-6 text-center backdrop-blur-2xl">
@@ -197,13 +208,13 @@ export default function TrackPage() {
                   <p className="mt-2 text-sm font-medium text-[var(--ice)]">{new Date(found.createdAt).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })} (GMT)</p>
                 </div>
                 <div className="rounded-2xl border border-[rgba(120,208,237,0.14)] bg-[var(--c1)]/35 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-[#C9DFE8]">Quote</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-[#C9DFE8]">Total quote</p>
                   <p className="mt-2 text-sm font-medium text-[var(--ice)]">{found.priceGhs != null ? `GHS ${Number(found.priceGhs).toLocaleString()}` : 'Awaiting quote'}</p>
                 </div>
                 <div className="rounded-2xl border border-[rgba(120,208,237,0.14)] bg-[var(--c1)]/35 p-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-[#C9DFE8]">Payment</p>
                   <p className="mt-2 text-sm font-medium text-[var(--ice)]">
-                    {found.priceGhs == null ? 'Not ready' : fullyPaid ? 'Paid in full' : `GHS ${(remaining ?? 0).toLocaleString()} due`}
+                    {found.priceGhs == null ? 'Not ready' : fullyPaid ? 'Paid in full' : `GHS ${Number(remaining).toLocaleString()} due`}
                   </p>
                 </div>
               </div>
@@ -250,21 +261,21 @@ export default function TrackPage() {
             )}
 
             {canPay && (
-              <section aria-label="Pay for this ticket" className="rounded-[2rem] border border-[rgba(120,208,237,0.22)] bg-[linear-gradient(180deg,rgba(10,61,78,0.82),rgba(12,71,90,0.72))] p-5 shadow-xl shadow-black/10 sm:p-7">
+              <section aria-label="Pay for this ticket" className="rounded-[2rem] border border-[rgba(120,208,237,0.22)] bg-[linear-gradient(180deg,rgba(10,61,78,0.88),rgba(12,71,90,0.76))] p-5 shadow-xl shadow-black/10 sm:p-7">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-[var(--c4)]">
                       <CreditCard className="size-3.5" /> Secure payment
                     </p>
-                    <h3 className="mt-2 text-2xl font-bold tracking-tight text-[var(--ice)]">Pay for this order</h3>
+                    <h3 className="mt-2 text-2xl font-bold tracking-tight text-[var(--ice)]">Pay securely</h3>
                     <p className="mt-2 max-w-xl text-sm leading-7 text-[#D6EAF2]">
-                      Pay safely with Paystack using card or Mobile Money. Use the same phone number or email you used on your brief.
+                      Complete payment with Paystack (card or Mobile Money). Use the same contact details you used on your brief.
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[rgba(120,208,237,0.18)] bg-[rgba(6,34,43,0.18)] px-4 py-3 sm:min-w-[180px]">
-                    <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-[#C9DFE8]">Balance due</p>
+                  <div className="rounded-2xl border border-[rgba(120,208,237,0.18)] bg-[rgba(6,34,43,0.18)] px-4 py-3 sm:min-w-[200px]">
+                    <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-[#C9DFE8]">Amount due</p>
                     <p className="mt-1 text-2xl font-bold text-[var(--ice)]">GHS {Number(remaining).toLocaleString()}</p>
-                    {(found.paidGhs ?? 0) > 0 && <p className="mt-1 text-xs text-[#C9DFE8]">Paid: GHS {Number(found.paidGhs).toLocaleString()} / GHS {Number(found.priceGhs).toLocaleString()}</p>}
+                    {(found.paidGhs ?? 0) > 0 && <p className="mt-1 text-xs text-[#C9DFE8]">Paid so far: GHS {Number(found.paidGhs).toLocaleString()} of GHS {Number(found.priceGhs).toLocaleString()}</p>}
                   </div>
                 </div>
 
@@ -272,16 +283,28 @@ export default function TrackPage() {
                   className="mt-6 space-y-3"
                   onSubmit={async (e) => {
                     e.preventDefault()
+                    const contact = payContact.trim()
+                    if (!contact) {
+                      setPayError('Enter the phone number or email used for this ticket.')
+                      return
+                    }
                     setPayBusy(true)
                     setPayError('')
                     try {
                       const res = await fetch('/api/payments/paystack/initialize', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', ...idempotencyHeaders(payKeyRef.current) },
-                        body: JSON.stringify({ ticketId: found.ticketId, contact: payContact }),
+                        body: JSON.stringify({ ticketId: found.ticketId, contact }),
                       })
                       const data = await res.json().catch(() => ({}))
-                      if (!res.ok) throw new Error(data?.error || 'Could not start the payment. Please try again.')
+                      if (!res.ok) {
+                        const msg = data?.error || 'Could not start the payment. Please try again.'
+                        if (res.status === 409 && /already paid/i.test(msg)) {
+                          await run(found.ticketId)
+                        }
+                        throw new Error(msg)
+                      }
+                      if (!data?.authorizationUrl) throw new Error('Payment link was not returned. Please try again.')
                       window.location.href = data.authorizationUrl
                     } catch (caught) {
                       setPayError(caught instanceof Error ? caught.message : 'Could not start the payment.')
@@ -294,18 +317,19 @@ export default function TrackPage() {
                     <input
                       id="pay-contact"
                       value={payContact}
-                      onChange={(e) => { setPayContact(e.target.value); payKeyRef.current = newIdempotencyKey() }}
+                      onChange={(e) => { setPayContact(e.target.value); setPayError(''); payKeyRef.current = newIdempotencyKey() }}
                       placeholder="e.g. 024xxxxxxx or you@example.com"
                       aria-label="Phone or email from your brief"
                       autoComplete="email"
                       className="h-12 w-full rounded-2xl border border-[rgba(120,208,237,0.22)] bg-[rgba(6,34,43,0.22)] px-4 text-sm text-[var(--ice)] outline-none placeholder:text-[#C9DFE8]/70 focus:border-[var(--c3)]/70"
                     />
+                    <p className="mt-1.5 text-[11px] text-[#C9DFE8]">This must match the contact on the ticket for security.</p>
                   </div>
 
                   {payError && <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 px-3 py-2 text-xs text-rose-200">{payError}</p>}
 
                   <button type="submit" disabled={payBusy || !payContact.trim()} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--c3)] px-6 text-sm font-bold text-[var(--ink)] transition hover:bg-[color-mix(in_srgb,var(--c3)_80%,white)] disabled:opacity-50 sm:w-auto">
-                    {payBusy ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
+                    {payBusy ? <Loader2 className="size-4 animate-spin" /> : <ExternalLink className="size-4" />}
                     {payBusy ? 'Starting secure payment…' : 'Continue to Paystack'}
                   </button>
                 </form>
@@ -313,7 +337,7 @@ export default function TrackPage() {
                 <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#C9DFE8]">
                   <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-[var(--c4)]" /> Secured by Paystack</span>
                   <span>Card or Mobile Money</span>
-                  <span>Pay only the amount shown here</span>
+                  <span>No card details stored by Gemini Nexus</span>
                 </div>
               </section>
             )}
@@ -326,6 +350,15 @@ export default function TrackPage() {
                     <p className="font-medium">Payment received</p>
                     <p className="mt-1 text-emerald-100/90">This order is fully paid{found.priceGhs != null ? ` (GHS ${Number(found.priceGhs).toLocaleString()})` : ''}.</p>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {found.priceGhs == null && (
+              <div className="rounded-3xl border border-[rgba(120,208,237,0.18)] bg-[rgba(15,23,42,0.55)] px-5 py-4 text-sm text-[#D6EAF2]">
+                <div className="flex items-start gap-3">
+                  <Receipt className="mt-0.5 size-4 shrink-0 text-[var(--c4)]" />
+                  <p>Payment will be available here after your quote is confirmed.</p>
                 </div>
               </div>
             )}
