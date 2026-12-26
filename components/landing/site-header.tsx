@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Menu, X } from 'lucide-react'
 import { BrandLogo } from '@/components/branding'
@@ -18,11 +18,22 @@ const NAV_LINKS = [
 
 export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const toggleRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
     if (!menuOpen) return
+    const menu = menuRef.current
+    const focusables = menu?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+    focusables?.[0]?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false)
+      if (event.key === 'Escape') { setMenuOpen(false); toggleRef.current?.focus(); return }
+      if (event.key !== 'Tab' || !focusables || focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement as HTMLElement | null
+      if (event.shiftKey && active === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus() }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -83,6 +94,7 @@ export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
             Start a brief
           </button>
           <button
+            ref={toggleRef}
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-label="Toggle navigation menu"
@@ -96,7 +108,7 @@ export function SiteHeader({ onStartBrief, onOpenPalette }: SiteHeaderProps) {
       </div>
 
       {menuOpen && (
-        <div id="landing-mobile-menu" className="border-t border-landing-line bg-landing-surface px-4 py-3 md:hidden">
+        <div ref={menuRef} id="landing-mobile-menu" className="border-t border-landing-line bg-landing-surface px-4 py-3 md:hidden">
           <nav aria-label="Mobile" className="flex flex-col">
             {NAV_LINKS.map((link) => (
               <a
