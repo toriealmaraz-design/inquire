@@ -93,7 +93,7 @@ function SourcesPanel({ range }: { range: Range }) {
                   <span className="shrink-0 text-xs tabular-nums text-slate-400">{row.briefs} briefs · {money(row.revenue_ghs)}</span>
                 </div>
                 <div className="mt-1 h-3 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-[#34B8E5]" style={{ width: `${Math.round((row.briefs / maxBriefs) * 100)}%` }} />
+                  <div className="h-full rounded-full bg-[var(--c3)]" style={{ width: `${Math.round((row.briefs / maxBriefs) * 100)}%` }} />
                 </div>
               </div>
             ))}
@@ -264,7 +264,7 @@ function RepeatClientsPanel({ range }: { range: Range }) {
                     <td className={tdNum}>
                       <span className="tabular-nums">{row.new_clients}</span>
                       <span className="mt-1 block h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-                        <span className="block h-full bg-[#34B8E5]" style={{ width: `${Math.round((row.new_clients / maxMonth) * 100)}%` }} />
+                        <span className="block h-full bg-[var(--c3)]" style={{ width: `${Math.round((row.new_clients / maxMonth) * 100)}%` }} />
                       </span>
                     </td>
                     <td className={tdNum}>
@@ -352,7 +352,7 @@ function MarginPanel({ range }: { range: Range }) {
           <div className="mt-2 max-h-96 overflow-auto">
             <table className="w-full min-w-[720px] border-collapse text-left">
               <caption className="sr-only">Net margin per ticket</caption>
-              <thead className="sticky top-0 bg-[#0A0F1C]"><tr className="border-b border-white/10">
+              <thead className="sticky top-0 bg-[#0A3D4E]"><tr className="border-b border-white/10">
                 <th scope="col" className={th}>Ticket</th><th scope="col" className={th}>Lane</th><th scope="col" className={th}>Specialist</th>
                 <th scope="col" className={thNum}>Price</th><th scope="col" className={thNum}>Payout</th><th scope="col" className={thNum}>Net margin</th>
               </tr></thead>

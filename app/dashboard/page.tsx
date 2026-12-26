@@ -21,7 +21,7 @@ export default async function DashboardPage() {
   // Pending users
   if (status === 'pending') {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#06121d] px-5">
+      <main className="min-h-screen flex items-center justify-center bg-[var(--c1)] px-5">
         <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
           <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
           <div className="absolute right-0 top-0 size-[34rem] rounded-full bg-indigo-500/15 blur-[140px]" />
@@ -33,7 +33,7 @@ export default async function DashboardPage() {
           <AnimatedHeading as="h1" className="mt-6 text-xl font-bold text-white">Awaiting Approval</AnimatedHeading>
           <p className="mt-2 text-sm text-slate-400">Your account is pending admin approval. You'll be notified once approved.</p>
           {(user.referrerStatus || 'none') === 'none' && (user.workerStatus || 'none') === 'none' && (
-            <a href="/onboarding" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#34B8E5] px-4 text-sm font-bold text-[#0C475A]">Complete your profile</a>
+            <a href="/onboarding" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--c3)] px-4 text-sm font-bold text-[var(--ink)]">Complete your profile</a>
           )}
           <p className="mt-4 text-xs text-slate-500">Signed in as: {email}</p>
           <SignOutButton />
@@ -45,7 +45,7 @@ export default async function DashboardPage() {
   // Disabled users
   if (status === 'disabled' || status === 'rejected') {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#06121d] px-5">
+      <main className="min-h-screen flex items-center justify-center bg-[var(--c1)] px-5">
         <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
           <div className="absolute -left-24 top-24 size-96 rounded-full bg-cyan-400/10 blur-[110px]" />
           <div className="absolute right-0 top-0 size-[34rem] rounded-full bg-indigo-500/15 blur-[140px]" />

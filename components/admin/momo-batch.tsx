@@ -93,26 +93,26 @@ export function MomoBatch() {
       </div>
       {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
 
-      <div className="mt-5 rounded-2xl border border-cyan-300/20 bg-[#0A0F1C]/70 p-4">
+      <div className="mt-5 rounded-2xl border border-cyan-300/20 bg-[#0A3D4E]/75 p-4">
         <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-cyan-300"><ReceiptText className="size-3.5" /> Payout receipt log</p>
         <AnimatedHeading as="h3" className="mt-1 text-sm font-bold">Record a MoMo transaction reference</AnimatedHeading>
         <p className="mt-1 text-[11px] text-slate-500">Agents see this reference and settlement date on their payout history and downloadable receipt.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <label className="text-[11px] font-semibold text-slate-400">
             Job ticket identifier
-            <input value={receiptTicket} onChange={(e) => setReceiptTicket(e.target.value)} maxLength={20} placeholder="AC-2610-001" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#0C475A]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
+            <input value={receiptTicket} onChange={(e) => setReceiptTicket(e.target.value)} maxLength={20} placeholder="AC-2610-001" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[var(--c1)]/85 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
           </label>
           <label className="text-[11px] font-semibold text-slate-400">
             MoMo transaction reference
-            <input value={receiptReference} onChange={(e) => setReceiptReference(e.target.value)} maxLength={120} placeholder="Transaction reference" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#0C475A]/80 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
+            <input value={receiptReference} onChange={(e) => setReceiptReference(e.target.value)} maxLength={120} placeholder="Transaction reference" className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[var(--c1)]/85 px-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60" />
           </label>
           <label className="text-[11px] font-semibold text-slate-400">
             Settlement date
-            <input type="date" value={receiptDate} onChange={(e) => setReceiptDate(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#0C475A]/80 px-2.5 text-xs text-white outline-none focus:border-cyan-300/60" />
+            <input type="date" value={receiptDate} onChange={(e) => setReceiptDate(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[var(--c1)]/85 px-2.5 text-xs text-white outline-none focus:border-cyan-300/60" />
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={saveReceipt} disabled={receiptBusy || !receiptTicket.trim() || (!receiptReference.trim() && !receiptDate)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-cyan-300 px-3 text-[11px] font-bold text-[#0C475A] transition hover:bg-cyan-200 disabled:opacity-50">
+          <button type="button" onClick={saveReceipt} disabled={receiptBusy || !receiptTicket.trim() || (!receiptReference.trim() && !receiptDate)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-cyan-300 px-3 text-[11px] font-bold text-[var(--ink)] transition hover:bg-cyan-200 disabled:opacity-50">
             {receiptBusy ? 'Recording receipt' : 'Record payout receipt'}
           </button>
           {receiptSaved && <span role="status" className="text-[11px] text-emerald-300">{receiptSaved}</span>}

@@ -33,47 +33,47 @@ export function MarginSimulator({ commissionPercent }: { commissionPercent?: str
   const healthy = platformMargin > 0 && platformMargin >= required
   const over = clamp(specialist) + clamp(referral) > 100
 
-  const field = 'h-10 w-full rounded-xl border border-white/10 bg-[#0A0F1C]/80 px-3 text-sm text-[#F2FAFD] outline-none placeholder:text-[#94A3B8]/70 focus:border-[#34B8E5]/60'
+  const field = 'h-10 w-full rounded-xl border border-white/10 bg-[#0A3D4E]/80 px-3 text-sm text-[var(--ice)] outline-none placeholder:text-[#C9DFE8]/70 focus:border-[var(--c3)]/70'
 
   return (
     <section className={`${glass} rounded-3xl p-5 sm:p-6`} aria-labelledby="margin-simulator-title">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-[#34B8E5]"><Calculator className="size-3.5" /> Margin simulator</p>
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-[var(--c4)]"><Calculator className="size-3.5" /> Margin simulator</p>
           <AnimatedHeading as="h2" id="margin-simulator-title" className="mt-1 text-base font-bold">Quote to platform net margin</AnimatedHeading>
         </div>
-        <span className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-[#94A3B8]">Client-side only</span>
+        <span className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-[#C9DFE8]">Client-side only</span>
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="text-[11px] font-semibold text-[#94A3B8]">
+        <label className="text-[11px] font-semibold text-[#C9DFE8]">
           Client quote (GHS)
           <input type="number" min="0" step="1" inputMode="decimal" value={quote} onChange={(e) => setQuote(e.target.value)} className={`mt-1.5 ${field}`} />
         </label>
-        <label className="text-[11px] font-semibold text-[#94A3B8]">
+        <label className="text-[11px] font-semibold text-[#C9DFE8]">
           Specialist fee (percent of quote)
           <input type="number" min="0" max="100" step="0.5" value={specialist} onChange={(e) => setSpecialist(e.target.value)} className={`mt-1.5 ${field}`} />
         </label>
-        <label className="text-[11px] font-semibold text-[#94A3B8]">
+        <label className="text-[11px] font-semibold text-[#C9DFE8]">
           Direct agent cut (percent of quote)
           <input type="number" min="0" max="100" step="0.5" value={referral} onChange={(e) => setReferral(e.target.value)} className={`mt-1.5 ${field}`} />
         </label>
-        <label className="text-[11px] font-semibold text-[#94A3B8]">
+        <label className="text-[11px] font-semibold text-[#C9DFE8]">
           Sub-agent override (percent of net margin)
           <input type="number" min="0" max="100" step="0.5" value={override} onChange={(e) => setOverride(e.target.value)} className={`mt-1.5 ${field}`} />
         </label>
       </div>
 
       <dl className="mt-5 space-y-2 border-t border-white/10 pt-4 text-xs">
-        <div className="flex justify-between"><dt className="text-[#94A3B8]">Quote received</dt><dd className="font-semibold text-[#F2FAFD]">{ghs(price)}</dd></div>
-        <div className="flex justify-between"><dt className="text-[#94A3B8]">Specialist fee ({clamp(specialist)} percent)</dt><dd className="text-rose-200">− {ghs(specialistFee)}</dd></div>
-        <div className="flex justify-between"><dt className="text-[#94A3B8]">Direct agent cut ({clamp(referral)} percent)</dt><dd className="text-amber-200">− {ghs(directAgentCut)}</dd></div>
-        <div className="flex justify-between"><dt className="text-[#94A3B8]">Sub-agent override ({clamp(override)} percent of net margin)</dt><dd className="text-violet-200">− {ghs(overrideFee)}</dd></div>
-        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-sm"><dt className="font-bold text-[#F2FAFD]">Platform net margin</dt><dd className={`font-bold ${healthy ? 'text-emerald-300' : 'text-rose-300'}`}>{ghs(platformMargin)}</dd></div>
-        <div className="flex justify-between text-[11px]"><dt className="text-[#94A3B8]">Required minimum ({Math.round(OVERRIDE_RATE * 100)} percent of the quote)</dt><dd className="text-[#94A3B8]">{ghs(required)}</dd></div>
+        <div className="flex justify-between"><dt className="text-[#C9DFE8]">Quote received</dt><dd className="font-semibold text-[var(--ice)]">{ghs(price)}</dd></div>
+        <div className="flex justify-between"><dt className="text-[#C9DFE8]">Specialist fee ({clamp(specialist)} percent)</dt><dd className="text-rose-200">− {ghs(specialistFee)}</dd></div>
+        <div className="flex justify-between"><dt className="text-[#C9DFE8]">Direct agent cut ({clamp(referral)} percent)</dt><dd className="text-amber-200">− {ghs(directAgentCut)}</dd></div>
+        <div className="flex justify-between"><dt className="text-[#C9DFE8]">Sub-agent override ({clamp(override)} percent of net margin)</dt><dd className="text-violet-200">− {ghs(overrideFee)}</dd></div>
+        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-sm"><dt className="font-bold text-[var(--ice)]">Platform net margin</dt><dd className={`font-bold ${healthy ? 'text-emerald-300' : 'text-rose-300'}`}>{ghs(platformMargin)}</dd></div>
+        <div className="flex justify-between text-[11px]"><dt className="text-[#C9DFE8]">Required minimum ({Math.round(OVERRIDE_RATE * 100)} percent of the quote)</dt><dd className="text-[#C9DFE8]">{ghs(required)}</dd></div>
       </dl>
 
-      <p className="mt-3 text-[11px] leading-5 text-[#94A3B8]">
+      <p className="mt-3 text-[11px] leading-5 text-[#C9DFE8]">
         Quote guardrail: the specialist fee, the direct agent cut and the sub-agent override must leave a positive platform margin of at least {Math.round(OVERRIDE_RATE * 100)} percent of the client quote.
         {configured ? ' The direct agent cut is prefilled from Settings.' : ' The direct agent cut uses a 10 percent default until Settings loads.'}
         {clamp(override) !== OVERRIDE_RATE * 100 && ' The override input above is for planning only; saved quotes always use the fixed platform rate.'}

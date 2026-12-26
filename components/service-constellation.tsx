@@ -51,11 +51,11 @@ const lanes: Lane[] = [
 export function ServiceConstellation() {
   return (
     <section aria-labelledby="service-lanes" className="relative mx-auto max-w-[1120px] px-5 py-14 lg:px-8 lg:py-20">
-      <div className="pointer-events-none absolute inset-x-10 top-10 h-40 rounded-full bg-[#34B8E5]/5 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-10 top-10 h-40 rounded-full bg-[var(--c3)]/5 blur-3xl" aria-hidden="true" />
       <Reveal>
         <p className="text-xs font-bold uppercase tracking-[.18em] text-cyan-300">Three specialist lanes</p>
         <AnimatedHeading as="h2" id="service-lanes" style={{ justifyContent: 'flex-start' }} className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">Pick your lane.</AnimatedHeading>
-        <p className="mt-3 max-w-[60ch] text-base leading-[1.65] text-[#94A3B8]">Each lane has a dedicated specialist and a clear starting range. Hover a card to see what belongs there, then open it to begin a brief.</p>
+        <p className="mt-3 max-w-[60ch] text-base leading-[1.65] text-[#C9DFE8]">Each lane has a dedicated specialist and a clear starting range. Hover a card to see what belongs there, then open it to begin a brief.</p>
       </Reveal>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
@@ -69,18 +69,18 @@ export function ServiceConstellation() {
                   data-cursor-label="OPEN"
                   className="portal-glass portal-sheen group relative flex h-full flex-col overflow-hidden rounded-[1.75rem] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-cyan-300/45 hover:shadow-[0_20px_70px_-30px_rgba(0,240,255,0.45)] focus-visible:border-cyan-300/60 lg:p-6"
                 >
-                  <div className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-[#34B8E5]/10 blur-2xl transition duration-500 group-hover:bg-[#34B8E5]/20" aria-hidden="true" />
+                  <div className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-[var(--c3)]/10 blur-2xl transition duration-500 group-hover:bg-[var(--c3)]/20" aria-hidden="true" />
                   <div className="flex items-start justify-between gap-4">
                     <span className="flex size-12 items-center justify-center rounded-2xl border border-cyan-300/25 bg-gradient-to-br from-cyan-300/20 to-transparent text-cyan-300 shadow-[0_0_24px_rgba(0,240,255,0.12)] transition duration-300 group-hover:scale-105 group-hover:border-cyan-300/45"><Icon className="size-5" /></span>
                     <span className="rounded-full border border-white/10 bg-white/[.03] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">0{index + 1}</span>
                   </div>
 
                   <h3 className="mt-4 text-lg font-bold tracking-tight text-white">{lane.name}</h3>
-                  <p className="mt-2 max-w-[60ch] text-base leading-[1.65] text-[#94A3B8]">{lane.tagline}</p>
+                  <p className="mt-2 max-w-[60ch] text-base leading-[1.65] text-[#C9DFE8]">{lane.tagline}</p>
 
-                  <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold text-[#94A3B8]">
-                    <span className="rounded-full border border-[rgba(0,240,255,0.14)] bg-[#0C475A]/50 px-4 py-2">{lane.turnaround}</span>
-                    <span className="rounded-full border border-[rgba(0,240,255,0.14)] bg-[#0C475A]/50 px-4 py-2">{lane.from}</span>
+                  <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold text-[#C9DFE8]">
+                    <span className="rounded-full border border-[rgba(120,208,237,0.22)] bg-[var(--c1)]/60 px-4 py-2">{lane.turnaround}</span>
+                    <span className="rounded-full border border-[rgba(120,208,237,0.22)] bg-[var(--c1)]/60 px-4 py-2">{lane.from}</span>
                   </div>
 
                   <div className="grid grid-rows-[0fr] transition-all duration-300 ease-out group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]">
@@ -88,7 +88,7 @@ export function ServiceConstellation() {
                       <div className="mt-4 border-t border-white/10 pt-4">
                         <p className="text-[10px] font-bold uppercase tracking-[.18em] text-cyan-300">Best for</p>
                         <ul className="mt-2 space-y-2 text-sm text-slate-300">
-                          {lane.bestFor.map((item) => <li key={item} className="flex items-center gap-2"><span className="size-1 rounded-full bg-[#34B8E5]" />{item}</li>)}
+                          {lane.bestFor.map((item) => <li key={item} className="flex items-center gap-2"><span className="size-1 rounded-full bg-[var(--c3)]" />{item}</li>)}
                         </ul>
                       </div>
                     </div>

@@ -177,7 +177,7 @@ export function CommandBar() {
 
   return (
     <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[12vh]" role="presentation">
-      <button aria-label="Close command menu" onClick={close} className="absolute inset-0 cursor-default bg-[#0C475A]/80 backdrop-blur-md" />
+      <button aria-label="Close command menu" onClick={close} className="absolute inset-0 cursor-default bg-[var(--c1)]/85 backdrop-blur-md" />
       <div
         role="dialog"
         aria-modal="true"
@@ -185,7 +185,7 @@ export function CommandBar() {
         className="nexus-command-panel relative w-full max-w-xl overflow-hidden rounded-3xl border border-[rgba(0,240,255,0.22)] bg-[#0a0f1c]/95 shadow-2xl shadow-black/70"
         style={{ animation: 'command-in 260ms cubic-bezier(.2,.8,.2,1) both' }}
       >
-        <div className="flex items-center gap-3 border-b border-[rgba(0,240,255,0.14)] px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-[rgba(120,208,237,0.22)] px-5 py-4">
           <Search className="size-5 shrink-0 text-cyan-300" />
           <input
             ref={inputRef}

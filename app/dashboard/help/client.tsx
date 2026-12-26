@@ -125,7 +125,7 @@ export function HelpCenterClient({ audience, canSetup, initialSlug }: { audience
                 <ClipboardCheck className="size-4" /> {view === 'setup' ? 'Back to manual' : 'Setup checklist'}
               </button>
             )}
-            <a href="/api/manual/pdf" download className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#34B8E5] px-4 text-xs font-bold text-[#0C475A] hover:bg-[#F2FAFD]">
+            <a href="/api/manual/pdf" download className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--c3)] px-4 text-xs font-bold text-[var(--ink)] hover:bg-[color-mix(in_srgb,var(--c3)_80%,white)]">
               <Download className="size-4" /> Download manual (PDF)
             </a>
           </div>

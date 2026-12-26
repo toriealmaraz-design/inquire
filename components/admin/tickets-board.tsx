@@ -72,7 +72,7 @@ export function TicketsBoard({ tickets, loading, error, onRetry, onOpen, onMove,
                 const id = Number(e.dataTransfer.getData('text/plain') || dragId || 0)
                 if (id) onMove(id, statusForBoardColumn(col.id))
               }}
-              className={`flex w-[280px] shrink-0 snap-start flex-col rounded-3xl border bg-[#0A0F1C]/60 ${isHover ? 'border-cyan-300/50' : 'border-white/10'}`}
+              className={`flex w-[280px] shrink-0 snap-start flex-col rounded-3xl border bg-[#0A3D4E]/60 ${isHover ? 'border-cyan-300/50' : 'border-white/10'}`}
             >
               <header className="flex items-center justify-between px-4 pt-4">
                 <h3 className="text-sm font-bold text-white">{col.label}</h3>

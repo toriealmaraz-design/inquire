@@ -459,7 +459,7 @@ export function TicketsWorkspace({ capabilities, userId }: { capabilities: Capab
             type="button"
             aria-pressed={viewMode === mode}
             onClick={() => setViewMode(mode)}
-            className={`min-h-11 rounded-xl px-4 text-xs font-bold capitalize transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#34B8E5] ${viewMode === mode ? 'bg-[#34B8E5] text-[#0C475A]' : 'border border-white/15 bg-white/[0.04] text-slate-200 hover:border-cyan-300/40 hover:text-cyan-200'}`}
+            className={`min-h-11 rounded-xl px-4 text-xs font-bold capitalize transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#34B8E5] ${viewMode === mode ? 'bg-[var(--c3)] text-[var(--ink)]' : 'border border-white/15 bg-white/[0.04] text-slate-200 hover:border-cyan-300/40 hover:text-cyan-200'}`}
           >
             {mode === 'table' ? 'Table' : mode === 'board' ? 'Board' : 'Calendar'}
           </button>

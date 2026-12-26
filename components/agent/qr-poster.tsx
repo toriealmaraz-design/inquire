@@ -156,7 +156,7 @@ export function QrPosterButton({ link, code, name }: { link: string; code: strin
   }
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-cyan-300/20 bg-[#0A0F1C]/70 p-3">
+    <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-cyan-300/20 bg-[#0A3D4E]/75 p-3">
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={poster} alt="Referral poster preview" className="h-28 w-auto rounded-lg border border-white/10 object-top" />

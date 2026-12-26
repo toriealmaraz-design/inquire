@@ -648,11 +648,11 @@ export function DashboardClient({ user, permissions }: { user: User; permissions
                   <div className="mt-4 grid gap-3 lg:grid-cols-2">
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
                       <p className="text-xs font-bold text-[var(--ice)]">Revision limit</p>
-                      <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two revision rounds are included per ticket. Further changes are handled in Live Chat after the client signs off.</p>
+                      <p className="mt-1 text-xs leading-5 text-[#C9DFE8]">Two revision rounds are included per ticket. Further changes are handled in Live Chat after the client signs off.</p>
                     </div>
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
                       <p className="text-xs font-bold text-[var(--ice)]">Internal quality assurance buffer</p>
-                      <p className="mt-1 text-xs leading-5 text-[#94A3B8]">Two hours are reserved before delivery for checks, formatting and a final link review. Delivery is blocked until the checklist is signed off.</p>
+                      <p className="mt-1 text-xs leading-5 text-[#C9DFE8]">Two hours are reserved before delivery for checks, formatting and a final link review. Delivery is blocked until the checklist is signed off.</p>
                     </div>
                   </div>
                 </section>

@@ -38,7 +38,7 @@ export function NexusHud() {
   return (
     <div className="fixed bottom-20 left-4 z-40 flex flex-col items-start gap-2">
       {expanded && (
-        <div className="hidden w-64 rounded-2xl border border-[rgba(0,240,255,0.18)] bg-[#0a0f1c]/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-xl sm:block" style={{ animation: 'command-in 200ms ease-out both' }}>
+        <div className="hidden w-64 rounded-2xl border border-[rgba(120,208,237,0.26)] bg-[#0a0f1c]/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-xl sm:block" style={{ animation: 'command-in 200ms ease-out both' }}>
           <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-cyan-300"><Activity className="size-3" /> Nexus signal</p>
           <div className="mt-3 space-y-2 text-xs">
             <p className="flex items-center justify-between gap-3 text-slate-400"><span className="flex items-center gap-1.5"><Clock3 className="size-3.5" /> Accra local</span><span className="font-mono font-bold text-white">{time || '--:--'}</span></p>
@@ -72,7 +72,7 @@ export function NexusHud() {
           onClick={() => setExpanded((current) => !current)}
           aria-label={expanded ? 'Hide Nexus signal details' : 'Show Nexus signal details'}
           aria-expanded={expanded}
-          className="portal-focus hidden size-8 items-center justify-center rounded-full border border-[rgba(0,240,255,0.18)] bg-[#0a0f1c]/90 text-slate-400 backdrop-blur-xl transition hover:text-cyan-200 sm:flex"
+          className="portal-focus hidden size-8 items-center justify-center rounded-full border border-[rgba(120,208,237,0.26)] bg-[#0a0f1c]/90 text-slate-400 backdrop-blur-xl transition hover:text-cyan-200 sm:flex"
         >
           <ChevronDown className={`size-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
         </button>
