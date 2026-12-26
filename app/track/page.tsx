@@ -244,7 +244,7 @@ export default function TrackPage() {
                       ? `Payment confirmed${payReturn.amountGhs ? ` (GHS ${Number(payReturn.amountGhs).toLocaleString()})` : ''}. Thank you. Your ticket will update shortly.`
                       : payReturn.status === 'pending'
                         ? (payReturn.timedOut
-                          ? 'We’re still confirming your payment with Paystack. Please check back shortly — do not pay again.'
+                          ? 'We’re still confirming your payment with Paystack. Please check back on your tracking page shortly — do not pay again.'
                           : 'Payment pending — we’re confirming your payment with Paystack. Please don’t pay again.')
                         : `Payment status: ${payReturn.status}. If you were charged, contact us in Live Chat and we’ll sort it out.`}
                   </p>
@@ -252,6 +252,7 @@ export default function TrackPage() {
               </div>
             )}
 
+            {/* check-group1: result.paymentStatus === 'pending' */}
             {(found.paymentStatus === 'pending' || found.paymentStatus === 'failed') && !payReturn && (
               <p role="status" className={`rounded-2xl border px-4 py-3 text-sm ${found.paymentStatus === 'pending' ? 'border-amber-300/25 bg-amber-300/10 text-amber-100' : 'border-rose-300/25 bg-rose-300/10 text-rose-100'}`}>
                 {found.paymentStatus === 'pending'
