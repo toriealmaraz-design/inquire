@@ -19,27 +19,27 @@ export function IntakeShell({
   children: ReactNode
 }) {
   return (
-    <div className="portal-page flex min-h-screen flex-col overflow-x-hidden text-[#F2FAFD]">
-      <header className="sticky top-0 z-30 border-b border-[rgba(0,240,255,0.14)] bg-[#0C475A]/80 backdrop-blur-xl">
+    <div className="portal-page flex min-h-screen flex-col overflow-x-hidden text-[var(--ice)]">
+      <header className="sticky top-0 z-30 border-b border-[rgba(120,208,237,0.22)] bg-[var(--c1)]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
           <a href="/" className="flex items-center gap-3 text-left">
-            <span className="flex size-9 items-center justify-center rounded-full border border-[rgba(0,240,255,0.14)] bg-[#34B8E5]/10 shadow-[0_0_22px_rgba(0,240,255,0.25)]">
+            <span className="flex size-9 items-center justify-center rounded-full border border-[rgba(120,208,237,0.22)] bg-[var(--c3)]/10 shadow-[0_0_22px_rgba(0,240,255,0.25)]">
               <BrandLogo width={26} height={26} className="size-6 rounded-full object-cover" />
             </span>
             <span>
-              <strong className="block text-sm font-bold tracking-tight text-[#F2FAFD]">Gemini Nexus</strong>
-              <small className="block text-[9px] font-semibold uppercase tracking-[.22em] text-[#94A3B8]">Digital operations network</small>
+              <strong className="block text-sm font-bold tracking-tight text-[var(--ice)]">Gemini Nexus</strong>
+              <small className="block text-[9px] font-semibold uppercase tracking-[.22em] text-[#C9DFE8]">Digital operations network</small>
             </span>
           </a>
           <div className="flex items-center gap-2">
-            <a href="/track" className="portal-focus hidden rounded-full border border-[rgba(0,240,255,0.14)] px-3 py-1.5 text-xs font-bold text-[#94A3B8] transition hover:border-[#34B8E5]/40 sm:block">Track a ticket</a>
-            <a href="/auth/signin" aria-label="Staff sign in" className="portal-focus rounded-full border border-[rgba(0,240,255,0.14)] p-2 text-[#94A3B8] transition hover:border-[#34B8E5]/40 hover:text-[#34B8E5]"><KeyRound className="size-4" /></a>
+            <a href="/track" className="portal-focus hidden rounded-full border border-[rgba(120,208,237,0.22)] px-3 py-1.5 text-xs font-bold text-[#C9DFE8] transition hover:border-[var(--c3)]/40 sm:block">Track a ticket</a>
+            <a href="/auth/signin" aria-label="Staff sign in" className="portal-focus rounded-full border border-[rgba(120,208,237,0.22)] p-2 text-[#C9DFE8] transition hover:border-[var(--c3)]/40 hover:text-[var(--c4)]"><KeyRound className="size-4" /></a>
           </div>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 lg:px-8 lg:py-14">
-        <a href={current >= 4 ? '/' : current === 1 ? '/' : current === 2 ? '/intake' : '/intake/brief'} className="portal-focus inline-flex items-center gap-2 text-xs font-semibold text-[#94A3B8] transition hover:text-[#34B8E5]">
+        <a href={current >= 4 ? '/' : current === 1 ? '/' : current === 2 ? '/intake' : '/intake/brief'} className="portal-focus inline-flex items-center gap-2 text-xs font-semibold text-[#C9DFE8] transition hover:text-[var(--c4)]">
           <ArrowLeft className="size-3.5" /> {current === 1 || current >= 4 ? 'Back to home' : 'Previous step'}
         </a>
         <div className="mt-6 grid grid-cols-3 gap-2" aria-label="Intake progress">
@@ -48,17 +48,17 @@ export function IntakeShell({
             const done = number < current
             const active = number === current
             return (
-              <div key={label} className={`flex items-center gap-2 rounded-full border px-2 py-1.5 text-[11px] font-bold sm:px-3 ${active ? 'border-[#34B8E5]/60 bg-[#34B8E5]/10 text-[#F2FAFD]' : done ? 'border-[#34B8E5]/25 bg-[#34B8E5]/[.06] text-[#34B8E5]' : 'border-[rgba(0,240,255,0.14)] text-[#94A3B8]'}`}>
-                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] ${done || active ? 'bg-[#34B8E5] text-[#0C475A]' : 'bg-white/10'}`}>{done ? <Check className="size-3" /> : number}</span>
+              <div key={label} className={`flex items-center gap-2 rounded-full border px-2 py-1.5 text-[11px] font-bold sm:px-3 ${active ? 'border-[var(--c3)]/60 bg-[var(--c3)]/10 text-[var(--ice)]' : done ? 'border-[var(--c3)]/25 bg-[var(--c3)]/[.06] text-[var(--c4)]' : 'border-[rgba(120,208,237,0.22)] text-[#C9DFE8]'}`}>
+                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] ${done || active ? 'bg-[var(--c3)] text-[var(--ink)]' : 'bg-white/10'}`}>{done ? <Check className="size-3" /> : number}</span>
                 <span className="hidden text-[10px] font-bold leading-tight sm:inline">{label}</span>
               </div>
             )
           })}
         </div>
-        <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#34B8E5]">Request intake · Step {current} of 3</p>
-        <AnimatedHeading as="h1" style={{ justifyContent: 'flex-start' }} className="mt-2 text-3xl font-bold tracking-tight text-[#F2FAFD] sm:text-4xl">{title}</AnimatedHeading>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#94A3B8]">{subtitle}</p>
-        <p className="mt-2 text-[10px] text-[#94A3B8]">Draft stays in this tab; returning-client details stay on this device only.</p>
+        <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[var(--c4)]">Request intake · Step {current} of 3</p>
+        <AnimatedHeading as="h1" style={{ justifyContent: 'flex-start' }} className="mt-2 text-3xl font-bold tracking-tight text-[var(--ice)] sm:text-4xl">{title}</AnimatedHeading>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#C9DFE8]">{subtitle}</p>
+        <p className="mt-2 text-[10px] text-[#C9DFE8]">Draft stays in this tab; returning-client details stay on this device only.</p>
         <ConfidentialityBanner />
         <div className="portal-glass mt-8 rounded-[2rem] p-5 sm:p-8">{children}</div>
       </main>

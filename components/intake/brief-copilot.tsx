@@ -23,8 +23,8 @@ export function BriefCopilot({ minimal = false } = {}) {
     const hasMinimalContext = brief?.trim().length >= 40
     return (
       <div className="rounded-xl border border-[rgba(0,0,0,0.3)] bg-[#0E0E10] p-3 mb-4 text-xs">
-        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#34B8E5]" title="Minimum requirements">Scope Checklist</p>
-        <p className="mt-1 text-[10px] text-[#94A3B8]">{hasMinimalContext ? '✓ Sufficient context provided' : 'Add 40+ characters for context (goals, background, constraints)'}</p>
+        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[var(--c4)]" title="Minimum requirements">Scope Checklist</p>
+        <p className="mt-1 text-[10px] text-[#C9DFE8]">{hasMinimalContext ? '✓ Sufficient context provided' : 'Add 40+ characters for context (goals, background, constraints)'}</p>
       </div>
     )
   }
@@ -38,23 +38,23 @@ export function BriefCopilot({ minimal = false } = {}) {
   return (
     <div className="rounded-2xl border border-[rgba(0,0,0,0.3)] bg-[#0E0E10] p-5 mb-6">
       <div className="flex items-center gap-3 mb-4">
-        <Sparkles className="size-4 text-[#34B8E5]" />
-        <span className="text-sm font-semibold text-[#F2FAFD]">Scope Checklist</span>
+        <Sparkles className="size-4 text-[var(--c4)]" />
+        <span className="text-sm font-semibold text-[var(--ice)]">Scope Checklist</span>
       </div>
-      <p className="text-xs text-[#94A3B8] mb-3">Minimum requirements for submission:</p>
-      <dl className="space-y-1 text-xs text-[#94A3B8]">
+      <p className="text-xs text-[#C9DFE8] mb-3">Minimum requirements for submission:</p>
+      <dl className="space-y-1 text-xs text-[#C9DFE8]">
         {checks.map((check) => (
           <div key={check.label} className="flex items-center gap-2">
-            <span className={check.done ? 'text-[#34B8E5]' : 'text-[#94A3B8]'} size-2>
+            <span className={check.done ? 'text-[var(--c4)]' : 'text-[#C9DFE8]'} size-2>
               {check.done ? '✓' : ''}
             </span>
             <span className="flex-1">{check.label}: {check.done ? '✓' : check.hint}</span>
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-sm text-[#94A3B8]">
+      <p className="mt-3 text-sm text-[#C9DFE8]">
         Score: {score}%{' '}
-        <Sparkles className="inline text-[#34B8E5]" />{' '}
+        <Sparkles className="inline text-[var(--c4)]" />{' '}
         {score >= 80 ? 'Ready to submit' : 'Add more detail'}
       </p>
     </div>
