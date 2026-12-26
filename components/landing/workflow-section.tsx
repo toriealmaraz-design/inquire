@@ -57,28 +57,38 @@ export function WorkflowSection({ onStartBrief, onLaneStep, onQuoteStep, onOpenP
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {steps.map((step) => (
-            <article key={step.number} className="landing-glass landing-frame landing-lane group relative rounded-2xl p-5 sm:p-6">
+          {steps.map((step, idx) => {
+            const tone =
+              idx === 0
+                ? 'bg-[var(--c4)] text-[var(--ink)] border-[rgba(12,71,90,0.12)]'
+                : idx === 1
+                  ? 'bg-[var(--c5)] text-[var(--ink)] border-[rgba(12,71,90,0.10)]'
+                  : 'bg-[var(--c2)] text-white border-[rgba(255,255,255,0.16)]'
+            const hint = idx === 2 ? 'text-white/75' : 'text-[var(--c1)]/75'
+            const body = idx === 2 ? 'text-white/90' : 'text-[#0C475A]'
+            const chip = idx === 2 ? 'border-white/25 bg-white/10 text-white' : 'border-[rgba(12,71,90,0.18)] bg-white/35 text-[var(--ink)]'
+            return (
+            <article key={step.number} className={`landing-lane group relative rounded-[20px] border p-5 sm:p-6 ${tone}`}>
               <button
                 type="button"
                 onClick={step.action}
                 aria-label={step.ariaLabel}
-                className="absolute inset-0 z-10 rounded-2xl"
+                className="absolute inset-0 z-10 rounded-[20px]"
               />
               <div className="flex items-center justify-between gap-3">
-                <span className="flex size-8 items-center justify-center rounded-lg border border-landing-cyan/30 bg-gradient-to-br from-landing-cyan/20 to-landing-blue/15 font-mono text-xs font-semibold text-landing-cyan">
+                <span className={`flex size-8 items-center justify-center rounded-lg border font-mono text-xs font-semibold ${chip}`}>
                   {step.number}
                 </span>
-                <span className="text-xs font-medium text-landing-subtle transition group-hover:text-landing-cyan">
+                <span className={`text-xs font-medium transition ${hint}`}>
                   {step.hint}
                 </span>
               </div>
-              <h3 className="mt-4 font-display text-base font-semibold text-landing-ink transition group-hover:text-landing-cyan">
+              <h3 className={`mt-4 font-display text-base font-semibold ${idx === 2 ? 'text-white' : 'text-[var(--ink)]'}`}>
                 {step.title}
               </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-landing-muted">{step.description}</p>
+              <p className={`mt-1.5 text-sm leading-relaxed ${body}`}>{step.description}</p>
             </article>
-          ))}
+          )})}
         </div>
       </div>
     </section>

@@ -162,6 +162,34 @@ export function LandingPage() {
   const openLaneStep = useCallback(() => openBrief(2), [openBrief])
   const openProofSamples = useCallback(() => openProof('research'), [openProof])
 
+  // URL query <-> modal sync (Back closes modals). Real pages remain canonical.
+  useEffect(() => {
+    const apply = () => {
+      const p = new URLSearchParams(window.location.search)
+      const m = p.get('modal')
+      if (m === 'brief') {
+        const step = Math.max(1, Math.min(5, Number(p.get('step') || 1)))
+        overlayId.current += 1
+        setBriefOpen({ id: overlayId.current, step })
+        setProofOpen(null)
+        setPaletteOpen(false)
+      } else if (m === 'proof') {
+        const tab = (p.get('tab') as ProofTab) || 'research'
+        overlayId.current += 1
+        setProofOpen({ id: overlayId.current, tab: (tab === 'slides' || tab === 'technical') ? tab : 'research' })
+        setBriefOpen(null)
+        setPaletteOpen(false)
+      } else if (m === 'palette') {
+        setBriefOpen(null); setProofOpen(null); setPaletteOpen(true)
+      } else {
+        setBriefOpen(null); setProofOpen(null); setPaletteOpen(false)
+      }
+    }
+    apply()
+    window.addEventListener('popstate', apply)
+    return () => window.removeEventListener('popstate', apply)
+  }, [])
+
   const handleLaneSelect = (lane: LaneId) => {
     const seed: BriefSeed = { lane, volume: laneById(lane).defaultVolume }
     saveBriefDraft(applyBriefSeed(loadBriefDraft(), seed))
