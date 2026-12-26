@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gemini Nexus — Serious work. Right specialist.</title>
+  <meta name="description" content="High-trust operations network in Ghana for research coaching, presentations, and technical debugging. Instant GHS quotes, zero exposed phone numbers, and anonymized specialist routing." />
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: '#09090B',
+            surface: '#111115',
+            borderSubtle: 'rgba(255,255,255,0.08)',
+            cyanAccent: '#00F5D4',
+            violetAccent: '#7B2CBF',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    section[id] {
+      scroll-margin-top: 4.75rem;
+    }
+
+    main {
+      padding-bottom: 1rem;
+    }
+
+    footer {
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+
+    /* Smooth curtain-wipe easing for the preloader */
+    #preloader {
+      transition: transform 0.78s cubic-bezier(0.76, 0, 0.24, 1);
+      will-change: transform;
+    }
+
+    /* Ambient hero radial glow */
+    .hero-glow {
+      background:
+        radial-gradient(640px circle at 16% 18%, rgba(0, 245, 212, 0.09), transparent 58%),
+        radial-gradient(540px circle at 86% 26%, rgba(123, 44, 191, 0.13), transparent 58%);
+    }
+
+    /* Subtle architectural grid overlay */
+    .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
+    }
+
+    .glass-card {
+      background-color: rgba(17, 17, 21, 0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .lane-card:hover {
+      border-color: rgba(0, 245, 212, 0.42);
+      box-shadow: 0 0 0 1px rgba(0, 245, 212, 0.16), 0 16px 36px -18px rgba(0, 245, 212, 0.22);
+    }
+
+    .urgency-pill[data-active="true"] {
+      border-color: #00F5D4;
+      background-color: rgba(0, 245, 212, 0.1);
+      color: #00F5D4;
+    }
+
+    .console-tab[data-active="true"] {
+      border-color: rgba(0, 245, 212, 0.45);
+      background-color: rgba(0, 245, 212, 0.09);
+      color: #00F5D4;
+    }
+
+    .cmd-item[data-selected="true"],
+    .cmd-item:hover {
+      background-color: rgba(0, 245, 212, 0.09);
+      border-color: rgba(0, 245, 212, 0.35);
+    }
+
+    .dropzone-active {
+      border-color: #00F5D4 !important;
+      background-color: rgba(0, 245, 212, 0.07) !important;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s ease-out, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Hide native number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .modal-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .modal-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+    }
+
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot {
+      animation: typingBounce 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-100 antialiased selection:bg-cyanAccent/20 selection:text-cyanAccent overflow-x-hidden">
+
+  <!-- ==================== PRELOADER ==================== -->
+  <div
+    id="preloader"
+    class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-obsidian px-6"
+    role="status"
+    aria-label="Loading Gemini Nexus"
+  >
+    <div class="flex flex-col items-center">
+      <svg class="h-12 w-12 mb-6" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="2" y="2" width="44" height="44" rx="11" fill="#111115" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+        <path d="M21 15H16C12.6863 15 10 17.6863 10 21V27C10 30.3137 12.6863 33 16 33H21V24H16.5" stroke="#00F5D4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M26 33V15L38 33V15" stroke="#F8FAFC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+
+      <div class="flex items-baseline gap-1 font-mono text-white">
+        <span id="preloaderCount" class="text-6xl sm:text-7xl font-light tracking-tighter tabular-nums">00</span>
+        <span class="text-base font-medium text-cyanAccent">%</span>
+      </div>
+
+      <div class="mt-5 h-[2px] w-52 overflow-hidden rounded-full bg-white/10">
+        <div
+          id="preloaderBar"
+          class="h-full w-0 bg-gradient-to-r from-cyanAccent to-violetAccent transition-all duration-100 ease-out"
+        ></div>
+      </div>
+
+      <p class="mt-4 font-mono text-[10px] uppercase tracking-[0.28em] text-slate-500">
+        Gemini Nexus
+      </p>
+    </div>
+
+    <button
+      id="skipPreloader"
+      type="button"
+      class="absolute bottom-8 right-6 sm:right-8 rounded-full border border-borderSubtle bg-surface/90 px-4 py-1.5 font-mono text-[11px] text-slate-400 hover:border-cyanAccent/50 hover:text-cyanAccent transition cursor-pointer"
+    >
+      Skip →
+    </button>
+  </div>
+
+  <!-- ==================== STICKY NAVBAR (NO AI PILL, NO TOP PROGRESS BAR) ==================== -->
+  <header class="sticky top-0 z-40 border-b border-borderSubtle bg-obsidian/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 py-3">
+      <a href="#" class="flex items-center gap-2.5 group shrink-0">
+        <svg class="h-8 w-8 shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="2" width="44" height="44" rx="10" fill="#111115" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+          <path d="M21 15H16C12.6863 15 10 17.6863 10 21V27C10 30.3137 12.6863 33 16 33H21V24H16.5" stroke="#00F5D4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 33V15L38 33V15" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="leading-tight">
+          <span class="block text-sm font-semibold tracking-tight text-white group-hover:text-cyanAccent transition">Gemini Nexus</span>
+          <span class="hidden sm:block font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">Operations Network</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-4 lg:gap-5 text-xs font-medium text-slate-400">
+        <a href="#how-it-works" class="hover:text-white transition">How it works</a>
+        <a href="#services" class="hover:text-white transition">Services</a>
+        <a href="#estimator" class="hover:text-white transition">Estimator</a>
+        <button type="button" onclick="openFaqModal()" class="hover:text-white transition cursor-pointer">FAQ</button>
+        <button type="button" onclick="openTrackModal()" class="hover:text-white transition cursor-pointer">Track a ticket</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="openCommandPalette()"
+          aria-label="Open command palette"
+          class="hidden md:inline-flex items-center gap-1.5 rounded-md border border-borderSubtle bg-surface px-2.5 py-1.5 font-mono text-[11px] text-slate-400 hover:border-cyanAccent/50 hover:text-cyanAccent transition cursor-pointer"
+        >
+          <span>⌘K</span>
+        </button>
+        <button
+          type="button"
+          onclick="openStaffModal()"
+          class="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-borderSubtle bg-surface px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyanAccent/50 hover:text-cyanAccent transition cursor-pointer whitespace-nowrap"
+        >
+          Staff Sign-In
+        </button>
+        <button
+          type="button"
+          onclick="openIntakeModal(1)"
+          class="rounded-md bg-cyanAccent px-3.5 sm:px-4 py-2 text-xs font-semibold text-obsidian hover:bg-cyan-300 active:scale-[0.98] transition cursor-pointer whitespace-nowrap"
+        >
+          Start a brief
+        </button>
+        <button
+          id="mobileMenuBtn"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          class="md:hidden rounded-md border border-borderSubtle p-2 text-slate-300 hover:border-cyanAccent/50 hover:text-white transition cursor-pointer"
+        >
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-borderSubtle bg-surface px-4 py-4 space-y-3">
+      <a href="#how-it-works" class="mobile-link block text-sm text-slate-300 hover:text-white">How it works</a>
+      <a href="#services" class="mobile-link block text-sm text-slate-300 hover:text-white">Services</a>
+      <a href="#estimator" class="mobile-link block text-sm text-slate-300 hover:text-white">Estimator</a>
+      <button type="button" onclick="openFaqModal(); closeMobileMenu();" class="block w-full text-left text-sm text-slate-300 hover:text-white cursor-pointer">FAQ</button>
+      <button type="button" onclick="openTrackModal(); closeMobileMenu();" class="block w-full text-left text-sm text-slate-300 hover:text-white cursor-pointer">Track a ticket</button>
+      <button type="button" onclick="openStaffModal(); closeMobileMenu();" class="block w-full text-left text-sm text-cyanAccent hover:text-cyan-300 cursor-pointer">Staff Sign-In →</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== HERO + OPERATIONS CONSOLE ==================== -->
+    <section class="hero-glow relative overflow-hidden border-b border-borderSubtle py-12 sm:py-16 lg:py-20">
+      <div class="hero-grid pointer-events-none absolute inset-0"></div>
+
+      <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div class="lg:col-span-6">
+            <h1 class="text-[2.35rem] sm:text-5xl lg:text-[3.45rem] font-bold tracking-tight text-white leading-[1.06]">
+              Serious work.<br />Right specialist.
+            </h1>
+
+            <p class="mt-4 max-w-md text-sm sm:text-base text-slate-400 leading-relaxed">
+              Zero exposed phone numbers and anonymized specialist routing—get transparent GHS quotes and live ticket tracking without spam.
+            </p>
+
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onclick="openIntakeModal(1)"
+                class="rounded-md bg-cyanAccent px-5 py-3 text-sm font-semibold text-obsidian hover:bg-cyan-300 active:scale-[0.98] transition cursor-pointer"
+              >
+                Start a brief →
+              </button>
+              <button
+                type="button"
+                onclick="openTrackModal()"
+                class="rounded-md border border-borderSubtle bg-surface/80 px-5 py-3 text-sm font-medium text-slate-200 hover:border-white/25 hover:text-white transition cursor-pointer"
+              >
+                Track a ticket
+              </button>
+            </div>
+
+            <!-- 3 Trust Chips -->
+            <div class="mt-6 flex flex-wrap gap-2">
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-borderSubtle bg-surface/70 px-3 py-1 text-[11px] text-slate-300">
+                <span class="h-1.5 w-1.5 rounded-full bg-cyanAccent"></span>
+                No WhatsApp spam
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-borderSubtle bg-surface/70 px-3 py-1 text-[11px] text-slate-300">
+                <span class="h-1.5 w-1.5 rounded-full bg-cyanAccent"></span>
+                Anonymized briefs
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-borderSubtle bg-surface/70 px-3 py-1 text-[11px] text-slate-300">
+                <span class="h-1.5 w-1.5 rounded-full bg-cyanAccent"></span>
+                Quote before payment
+              </span>
+            </div>
+          </div>
+
+          <!-- Operations Console (AC-2612-001) -->
+          <div class="lg:col-span-6">
+            <div class="glass-card rounded-2xl p-5 sm:p-6 shadow-2xl shadow-black/50">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Operations Console · Live Demo</p>
+                  <p class="mt-1 font-mono text-2xl sm:text-[1.75rem] font-bold tracking-tight text-white">AC-2612-001</p>
+                </div>
+                <span id="consoleStatusBadge" class="inline-flex items-center gap-1.5 rounded-full border border-cyanAccent/30 bg-cyanAccent/10 px-2.5 py-1 text-[11px] font-medium text-cyanAccent shrink-0">
+                  <span class="h-1.5 w-1.5 rounded-full bg-cyanAccent animate-pulse"></span>
+                  Specialist routing
+                </span>
+              </div>
+
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borderSubtle bg-obsidian/80 px-4 py-3">
+                <div>
+                  <p class="text-[11px] text-slate-500">Target delivery</p>
+                  <p class="text-xs sm:text-sm font-medium text-slate-200 mt-0.5">Fri 19 Dec, 5:00 PM GMT</p>
+                </div>
+                <span id="heroCountdown" class="font-mono text-xs sm:text-sm font-semibold text-cyanAccent tabular-nums">in 1d 03h 14m 28s</span>
+              </div>
+
+              <div class="mt-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Operations Console pipeline">
+                <button type="button" role="tab" data-stage="1" data-active="false" onclick="setConsoleStage(1)" class="console-tab rounded-lg border border-borderSubtle bg-obsidian/60 px-2 py-2 text-center font-mono text-[10px] sm:text-[11px] text-slate-400 hover:text-white transition cursor-pointer">
+                  Brief received
+                </button>
+                <button type="button" role="tab" data-stage="2" data-active="true" onclick="setConsoleStage(2)" class="console-tab rounded-lg border border-borderSubtle bg-obsidian/60 px-2 py-2 text-center font-mono text-[10px] sm:text-[11px] text-slate-400 hover:text-white transition cursor-pointer">
+                  Specialist routing
+                </button>
+                <button type="button" role="tab" data-stage="3" data-active="false" onclick="setConsoleStage(3)" class="console-tab rounded-lg border border-borderSubtle bg-obsidian/60 px-2 py-2 text-center font-mono text-[10px] sm:text-[11px] text-slate-400 hover:text-white transition cursor-pointer">
+                  Quote confirmation
+                </button>
+              </div>
+
+              <div class="mt-4 space-y-2.5">
+                <p id="consoleStageDesc" class="text-xs text-slate-300 leading-relaxed min-h-[2.25rem]">
+                  Brief received → Specialist routing: identity stripped before matching a vetted lane specialist.
+                </p>
+                <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div id="consoleProgressFill" class="h-full w-[66%] rounded-full bg-gradient-to-r from-cyanAccent to-violetAccent transition-all duration-300"></div>
+                </div>
+              </div>
+
+              <!-- 3 Stat Pills -->
+              <div class="mt-4 grid grid-cols-3 gap-2 pt-3 border-t border-borderSubtle">
+                <div class="rounded-lg border border-borderSubtle bg-obsidian/60 px-2.5 py-2 text-center">
+                  <p class="font-mono text-sm font-bold text-white">0</p>
+                  <p class="text-[10px] text-slate-500">Exposed phones</p>
+                </div>
+                <div class="rounded-lg border border-borderSubtle bg-obsidian/60 px-2.5 py-2 text-center">
+                  <p class="font-mono text-sm font-bold text-cyanAccent">GHS</p>
+                  <p class="text-[10px] text-slate-500">Upfront quotes</p>
+                </div>
+                <div class="rounded-lg border border-borderSubtle bg-obsidian/60 px-2.5 py-2 text-center">
+                  <p class="font-mono text-sm font-bold text-white">2x</p>
+                  <p class="text-[10px] text-slate-500">Revisions</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HOW IT WORKS ==================== -->
+    <section id="how-it-works" class="reveal border-b border-borderSubtle py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="max-w-xl">
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-cyanAccent">Workflow</p>
+            <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white">How it works</h2>
+          </div>
+          <button type="button" onclick="openProofModal('research')" class="text-xs font-medium text-cyanAccent hover:text-cyan-300 transition cursor-pointer self-start sm:self-auto">
+            Inspect anonymized proof samples →
+          </button>
+        </div>
+
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button type="button" onclick="openIntakeModal(1)" class="glass-card lane-card group rounded-2xl p-5 sm:p-6 text-left transition duration-200 cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-cyanAccent/10 border border-cyanAccent/25 font-mono text-xs font-semibold text-cyanAccent">01</span>
+              <span class="text-[11px] font-medium text-slate-500 group-hover:text-cyanAccent transition">Brief received →</span>
+            </div>
+            <h3 class="mt-4 text-base font-semibold text-white">Brief received</h3>
+            <p class="mt-1.5 text-sm text-slate-400 leading-relaxed">
+              One-question-at-a-time intake with auto-saved drafts and zero personal phone exposure.
+            </p>
+          </button>
+
+          <button type="button" onclick="openIntakeModal(2)" class="glass-card lane-card group rounded-2xl p-5 sm:p-6 text-left transition duration-200 cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-cyanAccent/10 border border-cyanAccent/25 font-mono text-xs font-semibold text-cyanAccent">02</span>
+              <span class="text-[11px] font-medium text-slate-500 group-hover:text-cyanAccent transition">Specialist routing →</span>
+            </div>
+            <h3 class="mt-4 text-base font-semibold text-white">Specialist routing</h3>
+            <p class="mt-1.5 text-sm text-slate-400 leading-relaxed">
+              Your scope is anonymized and assigned to a verified specialist in your lane.
+            </p>
+          </button>
+
+          <button type="button" onclick="openTrackModal()" class="glass-card lane-card group rounded-2xl p-5 sm:p-6 text-left transition duration-200 cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-cyanAccent/10 border border-cyanAccent/25 font-mono text-xs font-semibold text-cyanAccent">03</span>
+              <span class="text-[11px] font-medium text-slate-500 group-hover:text-cyanAccent transition">Quote confirmation →</span>
+            </div>
+            <h3 class="mt-4 text-base font-semibold text-white">Quote confirmation</h3>
+            <p class="mt-1.5 text-sm text-slate-400 leading-relaxed">
+              Confirm your GHS quote first, then pay via Paystack / MoMo only when ready.
+            </p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SPECIALIST LANES + PRESETS + PROOF SAMPLES ==================== -->
+    <section id="services" class="reveal border-b border-borderSubtle py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="max-w-xl">
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Choose your lane</h2>
+            <p class="mt-2 text-sm text-slate-400">Instant GHS rates, quick-scope presets, and anonymized before/after proof samples.</p>
+          </div>
+          <button type="button" onclick="openProofModal('research')" class="rounded-md border border-borderSubtle bg-surface px-3.5 py-2 text-xs font-medium text-cyanAccent hover:border-cyanAccent transition cursor-pointer self-start sm:self-auto">
+            Before / After Proof
+          </button>
+        </div>
+
+        <div class="mt-8 space-y-4">
+          <!-- Research coaching -->
+          <div class="lane-card glass-card rounded-2xl p-5 sm:p-6 transition duration-200">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <button type="button" onclick="openIntakeWithLane('Research coaching')" class="group text-left cursor-pointer">
+                <h3 class="text-base sm:text-lg font-semibold text-white group-hover:text-cyanAccent transition">Research coaching</h3>
+                <p class="mt-1 text-sm text-slate-400">Clearer arguments, cleaner evidence, better structure.</p>
+              </button>
+              <div class="flex items-center justify-between sm:justify-end gap-4 sm:min-w-[260px]">
+                <div class="sm:text-right">
+                  <p class="font-mono text-sm font-semibold text-white tabular-nums">From GHS 8 / page</p>
+                  <p class="text-xs text-slate-500 mt-0.5">3–5 days</p>
+                </div>
+                <button type="button" onclick="openProofModal('research')" class="rounded-md border border-borderSubtle bg-obsidian px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">
+                  Proof
+                </button>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2 border-t border-borderSubtle pt-3.5">
+              <button type="button" onclick="applyScopePreset('Research coaching', 10, 'Thesis outline & chapter structure coaching')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">Thesis Outline</button>
+              <button type="button" onclick="applyScopePreset('Research coaching', 15, 'APA bibliography & citation audit')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">APA Cleanup</button>
+              <button type="button" onclick="applyScopePreset('Research coaching', 6, 'Methodology critique & clarity feedback')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">Methodology Review</button>
+            </div>
+          </div>
+
+          <!-- Presentations and visuals -->
+          <div class="lane-card glass-card rounded-2xl p-5 sm:p-6 transition duration-200">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <button type="button" onclick="openIntakeWithLane('Presentations and visuals')" class="group text-left cursor-pointer">
+                <h3 class="text-base sm:text-lg font-semibold text-white group-hover:text-cyanAccent transition">Presentations and visuals</h3>
+                <p class="mt-1 text-sm text-slate-400">Slides and documents that land with your audience.</p>
+              </button>
+              <div class="flex items-center justify-between sm:justify-end gap-4 sm:min-w-[260px]">
+                <div class="sm:text-right">
+                  <p class="font-mono text-sm font-semibold text-white tabular-nums">From GHS 12 / slide</p>
+                  <p class="text-xs text-slate-500 mt-0.5">2–4 days</p>
+                </div>
+                <button type="button" onclick="openProofModal('slides')" class="rounded-md border border-borderSubtle bg-obsidian px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">
+                  Proof
+                </button>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2 border-t border-borderSubtle pt-3.5">
+              <button type="button" onclick="applyScopePreset('Presentations and visuals', 12, 'Defense slide deck polish & visual hierarchy')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">Slide Polish</button>
+              <button type="button" onclick="applyScopePreset('Presentations and visuals', 10, 'Pitch deck layout & data charts')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">Pitch Deck</button>
+              <button type="button" onclick="applyScopePreset('Presentations and visuals', 5, 'Academic poster / summary layout')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">Poster Layout</button>
+            </div>
+          </div>
+
+          <!-- Technical debugging -->
+          <div class="lane-card glass-card rounded-2xl p-5 sm:p-6 transition duration-200">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <button type="button" onclick="openIntakeWithLane('Technical debugging')" class="group text-left cursor-pointer">
+                <h3 class="text-base sm:text-lg font-semibold text-white group-hover:text-cyanAccent transition">Technical debugging</h3>
+                <p class="mt-1 text-sm text-slate-400">Unblock the build and understand the fix.</p>
+              </button>
+              <div class="flex items-center justify-between sm:justify-end gap-4 sm:min-w-[260px]">
+                <div class="sm:text-right">
+                  <p class="font-mono text-sm font-semibold text-white tabular-nums">From GHS 30 / hour</p>
+                  <p class="text-xs text-slate-500 mt-0.5">24–72 hours</p>
+                </div>
+                <button type="button" onclick="openProofModal('code')" class="rounded-md border border-borderSubtle bg-obsidian px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">
+                  Proof
+                </button>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2 border-t border-borderSubtle pt-3.5">
+              <button type="button" onclick="applyScopePreset('Technical debugging', 2, 'Bug triage & error stack trace walkthrough')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">Bug Triage</button>
+              <button type="button" onclick="applyScopePreset('Technical debugging', 3, 'Next.js / API route or database query fix')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">API / Build Fix</button>
+              <button type="button" onclick="applyScopePreset('Technical debugging', 2, 'Python / R data script debugging')" class="rounded-full border border-borderSubtle bg-obsidian/80 px-3 py-1 text-[11px] text-slate-300 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">Data Script Debug</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LIVE GHS PRICE ESTIMATOR ==================== -->
+    <section id="estimator" class="reveal border-b border-borderSubtle py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="max-w-xl">
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Know the price before you begin</h2>
+          <p class="mt-2 text-sm text-slate-400">Instant GHS estimate. No booking call required—a specialist confirms before payment.</p>
+        </div>
+
+        <div class="glass-card mt-8 rounded-2xl p-5 sm:p-8 shadow-xl shadow-black/30">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+            <div class="lg:col-span-7 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="estService" class="block text-[11px] font-medium text-slate-400 mb-1.5">Service</label>
+                  <select id="estService" onchange="updateEstimate()" class="w-full rounded-lg border border-borderSubtle bg-obsidian px-3 py-2.5 text-sm text-white focus:border-cyanAccent focus:outline-none">
+                    <option value="Research coaching">Research coaching</option>
+                    <option value="Presentations and visuals">Presentations and visuals</option>
+                    <option value="Technical debugging">Technical debugging</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="estVolume" class="block text-[11px] font-medium text-slate-400 mb-1.5">Volume</label>
+                  <div class="flex items-center rounded-lg border border-borderSubtle bg-obsidian overflow-hidden">
+                    <button type="button" onclick="stepVolume(-1)" aria-label="Decrease volume" class="px-3.5 py-2.5 text-slate-400 hover:text-cyanAccent hover:bg-white/5 transition cursor-pointer">−</button>
+                    <input id="estVolume" type="number" min="1" max="200" value="8" oninput="updateEstimate()" class="w-full bg-transparent text-center font-mono text-sm text-white focus:outline-none tabular-nums" />
+                    <span id="estUnitLabel" class="pr-2 text-[11px] text-slate-500 select-none">pages</span>
+                    <button type="button" onclick="stepVolume(1)" aria-label="Increase volume" class="px-3.5 py-2.5 text-slate-400 hover:text-cyanAccent hover:bg-white/5 transition cursor-pointer">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <span class="block text-[11px] font-medium text-slate-400 mb-2">Deadline urgency</span>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-deadline="standard" data-active="true" onclick="setEstimatorDeadline('standard')" class="urgency-pill rounded-lg border border-borderSubtle bg-obsidian px-3.5 py-2 text-xs font-medium text-slate-300 hover:border-white/25 transition cursor-pointer">
+                    Standard · 3–5 days
+                  </button>
+                  <button type="button" data-deadline="soon" data-active="false" onclick="setEstimatorDeadline('soon')" class="urgency-pill rounded-lg border border-borderSubtle bg-obsidian px-3.5 py-2 text-xs font-medium text-slate-300 hover:border-white/25 transition cursor-pointer">
+                    Soon · +25%
+                  </button>
+                  <button type="button" data-deadline="urgent" data-active="false" onclick="setEstimatorDeadline('urgent')" class="urgency-pill rounded-lg border border-borderSubtle bg-obsidian px-3.5 py-2 text-xs font-medium text-slate-300 hover:border-white/25 transition cursor-pointer">
+                    Rush · +50%
+                  </button>
+                </div>
+              </div>
+
+              <label class="inline-flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none">
+                <input id="estDiscountToggle" type="checkbox" onchange="updateEstimate()" class="h-4 w-4 rounded border-borderSubtle bg-obsidian accent-[#00F5D4] cursor-pointer" />
+                <span>Apply First-Time Discount <span class="font-mono text-cyanAccent">(−10%)</span></span>
+              </label>
+            </div>
+
+            <div class="lg:col-span-5 flex flex-col gap-4 border-t lg:border-t-0 lg:border-l border-borderSubtle pt-5 lg:pt-0 lg:pl-6">
+              <div>
+                <p class="text-[11px] text-slate-400">Estimated from</p>
+                <p class="font-mono text-3xl sm:text-4xl font-bold text-white tracking-tight mt-0.5 tabular-nums">
+                  GHS <span id="estPrice">64</span>
+                </p>
+                <p id="estBreakdown" class="text-[11px] text-slate-500 mt-1">
+                  Paystack checkout link issued only after quote confirmation.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button" onclick="startBriefFromEstimator()" class="flex-1 rounded-md bg-cyanAccent px-5 py-3 text-xs font-semibold text-obsidian hover:bg-cyan-300 active:scale-[0.98] transition whitespace-nowrap cursor-pointer">
+                  Lock in this brief →
+                </button>
+                <button type="button" onclick="copyQuoteEstimate()" class="rounded-md border border-borderSubtle bg-obsidian px-4 py-3 text-xs font-medium text-slate-200 hover:border-cyanAccent hover:text-cyanAccent transition whitespace-nowrap cursor-pointer">
+                  Copy Quote
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CONFIDENTIALITY & HONEST EMPTY-STATE REVIEWS ==================== -->
+    <section class="reveal border-b border-borderSubtle py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
+        <div class="glass-card rounded-2xl p-6 sm:p-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-center">
+            <div class="lg:col-span-5">
+              <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyanAccent">Confidentiality Protocol</p>
+              <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white">Anonymized by default.</h2>
+            </div>
+            <div class="lg:col-span-7">
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Unlike public WhatsApp directories, Gemini Nexus strips personal identifiers before routing briefs. Files auto-delete 7 days after delivery, and campus referrals (<code class="font-mono text-xs text-cyanAccent">?ref=</code>) never inflate your quote.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h3 class="text-xl font-bold tracking-tight text-white">Verified student reviews</h3>
+              <p class="mt-1 text-xs text-slate-400">No fabricated testimonials—approved ticket ratings appear here after sign-off.</p>
+            </div>
+            <button type="button" onclick="openProofModal('research')" class="text-xs font-medium text-cyanAccent hover:text-cyan-300 transition cursor-pointer self-start sm:self-auto">
+              View proof samples →
+            </button>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-dashed border-borderSubtle bg-surface/40 p-6">
+              <p class="text-sm font-medium text-slate-300">Approved review appears here</p>
+              <p class="mt-1.5 text-xs text-slate-500">Shown only after a real ticket rating is approved.</p>
+              <p class="mt-5 font-mono text-[11px] text-slate-600">Rating and first name</p>
+            </div>
+            <div class="rounded-xl border border-dashed border-borderSubtle bg-surface/40 p-6">
+              <p class="text-sm font-medium text-slate-300">Approved review appears here</p>
+              <p class="mt-1.5 text-xs text-slate-500">Shown only after a real ticket rating is approved.</p>
+              <p class="mt-5 font-mono text-[11px] text-slate-600">Rating and first name</p>
+            </div>
+            <div class="rounded-xl border border-dashed border-borderSubtle bg-surface/40 p-6">
+              <p class="text-sm font-medium text-slate-300">Approved review appears here</p>
+              <p class="mt-1.5 text-xs text-slate-500">Shown only after a real ticket rating is approved.</p>
+              <p class="mt-5 font-mono text-[11px] text-slate-600">Rating and first name</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== COMPACT 2-COLUMN FOOTER (NO DUPLICATE LEGAL LINKS) ==================== -->
+  <footer class="border-t border-borderSubtle bg-surface/40 pt-10">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+        <div class="md:col-span-5">
+          <div class="flex items-center gap-2.5">
+            <svg class="h-7 w-7 shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="2" y="2" width="44" height="44" rx="10" fill="#111115" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+              <path d="M21 15H16C12.6863 15 10 17.6863 10 21V27C10 30.3137 12.6863 33 16 33H21V24H16.5" stroke="#00F5D4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M26 33V15L38 33V15" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="text-sm font-semibold text-white">Gemini Nexus</span>
+          </div>
+          <p class="mt-3 max-w-xs text-xs text-slate-400 leading-relaxed">
+            Secure intake, anonymized routing, and transparent GHS quotes across Ghana.
+          </p>
+        </div>
+
+        <div class="md:col-span-7 grid grid-cols-2 gap-6 sm:gap-8">
+          <div>
+            <h3 class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Platform</h3>
+            <ul class="mt-3 space-y-2.5 text-xs text-slate-300">
+              <li><button type="button" onclick="openIntakeModal(1)" class="hover:text-cyanAccent transition cursor-pointer">Start a brief</button></li>
+              <li><button type="button" onclick="openTrackModal()" class="hover:text-cyanAccent transition cursor-pointer">Track a ticket</button></li>
+              <li><button type="button" onclick="openProofModal('research')" class="hover:text-cyanAccent transition cursor-pointer">Proof samples</button></li>
+              <li><button type="button" onclick="openFaqModal()" class="hover:text-cyanAccent transition cursor-pointer">FAQ</button></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Operations</h3>
+            <ul class="mt-3 space-y-2.5 text-xs text-slate-300">
+              <li><button type="button" onclick="openStaffModal()" class="hover:text-cyanAccent transition cursor-pointer">Staff Sign-In</button></li>
+              <li><button type="button" onclick="openChatModal()" class="hover:text-cyanAccent transition cursor-pointer">Live Chat</button></li>
+              <li><button type="button" onclick="openCommandPalette()" class="hover:text-cyanAccent transition cursor-pointer">Command Palette</button></li>
+              <li><button type="button" onclick="replayPreloader()" class="hover:text-cyanAccent transition cursor-pointer">Replay Loader</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-8 border-t border-white/[0.06] pt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>© 2026 Gemini Nexus</span>
+        <span class="font-mono text-[10px] text-slate-600">Zero exposed phone numbers</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== SINGLE FLOATING LIVE CHAT LAUNCHER ==================== -->
+  <button
+    type="button"
+    onclick="openChatModal()"
+    aria-label="Open in-app live chat"
+    class="fixed z-30 right-4 bottom-4 sm:right-6 sm:bottom-6 flex h-14 w-14 items-center justify-center rounded-full bg-cyanAccent text-obsidian shadow-xl shadow-cyanAccent/25 hover:bg-cyan-300 active:scale-95 transition cursor-pointer"
+    style="margin-bottom: env(safe-area-inset-bottom);"
+  >
+    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l1.5-4.5A8 8 0 1112 20a7.96 7.96 0 01-3.5-.8L4 20z"/>
+    </svg>
+  </button>
+
+  <!-- Toast -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed left-1/2 bottom-6 z-[90] -translate-x-1/2 translate-y-4 opacity-0 rounded-full border border-cyanAccent/30 bg-surface/95 px-4 py-2 font-mono text-xs text-cyanAccent shadow-2xl backdrop-blur-md"
+    style="margin-bottom: env(safe-area-inset-bottom);"
+  ></div>
+
+  <!-- ==================== #commandPalette ==================== -->
+  <div id="commandPalette" class="fixed inset-0 z-[70] hidden items-start justify-center bg-black/75 backdrop-blur-sm p-4 pt-20 sm:pt-28" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="w-full max-w-lg rounded-2xl border border-borderSubtle bg-surface shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-3 border-b border-borderSubtle px-4 py-3">
+        <svg class="h-4 w-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input id="cmdSearch" type="text" placeholder="Jump to brief, tracker, proof, or staff sign-in..." oninput="filterCommands()" class="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none" />
+        <kbd class="rounded border border-borderSubtle bg-obsidian px-1.5 py-0.5 font-mono text-[10px] text-slate-400">ESC</kbd>
+      </div>
+      <div id="cmdList" class="max-h-72 overflow-y-auto modal-scroll p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== #intakeModal (5-STEP CONVERSATIONAL BRIEF) ==================== -->
+  <div id="intakeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="intakeModalTitle">
+    <div class="relative w-full max-w-md rounded-2xl border border-borderSubtle bg-surface shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-borderSubtle">
+        <div>
+          <p id="intakeStepLabel" class="font-mono text-[11px] text-cyanAccent">Step 1 of 5</p>
+          <h3 id="intakeModalTitle" class="text-sm font-semibold text-white">Start a brief</h3>
+        </div>
+        <button type="button" onclick="closeIntakeModal()" aria-label="Close intake modal" class="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer">✕</button>
+      </div>
+
+      <div class="h-1 w-full bg-obsidian">
+        <div id="intakeProgress" class="h-full w-[20%] bg-gradient-to-r from-cyanAccent to-violetAccent transition-all duration-300"></div>
+      </div>
+
+      <div class="p-6 max-h-[80vh] overflow-y-auto modal-scroll">
+        <p id="refBadge" class="hidden mb-4 inline-flex items-center gap-1.5 rounded-full border border-violetAccent/40 bg-violetAccent/10 px-2.5 py-1 font-mono text-[10px] text-purple-300"></p>
+
+        <!-- Step 1: Identity (First name + Email/handle) -->
+        <div id="step1" class="space-y-4">
+          <p class="text-base font-semibold text-white">Who should we address the quote to?</p>
+          <div class="space-y-3">
+            <input id="intakeName" type="text" oninput="saveDraftFromInputs()" placeholder="First name" class="w-full rounded-xl border border-borderSubtle bg-obsidian px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:border-cyanAccent focus:outline-none" />
+            <input id="intakeHandle" type="text" oninput="saveDraftFromInputs()" placeholder="Email or handle (e.g. ama@domain.com)" class="w-full rounded-xl border border-borderSubtle bg-obsidian px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:border-cyanAccent focus:outline-none" />
+          </div>
+          <p class="text-[11px] text-slate-500">No phone number required. Used strictly for quote delivery.</p>
+          <p id="step1Error" class="hidden text-xs text-rose-400"></p>
+          <button type="button" onclick="validateStep1()" class="w-full rounded-md bg-cyanAccent px-5 py-3 text-xs font-semibold text-obsidian hover:bg-cyan-300 transition cursor-pointer">Continue to lane →</button>
+        </div>
+
+        <!-- Step 2: Lane & Scope -->
+        <div id="step2" class="hidden space-y-4">
+          <p class="text-base font-semibold text-white">Which specialist lane fits best?</p>
+          <div class="grid grid-cols-1 gap-2.5">
+            <button type="button" onclick="selectService('Research coaching')" class="rounded-xl border border-borderSubtle bg-obsidian px-4 py-3.5 text-left text-sm font-medium text-white hover:border-cyanAccent hover:bg-cyanAccent/5 transition cursor-pointer">Research coaching · From GHS 8/page</button>
+            <button type="button" onclick="selectService('Presentations and visuals')" class="rounded-xl border border-borderSubtle bg-obsidian px-4 py-3.5 text-left text-sm font-medium text-white hover:border-cyanAccent hover:bg-cyanAccent/5 transition cursor-pointer">Presentations &amp; visuals · From GHS 12/slide</button>
+            <button type="button" onclick="selectService('Technical debugging')" class="rounded-xl border border-borderSubtle bg-obsidian px-4 py-3.5 text-left text-sm font-medium text-white hover:border-cyanAccent hover:bg-cyanAccent/5 transition cursor-pointer">Technical debugging · From GHS 30/hr</button>
+          </div>
+          <button type="button" onclick="goToStep(1)" class="text-xs text-slate-400 hover:text-white transition cursor-pointer">← Back</button>
+        </div>
+
+        <!-- Step 3: Volume & Urgency -->
+        <div id="step3" class="hidden space-y-4">
+          <p class="text-base font-semibold text-white">Volume &amp; deadline urgency</p>
+          <div class="flex items-center justify-between rounded-xl border border-borderSubtle bg-obsidian px-4 py-3">
+            <span id="intakeVolLabel" class="text-xs text-slate-300">Pages</span>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="stepIntakeVolume(-1)" class="h-7 w-7 rounded border border-borderSubtle text-slate-300 hover:border-cyanAccent cursor-pointer">−</button>
+              <span id="intakeVolValue" class="font-mono text-sm font-bold text-white tabular-nums">8</span>
+              <button type="button" onclick="stepIntakeVolume(1)" class="h-7 w-7 rounded border border-borderSubtle text-slate-300 hover:border-cyanAccent cursor-pointer">+</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" onclick="selectDeadline('standard')" class="flex items-center justify-between rounded-xl border border-borderSubtle bg-obsidian px-4 py-3 text-left hover:border-cyanAccent transition cursor-pointer">
+              <span class="text-sm font-medium text-white">Standard · 3–5 days</span>
+              <span class="font-mono text-[11px] text-slate-400">Base</span>
+            </button>
+            <button type="button" onclick="selectDeadline('soon')" class="flex items-center justify-between rounded-xl border border-borderSubtle bg-obsidian px-4 py-3 text-left hover:border-cyanAccent transition cursor-pointer">
+              <span class="text-sm font-medium text-white">Soon · 1–2 days</span>
+              <span class="font-mono text-[11px] text-slate-400">+25%</span>
+            </button>
+            <button type="button" onclick="selectDeadline('urgent')" class="flex items-center justify-between rounded-xl border border-borderSubtle bg-obsidian px-4 py-3 text-left hover:border-cyanAccent transition cursor-pointer">
+              <span class="text-sm font-medium text-white">Rush · &lt;12 hrs</span>
+              <span class="font-mono text-[11px] text-cyanAccent">+50%</span>
+            </button>
+          </div>
+          <button type="button" onclick="goToStep(2)" class="text-xs text-slate-400 hover:text-white transition cursor-pointer">← Back</button>
+        </div>
+
+        <!-- Step 4: Notes & Drag-and-Drop File -->
+        <div id="step4" class="hidden space-y-4">
+          <p class="text-base font-semibold text-white">Notes &amp; optional file</p>
+          <textarea id="intakeDetails" rows="3" oninput="saveDraftFromInputs()" placeholder="Course rubric, target slides, or error log summary..." class="w-full rounded-xl border border-borderSubtle bg-obsidian px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:border-cyanAccent focus:outline-none"></textarea>
+          <label id="intakeDropzone" class="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-borderSubtle bg-obsidian/60 px-4 py-4 text-center text-xs text-slate-300 hover:border-cyanAccent/60 transition cursor-pointer">
+            <input id="intakeFile" type="file" class="hidden" onchange="handleFilePick(this)" />
+            <span id="intakeFileLabel">Drag &amp; drop or tap to preview attachment</span>
+            <span id="intakeFileMeta" class="font-mono text-[10px] text-slate-500">Auto-purged 7 days after delivery</span>
+          </label>
+          <div class="flex items-center justify-between pt-1">
+            <button type="button" onclick="goToStep(3)" class="text-xs text-slate-400 hover:text-white transition cursor-pointer">← Back</button>
+            <button type="button" onclick="prepareReviewStep()" class="rounded-md bg-cyanAccent px-5 py-2.5 text-xs font-semibold text-obsidian hover:bg-cyan-300 transition cursor-pointer">Review →</button>
+          </div>
+        </div>
+
+        <!-- Step 5: Review & Ticket Receipt -->
+        <div id="step5" class="hidden space-y-4">
+          <div id="reviewPanel" class="rounded-xl border border-borderSubtle bg-obsidian p-4 space-y-2 text-xs text-slate-300">
+            <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyanAccent">Brief Review</p>
+            <p><span class="text-slate-500">Name:</span> <span id="revName" class="text-white"></span></p>
+            <p><span class="text-slate-500">Lane:</span> <span id="revService" class="text-white"></span></p>
+            <p><span class="text-slate-500">Estimate:</span> <span id="revEstimate" class="font-mono font-semibold text-cyanAccent"></span></p>
+            <p id="revRefRow" class="hidden"><span class="text-slate-500">Referral:</span> <span id="revRef" class="font-mono text-purple-300"></span></p>
+            <button type="button" onclick="submitBrief()" class="mt-2 w-full rounded-md bg-cyanAccent px-4 py-3 text-xs font-semibold text-obsidian hover:bg-cyan-300 transition cursor-pointer">Generate GN Ticket →</button>
+          </div>
+
+          <div id="receiptPanel" class="hidden rounded-xl border border-cyanAccent/30 bg-obsidian p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] text-slate-400">Ticket generated</p>
+                <p id="receiptTicketId" class="font-mono text-2xl font-bold text-cyanAccent mt-0.5">GN-0000</p>
+              </div>
+              <button type="button" id="copyTicketBtn" onclick="copyTicketId()" class="rounded-md border border-borderSubtle bg-surface px-3 py-1.5 font-mono text-[11px] text-slate-200 hover:border-cyanAccent hover:text-cyanAccent transition cursor-pointer">Copy ID</button>
+            </div>
+            <button type="button" onclick="trackCurrentTicket()" class="w-full rounded-md bg-cyanAccent px-4 py-2.5 text-xs font-semibold text-obsidian hover:bg-cyan-300 transition cursor-pointer">Track &amp; Paystack Preview →</button>
+            <button type="button" onclick="openChatWithTicket()" class="w-full rounded-md border border-borderSubtle bg-surface px-4 py-2.5 text-xs font-medium text-slate-200 hover:border-cyanAccent transition cursor-pointer">Attach to Live Chat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== #trackModal (TICKET LOOKUP + PAYSTACK PREVIEW) ==================== -->
+  <div id="trackModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="trackModalTitle">
+    <div class="relative w-full max-w-md rounded-2xl border border-borderSubtle bg-surface shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-borderSubtle">
+        <h3 id="trackModalTitle" class="text-sm font-semibold text-white">Track a ticket</h3>
+        <button type="button" onclick="closeTrackModal()" aria-label="Close track modal" class="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="flex gap-2">
+          <input id="trackInput" type="text" value="AC-2612-001" placeholder="Ticket ID (e.g. AC-2612-001)" class="w-full rounded-lg border border-borderSubtle bg-obsidian px-3.5 py-2.5 font-mono text-sm text-white uppercase placeholder-slate-500 focus:border-cyanAccent focus:outline-none" />
+          <button type="button" onclick="lookupTicket()" class="rounded-lg bg-cyanAccent px-4 py-2.5 text-xs font-semibold text-obsidian hover:bg-cyan-300 transition whitespace-nowrap cursor-pointer">Lookup</button>
+        </div>
+
+        <div id="trackResult" class="hidden rounded-xl border border-borderSubtle bg-obsidian p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] text-slate-400">Ticket</p>
+              <p id="trackResId" class="font-mono text-lg font-bold text-white">AC-2612-001</p>
+            </div>
+            <span id="trackResBadge" class="rounded-full border border-cyanAccent/30 bg-cyanAccent/10 px-2.5 py-1 text-[11px] font-medium text-cyanAccent">Specialist routing</span>
+          </div>
+
+          <p id="trackResMeta" class="text-xs text-slate-400">Research coaching · Est. GHS 64</p>
+
+          <!-- Paystack / MoMo Preview -->
+          <div class="rounded-xl border border-violetAccent/30 bg-surface/70 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-mono text-purple-300">Paystack Checkout Preview</span>
+              <span id="trackQuoteAmt" class="font-mono font-semibold text-white">GHS 64</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="selectMomoRail(this, 'MTN MoMo')" class="momo-rail rounded-md border border-cyanAccent bg-cyanAccent/10 py-1.5 font-mono text-[10px] text-cyanAccent cursor-pointer">MTN MoMo</button>
+              <button type="button" onclick="selectMomoRail(this, 'Telecel Cash')" class="momo-rail rounded-md border border-borderSubtle bg-obsidian py-1.5 font-mono text-[10px] text-slate-300 cursor-pointer">Telecel Cash</button>
+              <button type="button" onclick="selectMomoRail(this, 'AT Money')" class="momo-rail rounded-md border border-borderSubtle bg-obsidian py-1.5 font-mono text-[10px] text-slate-300 cursor-pointer">AT Money</button>
+            </div>
+            <button type="button" onclick="simulatePaystackPreview()" class="w-full rounded-md bg-violetAccent/90 hover:bg-violetAccent px-3 py-2 text-[11px] font-semibold text-white transition cursor-pointer">
+              Preview checkout link
+            </button>
+          </div>
+        </div>
+
+        <p id="trackError" class="hidden text-xs text-rose-400">Ticket not found. Try <span class="font-mono text-white">AC-2612-001</span> or generate a <span class="font-mono text-white">GN-XXXX</span> brief.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== #proofModal (BEFORE / AFTER SAMPLES) ==================== -->
+  <div id="proofModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="proofModalTitle">
+    <div class="relative w-full max-w-xl rounded-2xl border border-borderSubtle bg-surface shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-borderSubtle">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyanAccent">Anonymized Proof</p>
+          <h3 id="proofModalTitle" class="text-sm font-semibold text-white">Before / After Samples</h3>
+        </div>
+        <button type="button" onclick="closeProofModal()" aria-label="Close proof modal" class="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-proof="research" onclick="renderProofTab('research')" class="proof-tab rounded-lg border border-cyanAccent bg-cyanAccent/10 py-2 font-mono text-xs text-cyanAccent cursor-pointer">APA Citations</button>
+          <button type="button" data-proof="slides" onclick="renderProofTab('slides')" class="proof-tab rounded-lg border border-borderSubtle bg-obsidian py-2 font-mono text-xs text-slate-300 cursor-pointer">Slide Deck</button>
+          <button type="button" data-proof="code" onclick="renderProofTab('code')" class="proof-tab rounded-lg border border-borderSubtle bg-obsidian py-2 font-mono text-xs text-slate-300 cursor-pointer">Code Diff</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-rose-500/25 bg-obsidian p-4">
+            <p class="font-mono text-[10px] uppercase text-rose-400">Before</p>
+            <pre id="proofBefore" class="mt-2 whitespace-pre-wrap font-mono text-xs text-slate-400 leading-relaxed"></pre>
+          </div>
+          <div class="rounded-xl border border-cyanAccent/30 bg-obsidian p-4">
+            <p class="font-mono text-[10px] uppercase text-cyanAccent">After</p>
+            <pre id="proofAfter" class="mt-2 whitespace-pre-wrap font-mono text-xs text-slate-100 leading-relaxed"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== #faqModal ==================== -->
+  <div id="faqModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="faqModalTitle">
+    <div class="relative w-full max-w-lg rounded-2xl border border-borderSubtle bg-surface shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-borderSubtle shrink-0">
+        <h3 id="faqModalTitle" class="text-sm font-semibold text-white">Frequently asked questions</h3>
+        <button type="button" onclick="closeFaqModal()" aria-label="Close FAQ modal" class="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto modal-scroll divide-y divide-borderSubtle text-xs sm:text-sm text-slate-300 space-y-3">
+        <div class="pt-1 first:pt-0">
+          <p class="font-semibold text-white">Privacy &amp; anonymized routing</p>
+          <p class="mt-1 text-slate-400">No phone numbers are collected or exposed. Files auto-delete 7 days after delivery.</p>
+        </div>
+        <div class="pt-3">
+          <p class="font-semibold text-white">Paystack &amp; MoMo payments</p>
+          <p class="mt-1 text-slate-400">Quotes are confirmed before payment. Supports MTN MoMo, Telecel Cash, AT Money, and cards.</p>
+        </div>
+        <div class="pt-3">
+          <p class="font-semibold text-white">Revisions &amp; rush slots</p>
+          <p class="mt-1 text-slate-400">Includes 2 revisions in scope. Soon adds +25%; Rush (&lt;12 hrs) adds +50%.</p>
+        </div>
+        <div class="pt-3">
+          <p class="font-semibold text-white">Campus referrals (?ref=)</p>
+          <p class="mt-1 text-slate-400">Referral codes persist in localStorage to credit campus connectors without changing your quote.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== #staffModal (/auth/signin PARITY) ==================== -->
+  <div id="staffModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle">
+    <div class="relative w-full max-w-md rounded-2xl border border-borderSubtle bg-surface shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-borderSubtle">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyanAccent">/auth/signin</p>
+          <h3 id="staffModalTitle" class="text-sm font-semibold text-white">Staff Sign-In</h3>
+        </div>
+        <button type="button" onclick="closeStaffModal()" aria-label="Close staff modal" class="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleStaffSignIn(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="roleAdminBtn" onclick="selectStaffRole('/dashboard')" class="rounded-lg border border-cyanAccent bg-cyanAccent/10 px-3 py-2 text-xs font-medium text-cyanAccent cursor-pointer">Admin (/dashboard)</button>
+          <button type="button" id="roleAgentBtn" onclick="selectStaffRole('/agent/dashboard')" class="rounded-lg border border-borderSubtle bg-obsidian px-3 py-2 text-xs font-medium text-slate-300 cursor-pointer">Agent (/agent/dashboard)</button>
+        </div>
+        <input id="staffEmail" type="email" placeholder="Work email" class="w-full rounded-lg border border-borderSubtle bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyanAccent focus:outline-none" />
+        <input id="staffPassword" type="password" placeholder="Password" class="w-full rounded-lg border border-borderSubtle bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyanAccent focus:outline-none" />
+        <p id="staffFeedback" class="hidden text-xs text-cyanAccent"></p>
+        <button type="submit" class="w-full rounded-md bg-cyanAccent px-4 py-2.5 text-xs font-semibold text-obsidian hover:bg-cyan-300 transition cursor-pointer">Continue to workspace</button>
+        <div class="flex items-center justify-between pt-2 border-t border-borderSubtle text-[11px]">
+          <span class="text-slate-500">Next.js auth route</span>
+          <a href="/auth/signin" class="font-mono text-cyanAccent hover:text-cyan-300">Open /auth/signin →</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== #chatModal (IN-APP LIVE CHAT) ==================== -->
+  <div id="chatModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="chatModalTitle">
+    <div class="relative w-full sm:max-w-md h-[80vh] sm:h-[520px] rounded-t-2xl sm:rounded-2xl border border-borderSubtle bg-surface shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-borderSubtle shrink-0">
+        <div>
+          <h3 id="chatModalTitle" class="text-sm font-semibold text-white">Gemini Nexus Desk</h3>
+          <p class="text-[10px] font-mono text-cyanAccent">● In-app triage · Zero exposed numbers</p>
+        </div>
+        <button type="button" onclick="closeChatModal()" aria-label="Close chat modal" class="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-white transition cursor-pointer">✕</button>
+      </div>
+      <div id="chatTicketBanner" class="hidden items-center justify-between border-b border-borderSubtle bg-obsidian/70 px-4 py-2 text-[11px]">
+        <span class="text-slate-400">Ticket: <strong id="chatTicketIdLabel" class="font-mono text-cyanAccent"></strong></span>
+        <button type="button" onclick="detachChatTicket()" class="text-slate-500 hover:text-white cursor-pointer">Detach</button>
+      </div>
+      <div id="chatMessages" class="flex-1 overflow-y-auto modal-scroll p-4 space-y-3">
+        <div class="max-w-[85%] rounded-2xl rounded-tl-sm border border-borderSubtle bg-obsidian px-4 py-3 text-xs sm:text-sm text-slate-200">
+          Ask about GHS rates, Paystack/MoMo checkout, or attach a ticket ID for triage.
+        </div>
+      </div>
+      <form onsubmit="handleChatSubmit(event)" class="border-t border-borderSubtle p-3 flex items-center gap-2 shrink-0 bg-obsidian/60">
+        <input id="chatInput" type="text" placeholder="Type a message..." class="w-full rounded-lg border border-borderSubtle bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyanAccent focus:outline-none" />
+        <button type="submit" class="rounded-lg bg-cyanAccent px-4 py-2.5 text-xs font-semibold text-obsidian hover:bg-cyan-300 transition cursor-pointer">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Toast & Clipboard ----------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      if (msg) showToast(msg);
+    }
+
+    // ---------- Backdrop Close ----------
+    ['commandPalette', 'intakeModal', 'trackModal', 'proofModal', 'faqModal', 'staffModal', 'chatModal'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', (e) => {
+        if (e.target === el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+      });
+    });
+
+    // ---------- Preloader ----------
+    let preloaderTimer = null;
+    function runPreloader() {
+      const loader = document.getElementById('preloader');
+      const countEl = document.getElementById('preloaderCount');
+      const barEl = document.getElementById('preloaderBar');
+      if (!loader) return;
+      loader.style.display = 'flex';
+      loader.style.transform = 'translateY(0%)';
+      let p = 0;
+      countEl.textContent = '00';
+      barEl.style.width = '0%';
+      if (preloaderTimer) clearInterval(preloaderTimer);
+      preloaderTimer = setInterval(() => {
+        p = Math.min(100, p + Math.floor(Math.random() * 18) + 12);
+        countEl.textContent = String(p).padStart(2, '0');
+        barEl.style.width = p + '%';
+        if (p >= 100) {
+          clearInterval(preloaderTimer);
+          preloaderTimer = null;
+          setTimeout(() => {
+            loader.style.transform = 'translateY(-100%)';
+            setTimeout(() => { loader.style.display = 'none'; }, 800);
+          }, 140);
+        }
+      }, 70);
+    }
+    function skipLoaderNow() {
+      const loader = document.getElementById('preloader');
+      if (preloaderTimer) { clearInterval(preloaderTimer); preloaderTimer = null; }
+      loader.style.transform = 'translateY(-100%)';
+      setTimeout(() => { loader.style.display = 'none'; }, 780);
+    }
+    function replayPreloader() { window.scrollTo({ top: 0, behavior: 'instant' }); runPreloader(); }
+    document.getElementById('skipPreloader').addEventListener('click', skipLoaderNow);
+    window.addEventListener('DOMContentLoaded', runPreloader);
+
+    // ---------- Scroll Reveals ----------
+    (function () {
+      const els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('visible')); return; }
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); } });
+      }, { threshold: 0.1 });
+      els.forEach((e) => io.observe(e));
+    })();
+
+    // ---------- Mobile Menu ----------
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    function closeMobileMenu() { mobileMenu.classList.add('hidden'); mobileMenuBtn.setAttribute('aria-expanded', 'false'); }
+    mobileMenuBtn.addEventListener('click', () => {
+      const h = mobileMenu.classList.toggle('hidden');
+      mobileMenuBtn.setAttribute('aria-expanded', String(!h));
+    });
+    document.querySelectorAll('.mobile-link').forEach((l) => l.addEventListener('click', closeMobileMenu));
+
+    // ---------- Hero Countdown & Console ----------
+    (function () {
+      const el = document.getElementById('heroCountdown');
+      if (!el) return;
+      let rem = 86400 + 3 * 3600 + 14 * 60 + 28;
+      setInterval(() => {
+        rem = rem > 0 ? rem - 1 : 0;
+        const d = Math.floor(rem / 86400);
+        const h = String(Math.floor((rem % 86400) / 3600)).padStart(2, '0');
+        const m = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        el.textContent = `in ${d}d ${h}h ${m}m ${s}s`;
+      }, 1000);
+    })();
+
+    const CONSOLE_STAGES = {
+      1: { desc: 'Brief received: draft saved locally with zero phone numbers.', width: '33%', badge: 'Brief received' },
+      2: { desc: 'Specialist routing: identity stripped before matching a vetted lane specialist.', width: '66%', badge: 'Specialist routing' },
+      3: { desc: 'Quote confirmation: GHS estimate ready before Paystack checkout.', width: '100%', badge: 'Quote confirmation' },
+    };
+    function setConsoleStage(stage) {
+      const s = CONSOLE_STAGES[stage] || CONSOLE_STAGES[2];
+      document.querySelectorAll('.console-tab').forEach((t) => t.setAttribute('data-active', Number(t.dataset.stage) === stage ? 'true' : 'false'));
+      document.getElementById('consoleStageDesc').textContent = s.desc;
+      document.getElementById('consoleProgressFill').style.width = s.width;
+      document.getElementById('consoleStatusBadge').innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-cyanAccent animate-pulse"></span>${s.badge}`;
+    }
+
+    // ---------- ?ref= Referral Attribution ----------
+    const refParam = (new URLSearchParams(window.location.search).get('ref') || '').trim();
+    if (refParam) { try { localStorage.setItem('gn_ref_code', refParam); } catch (e) {} }
+    const activeRefCode = refParam || (() => { try { return localStorage.getItem('gn_ref_code') || ''; } catch (e) { return ''; } })();
+
+    // ---------- Estimator ----------
+    const LANE_RATES = {
+      'Research coaching': { rate: 8, unit: 'pages', defaultVol: 8 },
+      'Presentations and visuals': { rate: 12, unit: 'slides', defaultVol: 10 },
+      'Technical debugging': { rate: 30, unit: 'hours', defaultVol: 2 },
+    };
+    const DEADLINE_MULT = {
+      standard: { mult: 1, label: 'Standard · 3–5 days' },
+      soon: { mult: 1.25, label: 'Soon · +25%' },
+      urgent: { mult: 1.5, label: 'Rush · +50%' },
+    };
+    let currentEstDeadline = 'standard';
+
+    function setEstimatorDeadline(d) {
+      currentEstDeadline = d;
+      document.querySelectorAll('.urgency-pill').forEach((b) => b.setAttribute('data-active', b.dataset.deadline === d ? 'true' : 'false'));
+      updateEstimate();
+    }
+    function stepVolume(delta) {
+      const i = document.getElementById('estVolume');
+      i.value = Math.max(1, Math.min(200, (parseInt(i.value || '1', 10) || 1) + delta));
+      updateEstimate();
+    }
+    function updateEstimate() {
+      const service = document.getElementById('estService').value;
+      const volume = Math.max(1, parseInt(document.getElementById('estVolume').value || '1', 10));
+      const disc = document.getElementById('estDiscountToggle').checked;
+      const lane = LANE_RATES[service] || LANE_RATES['Research coaching'];
+      const mult = (DEADLINE_MULT[currentEstDeadline] || DEADLINE_MULT.standard).mult;
+      const total = Math.round(lane.rate * volume * mult * (disc ? 0.9 : 1));
+      document.getElementById('estUnitLabel').textContent = lane.unit;
+      document.getElementById('estPrice').textContent = total;
+      return { service, volume, deadline: currentEstDeadline, total, unit: lane.unit, disc };
+    }
+    function copyQuoteEstimate() {
+      const e = updateEstimate();
+      copyText(`Gemini Nexus Estimate: ${e.service} (${e.volume} ${e.unit}) · ${DEADLINE_MULT[e.deadline].label} = GHS ${e.total}`, 'GHS quote copied');
+    }
+    function applyScopePreset(service, vol, note) {
+      document.getElementById('estService').value = service;
+      document.getElementById('estVolume').value = vol;
+      updateEstimate();
+      draft.service = service; draft.volume = vol; draft.details = note; saveDraft();
+      document.getElementById('estimator').scrollIntoView({ behavior: 'smooth' });
+      showToast(`Loaded ${service} preset`);
+    }
+
+    // ---------- 5-Step Intake & Tickets (localStorage) ----------
+    const DRAFT_KEY = 'gn_intake_draft_v7';
+    const TICKETS_KEY = 'gn_saved_tickets_v5';
+    let draft = (() => {
+      try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null') || {}; } catch (e) { return {}; }
+    })();
+    draft = Object.assign({ name: '', handle: '', service: 'Research coaching', volume: 8, deadline: 'standard', details: '', fileName: '', fileSize: '' }, draft);
+    let currentIntakeStep = 1;
+    let lastCreatedTicketId = '';
+
+    function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) {} }
+    function saveDraftFromInputs() {
+      draft.name = document.getElementById('intakeName').value;
+      draft.handle = document.getElementById('intakeHandle').value;
+      draft.details = document.getElementById('intakeDetails').value;
+      saveDraft();
+    }
+    function hydrateIntake() {
+      document.getElementById('intakeName').value = draft.name || '';
+      document.getElementById('intakeHandle').value = draft.handle || '';
+      document.getElementById('intakeDetails').value = draft.details || '';
+      const lane = LANE_RATES[draft.service] || LANE_RATES['Research coaching'];
+      document.getElementById('intakeVolLabel').textContent = lane.unit[0].toUpperCase() + lane.unit.slice(1);
+      document.getElementById('intakeVolValue').textContent = draft.volume || lane.defaultVol;
+      if (draft.fileName) {
+        document.getElementById('intakeFileLabel').textContent = `Attached: ${draft.fileName}`;
+        document.getElementById('intakeFileMeta').textContent = draft.fileSize || 'Preview ready';
+      }
+      const badge = document.getElementById('refBadge');
+      if (activeRefCode) { badge.textContent = `Referral: ${activeRefCode}`; badge.classList.remove('hidden'); }
+      else badge.classList.add('hidden');
+    }
+    function openIntakeModal(step = 1) {
+      hydrateIntake();
+      const m = document.getElementById('intakeModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      goToStep(step);
+    }
+    function closeIntakeModal() { const m = document.getElementById('intakeModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function openIntakeWithLane(service) {
+      draft.service = service;
+      draft.volume = (LANE_RATES[service] || { defaultVol: 1 }).defaultVol;
+      saveDraft();
+      openIntakeModal(2);
+    }
+    function startBriefFromEstimator() {
+      const e = updateEstimate();
+      draft.service = e.service; draft.volume = e.volume; draft.deadline = e.deadline; saveDraft();
+      openIntakeModal(4);
+    }
+    function validateStep1() {
+      saveDraftFromInputs();
+      const err = document.getElementById('step1Error');
+      if (!draft.name.trim() || !draft.handle.trim()) {
+        err.textContent = 'Enter your first name and an email or handle.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      goToStep(2);
+    }
+    function selectService(service) {
+      draft.service = service;
+      draft.volume = (LANE_RATES[service] || { defaultVol: 1 }).defaultVol;
+      saveDraft(); hydrateIntake(); goToStep(3);
+    }
+    function stepIntakeVolume(d) {
+      draft.volume = Math.max(1, Math.min(200, (draft.volume || 1) + d));
+      document.getElementById('intakeVolValue').textContent = draft.volume;
+      saveDraft();
+    }
+    function selectDeadline(d) { draft.deadline = d; saveDraft(); goToStep(4); }
+    function handleFilePick(input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      draft.fileName = f.name;
+      draft.fileSize = (f.size / 1024).toFixed(1) + ' KB';
+      document.getElementById('intakeFileLabel').textContent = `Attached: ${f.name}`;
+      document.getElementById('intakeFileMeta').textContent = draft.fileSize;
+      saveDraft();
+      showToast(`Previewed ${f.name}`);
+    }
+    (function () {
+      const dz = document.getElementById('intakeDropzone');
+      if (!dz) return;
+      ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('dropzone-active'); }));
+      ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('dropzone-active'); }));
+      dz.addEventListener('drop', (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!f) return;
+        draft.fileName = f.name; draft.fileSize = (f.size / 1024).toFixed(1) + ' KB';
+        document.getElementById('intakeFileLabel').textContent = `Attached: ${f.name}`;
+        document.getElementById('intakeFileMeta').textContent = draft.fileSize;
+        saveDraft();
+      });
+    })();
+    function prepareReviewStep() {
+      saveDraftFromInputs();
+      const lane = LANE_RATES[draft.service] || LANE_RATES['Research coaching'];
+      const mult = (DEADLINE_MULT[draft.deadline] || DEADLINE_MULT.standard).mult;
+      const disc = document.getElementById('estDiscountToggle').checked ? 0.9 : 1;
+      const est = Math.round(lane.rate * (draft.volume || lane.defaultVol) * mult * disc);
+      document.getElementById('revName').textContent = draft.name || 'Student';
+      document.getElementById('revService').textContent = `${draft.service} (${draft.volume} ${lane.unit})`;
+      document.getElementById('revEstimate').textContent = `GHS ${est}`;
+      const refRow = document.getElementById('revRefRow');
+      if (activeRefCode) { document.getElementById('revRef').textContent = activeRefCode; refRow.classList.remove('hidden'); }
+      else refRow.classList.add('hidden');
+      document.getElementById('reviewPanel').classList.remove('hidden');
+      document.getElementById('receiptPanel').classList.add('hidden');
+      goToStep(5);
+    }
+    function goToStep(n) {
+      currentIntakeStep = n;
+      for (let i = 1; i <= 5; i++) document.getElementById(`step${i}`).classList.add('hidden');
+      document.getElementById(`step${n}`).classList.remove('hidden');
+      document.getElementById('intakeStepLabel').textContent = `Step ${n} of 5`;
+      document.getElementById('intakeProgress').style.width = `${n * 20}%`;
+    }
+    function submitBrief() {
+      const lane = LANE_RATES[draft.service] || LANE_RATES['Research coaching'];
+      const mult = (DEADLINE_MULT[draft.deadline] || DEADLINE_MULT.standard).mult;
+      const disc = document.getElementById('estDiscountToggle').checked ? 0.9 : 1;
+      const est = Math.round(lane.rate * (draft.volume || lane.defaultVol) * mult * disc);
+      const id = `GN-${Math.floor(1000 + Math.random() * 9000)}`;
+      lastCreatedTicketId = id;
+      try {
+        const list = JSON.parse(localStorage.getItem(TICKETS_KEY) || '[]');
+        list.unshift({ id, service: draft.service, estimate: est, ref: activeRefCode || '' });
+        localStorage.setItem(TICKETS_KEY, JSON.stringify(list.slice(0, 20)));
+      } catch (e) {}
+      document.getElementById('receiptTicketId').textContent = id;
+      document.getElementById('reviewPanel').classList.add('hidden');
+      document.getElementById('receiptPanel').classList.remove('hidden');
+      showToast(`Created ${id}`);
+    }
+    function copyTicketId() {
+      const id = document.getElementById('receiptTicketId').textContent;
+      copyText(id, `Copied ${id}`);
+    }
+    function trackCurrentTicket() { closeIntakeModal(); openTrackWithId(lastCreatedTicketId || 'AC-2612-001'); }
+
+    // ---------- Tracker & Paystack Preview ----------
+    let selectedRail = 'MTN MoMo';
+    function openTrackModal() { const m = document.getElementById('trackModal'); m.classList.remove('hidden'); m.classList.add('flex'); lookupTicket(); }
+    function openTrackWithId(id) { document.getElementById('trackInput').value = id; openTrackModal(); }
+    function closeTrackModal() { const m = document.getElementById('trackModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function lookupTicket() {
+      const val = (document.getElementById('trackInput').value || '').trim().toUpperCase();
+      const res = document.getElementById('trackResult');
+      const err = document.getElementById('trackError');
+      let saved = null;
+      try { saved = (JSON.parse(localStorage.getItem(TICKETS_KEY) || '[]')).find((t) => t.id === val) || null; } catch (e) {}
+      if (val === 'AC-2612-001') {
+        document.getElementById('trackResId').textContent = 'AC-2612-001';
+        document.getElementById('trackResBadge').textContent = 'Specialist routing';
+        document.getElementById('trackResMeta').textContent = 'Research coaching · Target Fri 19 Dec, 5:00 PM GMT';
+        document.getElementById('trackQuoteAmt').textContent = 'GHS 64';
+        res.classList.remove('hidden'); err.classList.add('hidden');
+      } else if (saved || /^GN-\d{4}$/.test(val)) {
+        document.getElementById('trackResId').textContent = val;
+        document.getElementById('trackResBadge').textContent = 'Brief received';
+        document.getElementById('trackResMeta').textContent = `${saved ? saved.service : 'Queued brief'} · Awaiting quote confirmation`;
+        document.getElementById('trackQuoteAmt').textContent = saved ? `GHS ${saved.estimate}` : 'Pending';
+        res.classList.remove('hidden'); err.classList.add('hidden');
+      } else {
+        res.classList.add('hidden'); err.classList.remove('hidden');
+      }
+    }
+    function selectMomoRail(btn, rail) {
+      selectedRail = rail;
+      document.querySelectorAll('.momo-rail').forEach((b) => {
+        b.className = 'momo-rail rounded-md border border-borderSubtle bg-obsidian py-1.5 font-mono text-[10px] text-slate-300 cursor-pointer';
+      });
+      btn.className = 'momo-rail rounded-md border border-cyanAccent bg-cyanAccent/10 py-1.5 font-mono text-[10px] text-cyanAccent cursor-pointer';
+    }
+    function simulatePaystackPreview() {
+      const id = document.getElementById('trackResId').textContent;
+      showToast(`Paystack preview ready for ${id} via ${selectedRail}`);
+    }
+
+    // ---------- Proof Modal ----------
+    const PROOF_DATA = {
+      research: {
+        before: 'Mensah (2023) - thesis draft\nMissing year/journal formatting\nUnverified claim in intro',
+        after: 'Mensah, K. (2023). Urban transit equity. Journal of West African Studies, 14(2), 44–61.\nClaim tied to cited baseline.',
+      },
+      slides: {
+        before: 'Slide 4: 140 words of body text\nDefault theme, no visual hierarchy\nUnlabeled bar chart',
+        after: 'Slide 4: 3 scannable takeaways\nHigh-contrast dark grid + labeled GHS delta chart',
+      },
+      code: {
+        before: '- const rate = lanes[type].rate * vol;\n+ // Missing null guard on 500 response',
+        after: '+ const lane = LANE_RATES[type] ?? LANE_RATES.default;\n+ const total = Math.max(0, Math.round(lane.rate * vol));',
+      },
+    };
+    function openProofModal(tab = 'research') {
+      const m = document.getElementById('proofModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      renderProofTab(tab);
+    }
+    function closeProofModal() { const m = document.getElementById('proofModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function renderProofTab(tab) {
+      const d = PROOF_DATA[tab] || PROOF_DATA.research;
+      document.querySelectorAll('.proof-tab').forEach((b) => {
+        b.className = b.dataset.proof === tab
+          ? 'proof-tab rounded-lg border border-cyanAccent bg-cyanAccent/10 py-2 font-mono text-xs text-cyanAccent cursor-pointer'
+          : 'proof-tab rounded-lg border border-borderSubtle bg-obsidian py-2 font-mono text-xs text-slate-300 cursor-pointer';
+      });
+      document.getElementById('proofBefore').textContent = d.before;
+      document.getElementById('proofAfter').textContent = d.after;
+    }
+
+    // ---------- FAQ & Staff Modals ----------
+    function openFaqModal() { const m = document.getElementById('faqModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeFaqModal() { const m = document.getElementById('faqModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    let staffRoute = '/dashboard';
+    function openStaffModal() { const m = document.getElementById('staffModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeStaffModal() { const m = document.getElementById('staffModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function selectStaffRole(route) {
+      staffRoute = route;
+      document.getElementById('roleAdminBtn').className = route === '/dashboard' ? 'rounded-lg border border-cyanAccent bg-cyanAccent/10 px-3 py-2 text-xs font-medium text-cyanAccent cursor-pointer' : 'rounded-lg border border-borderSubtle bg-obsidian px-3 py-2 text-xs font-medium text-slate-300 cursor-pointer';
+      document.getElementById('roleAgentBtn').className = route === '/agent/dashboard' ? 'rounded-lg border border-cyanAccent bg-cyanAccent/10 px-3 py-2 text-xs font-medium text-cyanAccent cursor-pointer' : 'rounded-lg border border-borderSubtle bg-obsidian px-3 py-2 text-xs font-medium text-slate-300 cursor-pointer';
+    }
+    function handleStaffSignIn(e) {
+      e.preventDefault();
+      const email = (document.getElementById('staffEmail').value || '').trim();
+      const fb = document.getElementById('staffFeedback');
+      if (!email.includes('@')) { fb.textContent = 'Enter a valid work email.'; fb.classList.remove('hidden'); return; }
+      fb.textContent = `Preview ready for ${staffRoute} via /auth/signin.`;
+      fb.classList.remove('hidden');
+    }
+
+    // ---------- In-App Live Chat ----------
+    let attachedTicket = '';
+    function openChatModal() { const m = document.getElementById('chatModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeChatModal() { const m = document.getElementById('chatModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function openChatWithTicket() {
+      attachedTicket = lastCreatedTicketId || '';
+      if (attachedTicket) {
+        document.getElementById('chatTicketIdLabel').textContent = attachedTicket;
+        document.getElementById('chatTicketBanner').classList.remove('hidden');
+        document.getElementById('chatTicketBanner').classList.add('flex');
+      }
+      closeIntakeModal(); openChatModal();
+    }
+    function detachChatTicket() { attachedTicket = ''; document.getElementById('chatTicketBanner').classList.add('hidden'); }
+    function appendBubble(text, isUser) {
+      const feed = document.getElementById('chatMessages');
+      const d = document.createElement('div');
+      d.className = isUser ? 'ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-cyanAccent px-4 py-2.5 text-xs sm:text-sm font-medium text-obsidian' : 'max-w-[85%] rounded-2xl rounded-tl-sm border border-borderSubtle bg-obsidian px-4 py-3 text-xs sm:text-sm text-slate-200';
+      d.textContent = text;
+      feed.appendChild(d); feed.scrollTop = feed.scrollHeight;
+    }
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = (input.value || '').trim();
+      if (!text) return;
+      input.value = '';
+      appendBubble(text, true);
+      const typing = document.createElement('div');
+      typing.className = 'inline-flex items-center gap-1 rounded-2xl rounded-tl-sm border border-borderSubtle bg-obsidian px-4 py-3';
+      typing.innerHTML = '<span class="typing-dot h-1.5 w-1.5 rounded-full bg-cyanAccent"></span><span class="typing-dot h-1.5 w-1.5 rounded-full bg-cyanAccent"></span><span class="typing-dot h-1.5 w-1.5 rounded-full bg-cyanAccent"></span>';
+      const feed = document.getElementById('chatMessages');
+      feed.appendChild(typing); feed.scrollTop = feed.scrollHeight;
+      setTimeout(() => {
+        typing.remove();
+        const tag = attachedTicket ? `[${attachedTicket}] ` : '';
+        appendBubble(`${tag}Queued for triage. Quotes are confirmed in GHS before Paystack checkout.`, false);
+      }, 650);
+    }
+
+    // ---------- Command Palette ----------
+    const COMMANDS = [
+      { label: 'Start a brief', hint: '5-step intake', run: () => openIntakeModal(1) },
+      { label: 'Track a ticket', hint: 'AC-2612-001', run: () => openTrackModal() },
+      { label: 'Before / After proof', hint: 'APA, slides, diff', run: () => openProofModal('research') },
+      { label: 'FAQ', hint: 'Privacy & MoMo', run: () => openFaqModal() },
+      { label: 'Staff Sign-In', hint: '/auth/signin', run: () => openStaffModal() },
+      { label: 'Live Chat', hint: 'In-app desk', run: () => openChatModal() },
+    ];
+    let cmdList = [...COMMANDS];
+    let cmdIdx = 0;
+    function openCommandPalette() {
+      const m = document.getElementById('commandPalette');
+      const i = document.getElementById('cmdSearch');
+      i.value = ''; cmdList = [...COMMANDS]; cmdIdx = 0; renderCmds();
+      m.classList.remove('hidden'); m.classList.add('flex');
+      setTimeout(() => i.focus(), 30);
+    }
+    function closeCommandPalette() { const m = document.getElementById('commandPalette'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function filterCommands() {
+      const q = (document.getElementById('cmdSearch').value || '').toLowerCase().trim();
+      cmdList = COMMANDS.filter((c) => c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q));
+      cmdIdx = 0; renderCmds();
+    }
+    function renderCmds() {
+      const box = document.getElementById('cmdList');
+      box.innerHTML = '';
+      cmdList.forEach((c, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cmd-item flex w-full items-center justify-between rounded-lg border border-transparent px-3 py-2.5 text-left cursor-pointer';
+        b.setAttribute('data-selected', i === cmdIdx ? 'true' : 'false');
+        b.innerHTML = `<span class="text-sm text-white">${c.label}</span><span class="font-mono text-[10px] text-slate-500">${c.hint}</span>`;
+        b.onclick = () => { closeCommandPalette(); c.run(); };
+        box.appendChild(b);
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const open = !document.getElementById('commandPalette').classList.contains('hidden');
+        if (open) closeCommandPalette(); else openCommandPalette();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeCommandPalette(); closeIntakeModal(); closeTrackModal(); closeProofModal(); closeFaqModal(); closeStaffModal(); closeChatModal();
+      }
+    });
+
+    updateEstimate();
+  </script>
+</body>
+</html>
