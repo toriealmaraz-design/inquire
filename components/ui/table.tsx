@@ -42,8 +42,8 @@ export function TableHeaderRow({ children }: TableHeaderRowProps): ReactNode {
     <tr>
       {ReactArrayMap(children as string[], (col, idx) => (
         <th key={idx} className="
-          px-4 py-3 text-xs font-medium uppercase tracking-[.1em] text-[var(--gn-muted)]
-          border-b border-[var(--gn-border)]/50
+          px-4 py-3 text-xs font-medium uppercase tracking-[.1em] text-[#D6EAF2]
+          border-b border-[rgba(187,231,246,0.16)]
         ">{col}</th>
       ))}
     </tr>
@@ -53,8 +53,8 @@ export function TableHeaderRow({ children }: TableHeaderRowProps): ReactNode {
 export function TableColumn({ className, children }: TableColumnHeaderProps): ReactNode {
   return (
     <th className="
-      px-4 py-3 text-xs font-medium uppercase tracking-[.1em] text-[var(--gn-muted)]
-      border-b border-[var(--gn-border)]/50
+      px-4 py-3 text-xs font-medium uppercase tracking-[.1em] text-[#D6EAF2]
+      border-b border-[rgba(187,231,246,0.16)]
       {className || ''}
     ">{children}</th>
   )
@@ -64,7 +64,7 @@ export function TableRow({ className, onClick, children }: TableRowProps): React
   return (
     <tr
       className="
-        hover:bg-[var(--gn-bg)/50]
+        hover:bg-[rgba(120,208,237,0.08)]
         transition-colors
         ${className || ''}
         ${onClick ? 'cursor-pointer' : ''}
@@ -73,8 +73,8 @@ export function TableRow({ className, onClick, children }: TableRowProps): React
     >
       {ReactArrayMap(children as string[], (col, idx) => (
         <td key={idx} className="
-          px-4 py-3 text-sm text-[var(--gn-ink)]
-          border-b border-[var(--gn-border)]/50
+          px-4 py-3 text-sm text-[var(--ice)]
+          border-b border-[rgba(187,231,246,0.16)]
           {className || ''}
         ">{col}</td>
       ))}
@@ -85,8 +85,8 @@ export function TableRow({ className, onClick, children }: TableRowProps): React
 export function TableCell({ className, children }: TableCellProps): ReactNode {
   return (
     <td className="
-      px-4 py-3 text-sm text-[var(--gn-ink)]
-      border-b border-[var(--gn-border)]/50
+      px-4 py-3 text-sm text-[var(--ice)]
+      border-b border-[rgba(187,231,246,0.16)]
       {className || ''}
     ">{children}</td>
   )

@@ -11,17 +11,13 @@ export interface BadgeProps {
 
 export function Badge({ children, variant = 'default', className }: BadgeProps): ReactNode {
   const variantClasses = {
-    info: 'bg-[var(--gn-bg)/30] text-[var(--gn-accent)]',
-    success: 'bg-green-600/20 text-green-400',
-    warning: 'bg-yellow-600/20 text-yellow-300',
-    default: 'bg-[var(--gn-border)/30] text-[var(--gn-muted)]',
+    info: 'bg-[rgba(52,184,229,0.18)] text-[var(--c4)] border border-[rgba(52,184,229,0.28)]',
+    success: 'bg-[rgba(143,227,176,0.16)] text-[var(--success-on-dark)] border border-[rgba(143,227,176,0.24)]',
+    warning: 'bg-[rgba(255,210,122,0.16)] text-[var(--warning-on-dark)] border border-[rgba(255,210,122,0.24)]',
+    default: 'bg-[rgba(187,231,246,0.10)] text-[var(--ice)] border border-[rgba(187,231,246,0.18)]',
   }
 
-  const classes = `
-    inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium
-    ${variantClasses[variant]}
-    gap-1
-  `
+  const classes = `inline-flex items-center rounded-[999px] px-2.5 py-1 text-xs font-medium gap-1 ${variantClasses[variant]}`
 
   return (
     <span className={className ? `${classes} ${className}` : classes}>

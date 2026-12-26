@@ -13,9 +13,9 @@ export function Modal({ children, className, onClose }: ModalProps): ReactNode {
     <div className="fixed inset-0 z-50">
       <div
         className="
-          bg-[var(--gn-bg)]
-          border2 border-[var(--gn-border)]/50
-          rounded-xl
+          bg-[var(--c1)]
+          border border-[var(--c2)]
+          rounded-[20px]
           shadow-2xl
           p-6
           transform
@@ -34,7 +34,7 @@ export function Modal({ children, className, onClose }: ModalProps): ReactNode {
           <button
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-3 right-3 rounded-full p-1 text-[var(--gn-muted)] hover:text-[var(--gn-accent)]"
+            className="absolute top-3 right-3 rounded-full p-1 text-[var(--c5)] hover:text-[var(--ice)]"
           >
             <span className="size-4" />
           </button>
