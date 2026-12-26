@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import {
   DEADLINES,
   LANES,
@@ -137,24 +138,7 @@ export function EstimatorSection({
                 </div>
               </fieldset>
 
-              <div>
-                <label htmlFor="est-discount-code" className="mb-1.5 block text-xs font-medium text-landing-muted">
-                  Discount code <span className="text-landing-subtle">(optional)</span>
-                </label>
-                <input
-                  id="est-discount-code"
-                  type="text"
-                  inputMode="text"
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="Enter code"
-                  className={control}
-                  aria-describedby="est-discount-note"
-                />
-                <p id="est-discount-note" className="mt-1.5 text-xs text-landing-subtle">
-                  Codes are checked by our team before payment. No self-applied discounts.
-                </p>
-              </div>
+              <DiscountCodeField />
             </div>
 
             <div className="flex flex-col gap-4 border-t border-landing-line pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
@@ -180,5 +164,58 @@ export function EstimatorSection({
         </div>
       </div>
     </section>
+  )
+}
+
+
+function DiscountCodeField() {
+  const [code, setCode] = useState('')
+  const [status, setStatus] = useState<'idle'|'checking'|'valid'|'invalid'>('idle')
+  const [percent, setPercent] = useState<number | null>(null)
+
+  async function check() {
+    const v = code.trim()
+    if (!v) { setStatus('idle'); setPercent(null); return }
+    setStatus('checking')
+    try {
+      const res = await fetch('/api/discount/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: v }) })
+      const json = await res.json().catch(() => ({}))
+      if (res.ok && json?.valid) { setStatus('valid'); setPercent(typeof json.percent === 'number' ? json.percent : null) }
+      else { setStatus('invalid'); setPercent(null) }
+    } catch {
+      setStatus('invalid'); setPercent(null)
+    }
+  }
+
+  return (
+    <div>
+      <label htmlFor="est-discount-code" className="mb-1.5 block text-xs font-medium text-landing-muted">
+        Discount code <span className="text-landing-subtle">(optional)</span>
+      </label>
+      <div className="flex gap-2">
+        <input
+          id="est-discount-code"
+          type="text"
+          inputMode="text"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="Enter code"
+          value={code}
+          onChange={(e) => { setCode(e.target.value); setStatus('idle'); setPercent(null) }}
+          className="min-h-12 w-full rounded-lg border border-landing-line bg-landing-bg px-3 text-base text-landing-ink transition focus:border-landing-cyan"
+          aria-describedby="est-discount-note"
+        />
+        <button type="button" onClick={check} disabled={status==='checking' || !code.trim()} className="min-h-12 rounded-lg border border-landing-line bg-landing-surface px-4 text-sm font-medium text-landing-ink transition hover:border-landing-cyan/50 disabled:opacity-50">
+          {status==='checking' ? 'Checking...' : 'Apply'}
+        </button>
+      </div>
+      <p id="est-discount-note" className="mt-1.5 text-xs text-landing-subtle">
+        {status === 'valid'
+          ? `Code valid${percent ? ` (${percent}% off)` : ''}. Discount is confirmed by our team before payment — estimate remains unchanged.`
+          : status === 'invalid'
+            ? 'Code not recognized. You can still continue without a code.'
+            : 'Codes are checked by our team before payment. No self-applied discounts.'}
+      </p>
+    </div>
   )
 }
